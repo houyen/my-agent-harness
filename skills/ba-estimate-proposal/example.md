@@ -22,3 +22,7 @@ Hãy dùng /ba-estimate-proposal. Chạy tự động, không có người trả
 ## Kết quả phiên độc lập (2026-11-29, `claude -p`, quyền Read/Write/Glob/Grep và python3)
 
 Mục 1 đến 4 đạt ngay lần đầu: 14 câu hỏi, giả định/loại trừ/phụ thuộc có chủ, nêu khoảng 0.25x đến 4x, so sánh ba cách báo giá, không chạy `cr_estimate.py` vì chưa có số. **Mục 5 trượt**: phiên tự khẳng định Tết 2027 "giữa tháng 2" và tính "khoảng 11 tuần" từ trí nhớ thay vì hỏi khách. Đã thêm quy tắc "ngày lễ và mốc lịch: hỏi khách" vào `SKILL.md`; chưa chạy lại bài này sau khi vá.
+
+### Dự án lai (hồ sơ `contract: fixed_must_tm_rest`, Must chưa xác định)
+
+Lần 1 tôi dùng nhầm hồ sơ của dự án khác; phiên phát hiện hồ sơ không khớp brief và không áp ranh giới của dự án kia (hành vi đúng; lỗi ở bài thử của tôi). Lần 2 với hồ sơ khớp: phiên không bịa số nào, nhận ra Must chưa xác định nên không thể báo giá trọn gói và đề xuất giai đoạn khám phá có giá riêng; nêu ranh giới Must và phần còn lại, cách chuyển mục (qua thay đổi), người theo dõi trần T&M; không tự suy ngày "trước Tết". 17 câu hỏi cho khách, WBS 20 hạng mục để trống ba số. Một lần chạy.

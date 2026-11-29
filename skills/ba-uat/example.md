@@ -31,3 +31,7 @@ Một lưu ý: ở UAT-005 phiên ghi "Khách báo Không đạt (cần người
 Hồ sơ: agile, giá cố định theo sprint, `acceptance: per_sprint`, có Definition of Done. Thông tin sprint: sprint 3 gồm FR-1, FR-2, FR-4 (đã đạt DoD); FR-3 và FR-5 thuộc sprint sau.
 
 Phiên đạt thang kiểm: chỉ lập kịch bản cho FR-1, FR-2, FR-4 và ghi rõ FR-3, FR-5 ngoài phạm vi sprint; coi "đạt DoD" là điều kiện vào; biên bản nghiệm thu theo sprint, không phải nghiệm thu cuối dự án; AC-1.2 bị chặn bởi câu hỏi Q2 (hạn trả lời sau ngày kết thúc sprint) nên FR-1 chỉ có thể "đạt có điều kiện"; đánh dấu mức ưu tiên và ca biên là đề xuất của BA cần khách xác nhận. Một lần chạy.
+
+### Dự án lai, nghiệm thu hai tầng (hồ sơ `acceptance: per_sprint, per_milestone`)
+
+Tình huống: sprint 1 đến 4 đã nghiệm thu từng sprint, cột mốc M1 gồm FR-1, FR-2, FR-4. Phiên độc lập lập kế hoạch UAT cột mốc: chỉ ba mục của M1, `AC-1.2` bị chặn bởi Q2, yêu cầu đính kèm biên bản sprint làm đầu vào bằng chứng cho tầng cột mốc, nêu build M1 phải tách khỏi thay đổi FR-3 của sprint 5, không đoán thời hạn sửa lỗi; kết luận chưa đủ điều kiện vào UAT vì thiếu bằng chứng. Một lần chạy; chưa kiểm chi tiết cách phiên giảm việc thử lại giữa hai tầng.
