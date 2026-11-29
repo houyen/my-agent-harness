@@ -61,6 +61,8 @@ The remaining skills are vendored from their ORIGINAL upstream (not via the repo
   - `validate-data` — modified 2026-11-28: removed the reference to the missing `CONNECTORS.md`; added `disable-model-invocation: true` to the frontmatter.
   - `statistical-analysis` — unmodified.
 
+- `ba-change-request`, `ba-uat` (self-authored, 2026-11-29): scope change control and UAT practice are public methods; no third-party text or code. `scripts/cr_estimate.py` and `scripts/uat_from_ac.py` are original. Reviewed and not used: `change-request` from <https://github.com/anthropics/knowledge-work-plugins> (ITSM/CAB-style change management, not scope change).
+
 Each section below reproduces the license that applies to its component.
 
 ---

@@ -35,6 +35,8 @@ Chỉ ra skill kế tiếp cho tình huống hiện tại. Không chạy skill �
 | Có biên bản họp hay ghi chú thô, cần thành yêu cầu có mã | `/ba-requirements` |
 | Có danh sách việc, cần xếp thứ tự ưu tiên | `/po-prioritize` |
 | Có bản phân tích hoặc báo cáo số liệu, cần soát trước khi gửi |  |
+| Khách đề nghị đổi hoặc thêm so với bản đã chốt | `/ba-change-request` |
+| Chuẩn bị hoặc chạy UAT, phân loại lỗi, nghiệm thu | `/ba-uat` |
 | Cần bộ test case từ yêu cầu (nhiều tham số) | `/ba-test-design` |
 | Code xong | `/qc-code`, rồi `/verify-before-commit` |
 | Không hiểu tin nhắn vừa rồi | `/wait-what` |

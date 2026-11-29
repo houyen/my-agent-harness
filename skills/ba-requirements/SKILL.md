@@ -97,4 +97,4 @@ Trong: ... | Ngoài: ... (lý do)
 
 ## Bước kế
 
-Có `requirements.md` sạch → `/ba-test-design` (từ FR và tham số sinh bộ test), `/po-prioritize` (xếp thứ tự các FR), `/to-spec` (đưa lên tracker hoặc file spec), rồi `/to-tickets`. Còn mơ hồ → `/grill-me` hoặc `/to-questionnaire`.
+Có `requirements.md` sạch → `/ba-test-design` (từ FR và tham số sinh bộ test), `/po-prioritize` (xếp thứ tự các FR), `/ba-uat` (kịch bản nghiệm thu từ các AC), `/ba-change-request` (khi khách đổi yêu cầu sau khi đã chốt), `/to-spec` (đưa lên tracker hoặc file spec), rồi `/to-tickets`. Còn mơ hồ → `/grill-me` hoặc `/to-questionnaire`.
