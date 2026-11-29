@@ -115,8 +115,26 @@ def render(cx):
     st = thread_usage(thread.get("id", ""))
     if not st:
         return core.render(name, pct, None, 0, 0, None)
-    s = st["session"]
-    return core.render(name, pct, st["turns"].get(st["current"]), s["cost"], s["unpriced"], s)
+    turn = st["turns"].get(st["current"])
+    if not turn:
+        return core.render(name, pct, None, 0, 0, None)
+    session = st["session"]
+    header = name if pct is None else f"{name} · ctx {pct:.0f}%"
+    uncached = turn["tokens"] - turn["read"]
+    counts = (
+        f"{turn['requests']} req · {core.compact(uncached)} uncached in"
+        f" · {core.compact(turn['read'])} cached in · {core.compact(turn['output'])} out"
+    )
+    share = turn["read"] / turn["tokens"] if turn["tokens"] else 0
+    detail = f"{core.compact(turn['tokens'])} total in · {share:.0%} hit"
+    if turn["write"]:
+        detail += f" · {core.compact(turn['write'])} cache write"
+    turn_cost = core.cost_label(turn["cost"], turn["unpriced"])
+    thread_cost = core.cost_label(session["cost"], session["unpriced"])
+    return (
+        f"{header} · {counts}\n{detail} · API est. {turn_cost} turn"
+        f" · {thread_cost} thread ({session['requests']} req)"
+    )
 
 
 def respond(method, params):

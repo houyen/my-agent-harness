@@ -16,7 +16,7 @@
 #   --full             bật --with-wiki --with-skills --with-rtk (KnowledgeLib tuỳ chọn, thêm --with-knowledgelib nếu cần)
 #   --profile NAME     cài hồ sơ ~/.claude từ profiles/NAME (skill, settings, CLAUDE.md) rồi THOÁT, không cài vào dự án.
 #                      Kèm được: --private DIR (repo riêng có skills/), --dry-run, --with-moli, --force-docs.
-#   --with-statusline  cài thanh usage GLOBAL cho Claude Code + Codex (bin/usage/install.py; không đè statusLine
+#   --with-statusline  cài thanh usage GLOBAL cho Claude Code + Codex + Antigravity CLI (bin/usage/install.py; không đè statusLine
 #                      có sẵn — thay thì chạy tay: python3 bin/usage/install.py install --replace). Không nằm trong --full.
 #
 # Idempotent. CI + pre-commit luôn cài (sàn đảm bảo); adapter chỉ cài cho vendor có mặt.

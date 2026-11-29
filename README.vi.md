@@ -23,7 +23,7 @@ Cờ:
 - `--with-knowledgelib` — đăng ký MCP KnowledgeLib GLOBAL (xem mục dưới)
 - `--with-rtk` — cài hook rtk GLOBAL nếu máy chưa có (`rtk init -g --auto-patch`)
 - `--full` — bật --with-wiki --with-skills --with-rtk. KnowledgeLib là **tuỳ chọn**, không thuộc `--full`: chỉ thêm `--with-knowledgelib` khi có kho (không có thì R19 im lặng, R21 không làm gì)
-- `--with-statusline` — cài thanh usage GLOBAL cho Claude Code + Codex (xem mục dưới; không thuộc `--full`)
+- `--with-statusline` — cài thanh usage GLOBAL cho Claude Code + Codex + Antigravity CLI (xem mục dưới; không thuộc `--full`)
 
 ## Các phần ghép với nhau thế nào
 
@@ -88,9 +88,9 @@ Hook áp R22 cho lệnh Bash và kiểm R20 trên nội dung Markdown sau `apply
 
 `bash uninstall.sh <project_root>` gỡ hook của harness và giữ các hook Codex khác. Chạy `bash test-codex.sh` để kiểm adapter cục bộ.
 
-## Thanh usage (statusline) Claude Code + Codex (tuỳ chọn)
+## Thanh usage (statusline) Claude Code + Codex + Antigravity CLI (tuỳ chọn)
 
-Một lõi chung `bin/usage/core.py`, hai vỏ mỏng, cùng khuôn hai dòng để hai agent đọc như nhau:
+Một lõi chung `bin/usage/core.py`, ba vỏ mỏng, cùng khuôn hai dòng để các agent đọc như nhau:
 
 ```
 <model> · ctx N% · lượt: X in / Y out · + $c · tổng $t
@@ -101,9 +101,10 @@ cache: read R · write W · new N · hit H% · K req | phiên: Q req, P% từ ca
 |---|---|
 | `bin/usage/core.py` | Tính toán + định dạng, chỉ thư viện chuẩn |
 | `bin/usage/claude.py` | Vỏ Claude: `statusLine` gọi, payload qua stdin; chi phí lấy từ Claude; vẫn chuyển payload cho hook Orca |
+| `bin/usage/antigravity.py` | Vỏ Antigravity CLI: `statusLine` gọi, payload qua stdin; chi phí/hạn mức từ rates.json; chuyển payload cho hook Orca |
 | `bin/usage/codex_mcp.py` | Vỏ Codex: MCP stdio làm `tui.status_line_provider`; token đọc từ log phiên `$CODEX_HOME/sessions` |
-| `bin/usage/rates.json` | Bảng giá duy nhất (USD/1M token) cho Codex; model chưa có giá hiện "chưa có giá" |
-| `bin/usage/install.py` | `install [--replace] [--only claude\|codex]` · `uninstall` · `status` |
+| `bin/usage/rates.json` | Bảng giá duy nhất (USD/1M token) cho Codex + Antigravity; model chưa có giá hiện "chưa có giá" |
+| `bin/usage/install.py` | `install [--replace] [--only claude\|codex\|antigravity]` · `uninstall` · `status` |
 
 - Cài: `install.sh --with-statusline` (không thuộc `--full`) hoặc `python3 bin/usage/install.py install`. File chép vào `~/.agent-usage/`.
 - Máy đã có statusLine / status_line_provider khác → giữ nguyên và báo; `--replace` mới thay, giá trị cũ cất ở `~/.agent-usage/previous.json` để `uninstall` trả lại.

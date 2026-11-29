@@ -1,11 +1,12 @@
-"""Cài / gỡ thanh usage cho Claude Code và Codex (GLOBAL, của máy, không theo repo).
+"""Cài / gỡ thanh usage cho Claude Code, Codex và Antigravity (GLOBAL, của máy, không theo repo).
 
-  python3 bin/usage/install.py install [--replace] [--only claude|codex]
+  python3 bin/usage/install.py install [--replace] [--only claude|codex|antigravity]
   python3 bin/usage/install.py uninstall
   python3 bin/usage/install.py status
 
-- Chép core.py, claude.py, codex_mcp.py, rates.json vào ~/.agent-usage/ (AGENT_USAGE_HOME để đổi).
+- Chép core.py, claude.py, codex_mcp.py, antigravity.py, rates.json vào ~/.agent-usage/ (AGENT_USAGE_HOME để đổi).
 - Claude: `statusLine` trong ~/.claude/settings.json.
+- Antigravity: `statusLine` trong ~/.gemini/antigravity-cli/settings.json.
 - Codex: khối có đánh dấu `[mcp_servers.agent-usage]` + dòng `status_line_provider` trong [tui]
   của $CODEX_HOME/config.toml. Kiểm cú pháp bằng tomllib trước khi ghi; sai thì không ghi.
 - Đã có statusLine / status_line_provider KHÁC → giữ nguyên và báo; --replace mới thay, giá trị cũ
@@ -22,7 +23,7 @@ import tomllib
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent
-FILES = ("core.py", "claude.py", "codex_mcp.py", "rates.json")
+FILES = ("core.py", "claude.py", "codex_mcp.py", "antigravity.py", "rates.json")
 SERVER = "agent-usage"
 BEGIN = "# >>> agent-usage (my-agent-harness) >>>"
 END = "# <<< agent-usage <<<"
@@ -38,6 +39,10 @@ def home():
 
 def claude_settings():
     return Path.home() / ".claude" / "settings.json"
+
+
+def antigravity_settings():
+    return Path(os.environ.get("ANTIGRAVITY_HOME") or Path.home() / ".gemini" / "antigravity-cli") / "settings.json"
 
 
 def codex_config():
@@ -203,6 +208,61 @@ def uninstall_codex(prev):
         log("Codex: không có agent-usage trong config.toml")
 
 
+# ── Antigravity ───────────────────────────────────────────────────────────
+
+def ours_antigravity(sl):
+    if not isinstance(sl, dict):
+        return False
+    cmd = str(sl.get("command", ""))
+    return str(home() / "antigravity.py") in cmd or "/.agent-usage/antigravity.py" in cmd
+
+
+def install_antigravity(replace, prev):
+    path = antigravity_settings()
+    data = read_json(path)
+    want = {"type": "command", "command": f'"{PY}" "{home() / "antigravity.py"}"', "enabled": True}
+    cur = data.get("statusLine")
+    if cur == want:
+        log("Antigravity: statusLine đã trỏ agent-usage — không đổi")
+    elif cur and not ours_antigravity(cur):
+        if not replace:
+            log(f"Antigravity: đã có statusLine khác ({cur.get('command', cur)}) — GIỮ NGUYÊN; chạy lại với --replace để thay")
+        else:
+            prev.setdefault("antigravity_statusLine", cur)
+            data["statusLine"] = want
+            write_json(path, data)
+            log(f"Antigravity: statusLine → {want['command']}")
+    else:
+        data["statusLine"] = want
+        write_json(path, data)
+        log(f"Antigravity: statusLine → {want['command']}")
+
+    p2 = Path.home() / ".gemini-profiles" / "worker2" / ".gemini" / "antigravity-cli" / "settings.json"
+    if p2.exists():
+        try:
+            d2 = read_json(p2)
+            d2["statusLine"] = want
+            write_json(p2, d2)
+            log(f"Antigravity (worker2): statusLine → {want['command']}")
+        except (OSError, ValueError):
+            pass
+
+
+def uninstall_antigravity(prev):
+    path = antigravity_settings()
+    data = read_json(path)
+    if not ours_antigravity(data.get("statusLine")):
+        log("Antigravity: statusLine không phải của agent-usage — bỏ qua")
+        return
+    if "antigravity_statusLine" in prev:
+        data["statusLine"] = prev.pop("antigravity_statusLine")
+        log("Antigravity: trả lại statusLine cũ")
+    else:
+        data.pop("statusLine", None)
+        log("Antigravity: gỡ statusLine")
+    write_json(path, data)
+
+
 # ── lệnh ──────────────────────────────────────────────────────────────────
 
 def copy_files():
@@ -217,11 +277,16 @@ def status():
         sl = read_json(claude_settings()).get("statusLine")
     except ValueError as e:
         sl = f"lỗi đọc: {e}"
-    print(f"files : {'có' if all((home() / f).exists() for f in FILES) else 'thiếu'} ({home()})")
-    print(f"claude: {'agent-usage' if ours_claude(sl) else (sl or 'chưa có')}")
+    print(f"files      : {'có' if all((home() / f).exists() for f in FILES) else 'thiếu'} ({home()})")
+    print(f"claude     : {'agent-usage' if ours_claude(sl) else (sl or 'chưa có')}")
     cfg = codex_config()
     txt = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
-    print(f"codex : {'agent-usage' if BEGIN in txt and TAG in txt else 'chưa cài'} ({cfg})")
+    print(f"codex      : {'agent-usage' if BEGIN in txt and TAG in txt else 'chưa cài'} ({cfg})")
+    try:
+        asl = read_json(antigravity_settings()).get("statusLine")
+    except ValueError as e:
+        asl = f"lỗi đọc: {e}"
+    print(f"antigravity: {'agent-usage' if ours_antigravity(asl) else (asl or 'chưa có')}")
 
 
 def main(argv):
@@ -242,11 +307,15 @@ def main(argv):
                 install_claude(replace, prev)
             if only in (None, "codex"):
                 install_codex(replace, prev)
+            if only in (None, "antigravity", "agy", "gemini"):
+                install_antigravity(replace, prev)
         else:
             if only in (None, "claude"):
                 uninstall_claude(prev)
             if only in (None, "codex"):
                 uninstall_codex(prev)
+            if only in (None, "antigravity", "agy", "gemini"):
+                uninstall_antigravity(prev)
         if home().exists():
             save_prev(prev)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
