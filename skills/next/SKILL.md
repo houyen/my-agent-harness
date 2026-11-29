@@ -37,6 +37,11 @@ Chỉ ra skill kế tiếp cho tình huống hiện tại. Không chạy skill �
 | Có bản phân tích hoặc báo cáo số liệu, cần soát trước khi gửi |  |
 | Khách đề nghị đổi hoặc thêm so với bản đã chốt | `/ba-change-request` |
 | Chuẩn bị hoặc chạy UAT, phân loại lỗi, nghiệm thu | `/ba-uat` |
+| Vừa họp xong, cần biên bản gửi người tham dự | `/ba-meeting-minutes` |
+| Cần theo dõi rủi ro, giả định, phụ thuộc; viết báo cáo tuần | `/ba-raid-log` |
+| Cần hiểu hoặc thiết kế quy trình nghiệp vụ | `/ba-process-map` |
+| Khách gửi RFP hoặc brief, cần ước lượng và proposal | `/ba-estimate-proposal` |
+| Chuẩn bị phát hành, cần release notes | `/ba-release-notes` |
 | Cần bộ test case từ yêu cầu (nhiều tham số) | `/ba-test-design` |
 | Code xong | `/qc-code`, rồi `/verify-before-commit` |
 | Không hiểu tin nhắn vừa rồi | `/wait-what` |

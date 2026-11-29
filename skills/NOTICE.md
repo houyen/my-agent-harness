@@ -63,6 +63,8 @@ The remaining skills are vendored from their ORIGINAL upstream (not via the repo
 
 - `ba-change-request`, `ba-uat` (self-authored, 2026-11-29): scope change control and UAT practice are public methods; no third-party text or code. `scripts/cr_estimate.py` and `scripts/uat_from_ac.py` are original. Reviewed and not used: `change-request` from <https://github.com/anthropics/knowledge-work-plugins> (ITSM/CAB-style change management, not scope change).
 
+- `ba-meeting-minutes`, `ba-raid-log`, `ba-process-map`, `ba-estimate-proposal`, `ba-release-notes` (self-authored, 2026-11-29): general project-practice knowledge, no third-party text or code. `ba-raid-log/scripts/raid_report.py` and `ba-process-map/scripts/flow_lint.py` are original.
+
 Each section below reproduces the license that applies to its component.
 
 ---

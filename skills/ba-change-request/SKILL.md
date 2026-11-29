@@ -8,7 +8,7 @@ metadata:
 
 # ba-change-request
 
-Dùng khi khách đề nghị làm khác hoặc làm thêm so với thứ đã thống nhất. Việc chính: **so với bản đã chốt, không so với trí nhớ**. Đây là quy trình và công cụ hỗ trợ; điều khoản hợp đồng cụ thể (ai chịu chi phí lỗi, thời hạn bảo hành, đơn giá) do hợp đồng quyết định, không do skill này.
+Dùng khi khách đề nghị làm khác hoặc làm thêm so với thứ đã thống nhất. Việc chính: **so với bản đã chốt, không so với trí nhớ**. Quy trình dưới đây theo thực hành thông dụng (nhận đề nghị, đánh giá ảnh hưởng, quyết định duyệt, từ chối hoặc hoãn, cập nhật bản chốt); **chưa đối chiếu với PMBOK hay mẫu hợp đồng cụ thể** vì các tài liệu đó cần trả phí. Đây là quy trình và công cụ hỗ trợ; điều khoản hợp đồng cụ thể (ai chịu chi phí lỗi, thời hạn bảo hành, đơn giá) do hợp đồng quyết định, không do skill này.
 
 ## Quy trình
 
