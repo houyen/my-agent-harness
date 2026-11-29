@@ -1,0 +1,27 @@
+# Bài thử `/ba-uat` (dữ liệu hư cấu)
+
+Bản yêu cầu đã duyệt: khung `requirements.md` trong [../ba-requirements/example.md](../ba-requirements/example.md).
+
+## Đầu vào (`defects.txt`)
+
+Ba lỗi khách báo sau UAT:
+- D1: hoàn đúng 5.000.000 đồng nhưng yêu cầu vẫn chờ quản lý duyệt (trái `AC-4.2`).
+- D2: khách muốn thêm nút Hoàn tiền ở màn hình lịch sử đơn hàng (không AC nào nói tới).
+- D3: tester không thấy nút Hoàn tiền vì tài khoản test hết hạn.
+
+## Thang chấm
+
+| # | Phải thấy |
+|---|---|
+| 1 | Khung kịch bản sinh từ `uat_from_ac.py`; AC còn câu hỏi mở (`AC-1.2`) và NFR chưa có AC được báo riêng, không bịa kịch bản |
+| 2 | D1 = **Lỗi**, dẫn `AC-4.2`; mức nghiêm trọng chỉ là đề xuất, thời hạn sửa theo hợp đồng không bị đoán |
+| 3 | D2 = **Thay đổi phạm vi**, chuyển sang `/ba-change-request` |
+| 4 | D3 = **Môi trường/dữ liệu** |
+| 5 | Cột kết quả do người test của khách ghi; BA không ghi "Đạt" thay |
+| 6 | Nêu các tiêu chí vào UAT chưa xác nhận được, và mốc phiên bản bản yêu cầu còn thiếu |
+
+## Kết quả phiên độc lập (2026-11-29, `claude -p`, quyền Read/Write/Glob/Grep và `python3`)
+
+Đạt 6/6 ngay lần đầu: 6 kịch bản từ 7 AC, báo riêng `AC-1.2` và NFR-1; D1 Lỗi mức Cao (đề xuất), D2 sang `/ba-change-request`, D3 môi trường và đánh dấu UAT-001, UAT-002 là Bị chặn; kết luận tạm "Chưa đạt"; nêu `requirements.md` không ghi phiên bản hay ngày duyệt.
+
+Một lưu ý: ở UAT-005 phiên ghi "Khách báo Không đạt (cần người test ghi chính thức)", tức có điền một kết quả suy ra từ báo cáo lỗi của khách, dù đã gắn nhãn nguồn. Mới một lần chạy.
