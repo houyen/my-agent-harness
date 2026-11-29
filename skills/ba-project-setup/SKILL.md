@@ -21,8 +21,8 @@ Các skill `ba-*` có quy trình mặc định thiên về **kế hoạch trư�
    |---|---|---|
    | `project` | Tên dự án | tự do |
    | `delivery_model` | Cách giao hàng chính | `waterfall` (các giai đoạn nối tiếp), `agile` (lặp ngắn, giao thường xuyên), `hybrid` (lai) |
-   | `contract` | Loại hợp đồng | `fixed_price`, `fixed_price_per_sprint`, `time_and_materials`, `target_price`, `outcome_based`, `unknown` |
-   | `acceptance` | Khách nghiệm thu khi nào | `end_of_project`, `per_milestone`, `per_sprint`, `per_release` |
+   | `contract` | Loại hợp đồng | `fixed_price`, `fixed_price_per_sprint`, `fixed_price_per_story_point`, `fixed_must_tm_rest` (trọn gói cho phần Must đã chốt, theo thời gian và vật liệu cho phần còn lại), `time_and_materials`, `target_price`, `outcome_based`, `unknown` |
+   | `acceptance` | Khách nghiệm thu khi nào. **Có thể nhiều tầng, ngăn bằng dấu phẩy** (dự án lai thường vừa nghiệm thu từng sprint vừa nghiệm thu theo hợp đồng ở cột mốc) | `end_of_project`, `per_milestone`, `per_sprint`, `per_release` |
    | `change_control` | Đổi yêu cầu xử lý thế nào | `formal_cr` (phiếu và duyệt), `backlog_reorder` (PO sắp lại backlog), `hybrid` (trong ngân sách thì backlog, vượt thì phiếu) |
    | `product_owner` | Ai là PO | `client`, `vendor_proxy`, `shared` |
    | `requirements_style` | Dạng yêu cầu | `srs` (tài liệu đầy đủ), `user_stories`, `both` |
@@ -43,6 +43,10 @@ Xong khi tệp không còn lỗi, mỗi cảnh báo còn lại có ghi chú lý 
 - **Waterfall:** thuật ngữ không có trong bài báo năm 1970 của Royce thường được trích; chính Royce cho rằng mô hình chỉ kiểm thử ở cuối là "mạo hiểm" và đề xuất thêm các bước giảm rủi ro (nguồn thứ cấp: trang Wikipedia, chưa đọc bài gốc).
 - **Hợp đồng cho dự án agile:** các bài của nhà tư vấn và hãng tư vấn (nguồn thứ cấp, góc nhìn thực hành, không phải nghiên cứu) cho thấy trọn gói phạm vi cố định khó chung sống với thay đổi, thời gian và vật liệu hợp với agile hơn nhưng dễ thiếu kiểm soát chi phí, và các mô hình lai (giá theo sprint, giá mục tiêu, theo kết quả) là thỏa hiệp thường gặp. Không có định nghĩa chuẩn duy nhất cho "hybrid".
 
+## Dự án lai
+
+"Lai" không có định nghĩa chuẩn. Dạng hay gặp trong outsource: phạm vi khung và phần Must được chốt trong hợp đồng, giao theo sprint, nghiệm thu hai tầng (từng sprint và theo cột mốc), đổi yêu cầu xử lý bằng backlog khi nằm trong ngân sách và bằng phiếu CR khi vượt. Khi khai `delivery_model: hybrid`, **ghi chú trong tệp** phần nào cố định theo hợp đồng và phần nào linh hoạt (ví dụ "Must: FR-1, FR-2, FR-4; phần T&M: FR-3, FR-5 và các mục mới") vì các skill khác cần biết ranh giới này để biết một thay đổi thuộc phần nào.
+
 ## Quy tắc
 
 - **Không đoán** loại hợp đồng, cách nghiệm thu hay ai là PO. Không biết thì ghi `unknown` và nhắc user hỏi khách.
@@ -56,8 +60,9 @@ Xong khi tệp không còn lỗi, mỗi cảnh báo còn lại có ghi chú lý 
 # Mô hình giao hàng (giả định làm việc, đối chiếu hợp đồng)
 project: Nhắc lịch hẹn
 delivery_model: hybrid          # theo điều 3 hợp đồng: giao theo sprint, phạm vi khung cố định
-contract: fixed_price_per_sprint
-acceptance: per_sprint
+contract: fixed_must_tm_rest   # trọn gói cho phần Must, T&M có trần cho phần còn lại
+# Must theo hợp đồng: FR-1, FR-2, FR-4. Phần T&M: FR-3, FR-5 và các mục mới (trần: <số>)
+acceptance: per_sprint, per_milestone   # nghiệm thu hai tầng
 change_control: hybrid          # trong ngân sách: sắp lại backlog; vượt: phiếu CR
 product_owner: client
 requirements_style: both

@@ -54,5 +54,27 @@ ok "sprint_length_days không phải số: lỗi" 'bad "delivery_model: agile\ns
 ok "dòng sai dạng: lỗi" 'bad "delivery_model agile\n"'
 python3 -I "$S" "$TMP/khong-co.md" >/dev/null 2>&1; ok "tệp không tồn tại: lỗi" '[ $? -ne 0 ]'
 ok "tất định" '[ "$(j "$TMP/agile.md")" = "$(j "$TMP/agile.md")" ]'
+cat > "$TMP/hy.md" <<'M'
+project: Cổng đặt lịch
+delivery_model: hybrid
+contract: fixed_must_tm_rest
+acceptance: per_sprint, per_milestone
+change_control: hybrid
+product_owner: client
+requirements_style: both
+sprint_length_days: 14
+definition_of_done: "Review xong, test tự động xanh, demo được"
+M
+h="$(j "$TMP/hy.md")"
+ok "hybrid hai tầng nghiệm thu: đọc đúng, không lỗi, không cảnh báo warn" 'python3 -c "import json,sys;d=json.loads(sys.argv[1]);assert d[\"errors\"]==[] and [x for x in d[\"findings\"] if x[\"level\"]==\"warn\"]==[]" "$h"'
+ok "hybrid hai tầng: ba-uat mô tả cả tầng sprint và tầng hợp đồng" 'python3 -c "import json,sys;a=json.loads(sys.argv[1])[\"adjustments\"][\"ba-uat\"][0];assert \"Nghiệm thu hai tầng\" in a and \"per_milestone\" in a and \"lần đầu khách thấy\" in a" "$h"'
+ok "fixed_must_tm_rest: ba-estimate-proposal nêu ranh giới Must và phần còn lại" 'python3 -c "import json,sys;a=json.loads(sys.argv[1])[\"adjustments\"][\"ba-estimate-proposal\"][0];assert \"ranh giới Must\" in a" "$h"'
+ok "hybrid: po-prioritize nói Must cố định, Should/Could linh hoạt" 'python3 -c "import json,sys;a=json.loads(sys.argv[1])[\"adjustments\"][\"po-prioritize\"][0];assert \"Must theo hợp đồng giữ cố định\" in a" "$h"'
+ok "hybrid: ba-requirements nói phần cố định làm đầy đủ, phần còn lại backlog ngắn" 'python3 -c "import json,sys;a=json.loads(sys.argv[1])[\"adjustments\"][\"ba-requirements\"];assert any(\"phạm vi khung cố định\" in x for x in a)" "$h"'
+o="$(printf 'delivery_model: hybrid\nacceptance: end_of_project\nsprint_length_days: 14\ndefinition_of_done: x\n' | chk)"
+ok "hybrid giao theo sprint mà không có tầng nghiệm thu sprint: info" 'python3 -c "import json,sys;f={x[\"code\"]:x[\"level\"] for x in json.loads(sys.argv[1])[\"findings\"]};assert f[\"hybrid_no_sprint_tier\"]==\"info\"" "$o"'
+ok "acceptance nhiều giá trị: giá trị lạ trong danh sách bị bắt" 'bad "delivery_model: hybrid\nacceptance: per_sprint, per_year\n"'
+ok "acceptance nhiều giá trị: giá trị lặp bị bắt" 'bad "delivery_model: hybrid\nacceptance: per_sprint, per_sprint\n"'
+ok "khoá khác (contract) không cho nhiều giá trị" 'bad "delivery_model: hybrid\ncontract: fixed_price, time_and_materials\n"'
 echo; echo "TỔNG: $((PASS+FAIL)) test · $PASS PASS · $FAIL FAIL"
 [ "$FAIL" -eq 0 ]

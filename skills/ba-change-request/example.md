@@ -33,3 +33,7 @@ Cùng bản chốt, cùng một email của PO khách (đổi thứ tự backlog
 | agile như trên nhưng đề nghị **chỉ đổi thứ tự** FR-5 và FR-3, chưa vào sprint nào, không chạm mục tiêu sprint | **Không lập phiếu**, ghi một ghi chú: PO tự quyết; lưu ý FR-5 có thể phụ thuộc FR-3 và Q4 phải chốt trước khi FR-5 vào sprint; nêu khi nào mới cần phiếu |
 
 Kết luận: hành vi đổi theo hồ sơ như thiết kế. Lần thử đầu của tôi chưa có trường hợp đổi thứ tự thuần túy nên chưa kiểm nhánh "không lập phiếu"; đã bổ sung bài thứ ba. Chưa thử hồ sơ `hybrid` và `contract: unknown`.
+
+### Dự án lai (hồ sơ `delivery_model: hybrid`, `contract: fixed_must_tm_rest`, Must = FR-1, FR-2, FR-4)
+
+Một email, hai đề nghị: (1) đổi thứ tự hai mục trong phần T&M; (2) hạ ngưỡng duyệt của FR-4 từ 5 triệu xuống 3 triệu. Phiên độc lập xử lý đúng hai nhánh: (1) là xếp lại backlog, **không lập phiếu**; (2) lập CR-1 vì FR-4 thuộc phần giá cố định, người quyết định là PO khách, không bịa số công sức. Phiên còn bắt được hai điểm không nhất quán trong dữ liệu thử của tôi (email nói chưa tới sprint tiếp theo, hồ sơ ghi sprint 5 đang chạy FR-3) và một phụ thuộc thật giữa FR-5 và FR-3. Một lần chạy.

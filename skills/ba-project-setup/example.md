@@ -16,3 +16,7 @@ Phần chạy tự động của script nằm ở `test-project-profile.sh` (22 
 - Chưa thử phỏng vấn tự động tạo tệp từ đầu bằng `/ba-project-setup` trong một phiên độc lập; chỉ thử các skill đọc tệp đã có.
 - Các cảnh báo kiểm chéo (agile mà nghiệm thu cuối dự án, trọn gói mà chỉ sắp lại backlog...) là quy ước thực hành dựa trên Scrum Guide và nguyên tắc agile, không phải luật; hợp đồng thật luôn thắng.
 - Chưa thử với hợp đồng thật; loại hợp đồng và cách nghiệm thu thật là chỗ tôi cần bạn kiểm.
+
+## Dự án lai (2026-11-29)
+
+Hồ sơ thử: `delivery_model: hybrid`, `contract: fixed_must_tm_rest`, `acceptance: per_sprint, per_milestone`, `change_control: hybrid`, kèm chú thích phần nào cố định và phần nào T&M. Script nhận nhiều giá trị nghiệm thu, thêm hai giá trị hợp đồng lai và các điều chỉnh riêng cho dự án lai (31 test). Ba phiên độc lập cho thấy các skill đọc hồ sơ và đổi hành vi đúng: đổi yêu cầu theo từng phần, UAT hai tầng, báo giá tách Must và T&M (xem `../ba-change-request/example.md`, `../ba-uat/example.md`, `../ba-estimate-proposal/example.md`). Hồ sơ lai thật của bạn vẫn là điều tôi chưa biết; các giá trị trên là giả định tôi dựng.
