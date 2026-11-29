@@ -53,6 +53,10 @@ Xong khi mỗi hạng mục có người cung cấp số, giả định, loại 
 10. Điều khoản (do kinh doanh và pháp chế điền)
 ```
 
+## Theo mô hình giao hàng của dự án
+
+Quy trình ở trên mặc định thiên về **báo giá trọn gói dựa trên yêu cầu đã rõ**. Nếu có `.ba/project.md` trong thư mục dự án, chạy `python3 -I ~/.claude/skills/ba-project-setup/scripts/project_profile.py .ba/project.md --skill ba-estimate-proposal` và làm theo mục điều chỉnh in ra; khi mâu thuẫn với các bước ở trên thì điều chỉnh thắng. Chưa có tệp thì nói với user rằng đang dùng quy trình mặc định và gợi ý `/ba-project-setup`. Điều khoản hợp đồng thật luôn thắng tệp này.
+
 ## Bước kế
 
 Khách chốt phạm vi → `/ba-requirements`. Cần hỏi khách → `/to-questionnaire`. Rủi ro và giả định → `/ba-raid-log`.

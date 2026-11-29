@@ -69,6 +69,10 @@ Bản yêu cầu đối chiếu: <phiên bản, ngày duyệt> · Môi trường
 | Vai trò | Họ tên (hoặc mã) | Ngày |
 ```
 
+## Theo mô hình giao hàng của dự án
+
+Quy trình ở trên mặc định thiên về **nghiệm thu một đợt ở cuối dự án**. Nếu có `.ba/project.md` trong thư mục dự án, chạy `python3 -I ~/.claude/skills/ba-project-setup/scripts/project_profile.py .ba/project.md --skill ba-uat` và làm theo mục điều chỉnh in ra; khi mâu thuẫn với các bước ở trên thì điều chỉnh thắng. Chưa có tệp thì nói với user rằng đang dùng quy trình mặc định và gợi ý `/ba-project-setup`. Điều khoản hợp đồng thật luôn thắng tệp này.
+
 ## Bước kế
 
 Có lỗi loại "thay đổi phạm vi" → `/ba-change-request`. Cần làm rõ AC với khách → `/to-questionnaire`. UAT đạt → `/orca-handover` hoặc tài liệu bàn giao và hướng dẫn sử dụng.

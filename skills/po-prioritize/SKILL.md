@@ -56,6 +56,10 @@ Xong khi mỗi mục trong bảng có số liệu có nguồn, user đã xác nh
 
 WSJF dùng `business_value`, `time_criticality`, `risk_reduction`, `job_size` thay cho bốn trường trên. Mỗi mục có thể thêm `"moscow": "must|should|could|wont"`.
 
+## Theo mô hình giao hàng của dự án
+
+Quy trình ở trên mặc định thiên về **backlog được xếp thứ tự liên tục (hợp agile; với waterfall dùng để chốt phạm vi từng giai đoạn)**. Nếu có `.ba/project.md` trong thư mục dự án, chạy `python3 -I ~/.claude/skills/ba-project-setup/scripts/project_profile.py .ba/project.md --skill po-prioritize` và làm theo mục điều chỉnh in ra; khi mâu thuẫn với các bước ở trên thì điều chỉnh thắng. Chưa có tệp thì nói với user rằng đang dùng quy trình mặc định và gợi ý `/ba-project-setup`. Điều khoản hợp đồng thật luôn thắng tệp này.
+
 ## Bước kế
 
 Có `priorities.md` đã chốt → `/to-tickets` cho các mục Must và Should. Việc quá lớn hoặc còn mù mờ → `/wayfinder`. Mục cần xác nhận với người khác → `/to-questionnaire`.

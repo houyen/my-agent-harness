@@ -48,6 +48,10 @@ Xong khi mỗi mục có đối tượng, mã tham chiếu và bằng chứng, v
 ## Nâng cấp và quay lui
 ```
 
+## Theo mô hình giao hàng của dự án
+
+Quy trình ở trên mặc định thiên về **trung tính; chỉ khác tần suất phát hành và nguồn mục**. Nếu có `.ba/project.md` trong thư mục dự án, chạy `python3 -I ~/.claude/skills/ba-project-setup/scripts/project_profile.py .ba/project.md --skill ba-release-notes` và làm theo mục điều chỉnh in ra; khi mâu thuẫn với các bước ở trên thì điều chỉnh thắng. Chưa có tệp thì nói với user rằng đang dùng quy trình mặc định và gợi ý `/ba-project-setup`. Điều khoản hợp đồng thật luôn thắng tệp này.
+
 ## Bước kế
 
 Phát hành xong → `/orca-handover` hoặc tài liệu bàn giao. Lỗi mới sau phát hành → `/orca-issue`. Khách đề nghị đổi → `/ba-change-request`.
