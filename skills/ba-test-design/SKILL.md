@@ -30,6 +30,7 @@ Xong khi mỗi dòng có kết quả mong đợi hoặc nằm trong danh sách "
 ## Quy tắc
 
 - **Không bịa giá trị, ngưỡng hay kết quả mong đợi.** Thiếu thì hỏi.
+- **Cơ sở của việc dùng pairwise:** NIST (Kuhn, Kacker, Lei) báo dữ liệu cho thấy phần lớn lỗi do tương tác của **ba tham số trở xuống**, khoảng 1 đến 4 tham số trong các nghiên cứu thiết bị y tế, với đường cong giảm nhanh sau đó; chính họ nhận xét pairwise chưa đủ cho phần mã quan trọng sống còn. Phần số liệu cụ thể (ví dụ tỷ lệ theo từng bậc) tôi chỉ có từ nguồn thứ cấp, chưa đọc bản gốc.
 - **Nói rõ giới hạn:** bộ pairwise chỉ bảo đảm phủ mọi cặp. Lỗi chỉ xuất hiện khi ba tham số trở lên cùng một giá trị có thể lọt. Với rủi ro cao dùng `--strength 3`.
 - **Không dán model hay dữ liệu thật vào công cụ web trực tuyến.** Chạy script cục bộ.
 - Script chỉ đọc file model và in kết quả. Không mạng, không ghi file.

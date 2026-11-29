@@ -8,7 +8,7 @@ metadata:
 
 # ba-uat
 
-UAT là bước khách xác nhận sản phẩm đáp ứng nhu cầu nghiệp vụ. **Người test là người dùng nghiệp vụ của khách, không phải dev.** BA chuẩn bị, hướng dẫn và phân loại kết quả; BA không tự chấm "đạt".
+UAT là bước khách xác nhận sản phẩm đáp ứng nhu cầu nghiệp vụ (kiểm thử nghiệm thu: kiểm thử chính thức đối chiếu với nhu cầu người dùng, yêu cầu và quy trình nghiệp vụ để quyết định hệ thống có đạt tiêu chí chấp nhận không; theo định nghĩa ISTQB, đọc từ nguồn thứ cấp). **Người test là người dùng nghiệp vụ của khách, không phải dev.** BA chuẩn bị, hướng dẫn và phân loại kết quả; BA không tự chấm "đạt".
 
 ## Quy trình
 
@@ -33,7 +33,7 @@ UAT là bước khách xác nhận sản phẩm đáp ứng nhu cầu nghiệp v
    | Sai do dữ liệu test hoặc môi trường | **Môi trường/dữ liệu** | Sửa môi trường, chạy lại |
    | Trùng lỗi đã ghi | **Trùng** | Gộp |
 
-   Độ nghiêm trọng: **Nghiêm trọng** (chặn nghiệp vụ chính, mất hay sai dữ liệu), **Cao** (chức năng chính sai, có cách tạm), **Trung bình** (chức năng phụ sai), **Thấp** (giao diện, câu chữ). Thời hạn sửa theo từng mức do hợp đồng quy định; hỏi thay vì đoán.
+   "Lỗi" ở đây theo nghĩa ISTQB: sản phẩm không đáp ứng yêu cầu hoặc đặc tả của nó. Độ nghiêm trọng: **Nghiêm trọng** (chặn nghiệp vụ chính, mất hay sai dữ liệu), **Cao** (chức năng chính sai, có cách tạm), **Trung bình** (chức năng phụ sai), **Thấp** (giao diện, câu chữ). Bốn mức này là **quy ước làm việc, chưa dẫn từ chuẩn nào** (tôi không tìm được định nghĩa gốc của độ nghiêm trọng và độ ưu tiên); dự án nên có bảng định nghĩa riêng được khách duyệt. Thời hạn sửa theo từng mức do hợp đồng quy định; hỏi thay vì đoán.
 7. **Tiêu chí ra UAT:** mọi kịch bản mức ưu tiên cao đã Đạt; không còn lỗi Nghiêm trọng hoặc Cao; mọi lỗi còn mở có danh sách và được khách chấp nhận bằng văn bản (ghi rõ lỗi nào, sửa khi nào).
 8. **Soạn biên bản nghiệm thu** theo mẫu dưới, khách ký.
 

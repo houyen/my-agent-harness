@@ -25,7 +25,7 @@ Làm rõ **cái gì** cần xây, không phải **xây thế nào**. Không vi�
    | Ràng buộc | chưa nhắc | "dùng DB hiện có" | "PostgreSQL 15, không thêm thư viện, tuân thủ GDPR" |
    | Tiêu chí thành công | "chạy được" | "người dùng thấy dữ liệu" | "có AC kiểm được bằng GIVEN/WHEN/THEN" |
 
-   Độ mơ hồ = 1 trừ trung bình ba chiều. **Từ 30% trở lên thì dừng và hỏi**, bằng `/grill-me` (hỏi user) hoặc `/to-questionnaire` (hỏi người khác). Từ 15% đến dưới 30%: đi tiếp, mọi chỗ hở ghi thành câu hỏi mở. Dưới 15%: đi tiếp. Con số chỉ để định hướng, không phải đo chính xác.
+   Độ mơ hồ = 1 trừ trung bình ba chiều. **Từ 30% trở lên thì dừng và hỏi**, bằng `/grill-me` (hỏi user) hoặc `/to-questionnaire` (hỏi người khác). Từ 15% đến dưới 30%: đi tiếp, mọi chỗ hở ghi thành câu hỏi mở. Dưới 15%: đi tiếp. Các ngưỡng 15% và 30% và thang điểm này là **quy ước làm việc rút từ thực hành, không có nghiên cứu nào hậu thuẫn**; chỉnh theo từng dự án. Con số chỉ để định hướng, không phải đo chính xác.
 6. **Viết yêu cầu chức năng theo EARS.** Mỗi yêu cầu có mã `FR-n`, đúng một "phải" (shall), chủ thể là một thành phần cụ thể, không dùng "nó". Chọn mẫu đơn giản nhất còn đủ:
 
    | Mẫu | Dạng |
@@ -37,11 +37,12 @@ Làm rõ **cái gì** cần xây, không phải **xây thế nào**. Không vi�
    | Điều kiện lỗi | Nếu xảy ra `<tình huống không mong muốn>`, thì `<X>` phải `<phản hồi>`. |
    | Kết hợp | Khi đang ở `<trạng thái>` và xảy ra `<sự kiện>`, `<X>` phải `<phản hồi>`. |
 
-   Phản hồi phải kiểm được ("trả mã 401"), không dùng "xử lý êm", "nhanh". Không nhét cách cài đặt vào yêu cầu (không nêu Redis, tên bảng). Yêu cầu nào toàn là mẫu "luôn đúng" thường là đã bỏ sót sự kiện kích hoạt.
+   Nguồn các mẫu: EARS của Mavin và cộng sự (Rolls-Royce, 2009). **Skill này chặt hơn EARS gốc có chủ đích:** EARS cho phép một yêu cầu có nhiều phản hồi, còn ở đây mỗi `FR` chỉ một phản hồi để mỗi dòng kiểm được độc lập (đặc tính "đơn nhất" trong ISO/IEC/IEEE 29148). Phản hồi phải kiểm được ("trả mã 401"), không dùng "xử lý êm", "nhanh". Không nhét cách cài đặt vào yêu cầu (không nêu Redis, tên bảng). Yêu cầu nào toàn là mẫu "luôn đúng" thường là đã bỏ sót sự kiện kích hoạt.
 7. **Tiêu chí chấp nhận.** Mỗi `FR-n` có ít nhất một `AC-n.m` dạng GIVEN/WHEN/THEN, nêu dữ liệu cụ thể.
 8. **Yêu cầu phi chức năng** (`NFR-n`): hiệu năng, bảo mật, khả dụng, tuân thủ. Mỗi cái có con số và cách đo.
 9. **Phạm vi:** tách "trong phạm vi" và "ngoài phạm vi", mỗi mục ngoài phạm vi kèm lý do.
 10. **Kiểm nhất quán trước khi bàn giao**, mỗi dòng đánh 🟢 / 🟡 / 🔴:
+   - mỗi `FR` đạt các đặc tính của yêu cầu tốt theo ISO/IEC/IEEE 29148: cần thiết, đơn nhất (một ý), rõ nghĩa (chỉ một cách hiểu), kiểm được, khả thi, đầy đủ thông tin để hiểu, phản ánh đúng nhu cầu (bản 2011 đã rút, bản 2018 hiện hành; chưa đọc văn bản gốc, danh sách lấy từ nguồn thứ cấp)
    - mỗi AC dẫn về một FR
    - mỗi FR dẫn về một nguồn (hoặc ghi "suy luận, cần xác nhận")
    - phạm vi trong và ngoài không giẫm lên nhau

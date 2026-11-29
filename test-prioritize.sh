@@ -46,5 +46,25 @@ echo '{"method":"rice","items":[{"id":"A","reach":1,"impact":1,"confidence":1,"e
 echo '{"method":"moscow","items":[]}' > "$TMP/b5.json"; ok "từ chối method lạ" 'bad "$TMP/b5.json"'
 echo 'khong phai json' > "$TMP/b6.json"; ok "từ chối JSON hỏng" 'bad "$TMP/b6.json"'
 echo '{"method":"rice","items":[{"id":"A","reach":1,"impact":1,"confidence":true,"effort":1}]}' > "$TMP/b7.json"; ok "từ chối boolean thay số" 'bad "$TMP/b7.json"'
+cat > "$TMP/m.json" <<'J'
+{"method":"rice","items":[
+ {"id":"A","reach":10,"impact":1,"confidence":1,"effort":6,"moscow":"must"},
+ {"id":"B","reach":10,"impact":1,"confidence":1,"effort":2,"moscow":"should"},
+ {"id":"C","reach":10,"impact":1,"confidence":1,"effort":2,"moscow":"could"},
+ {"id":"D","reach":10,"impact":1,"confidence":1,"effort":50,"moscow":"wont"}]}
+J
+# tổng không tính wont = 10: must 60%, should 20%, could 20%; không cảnh báo (must = 60 không vượt, could = 20 không ít hơn)
+m="$(python3 -I "$S" "$TMP/m.json")"
+ok "MoSCoW: 60/20/20, Won't bị loại khỏi phép tính" 'python3 -c "import json,sys;d=json.loads(sys.argv[1])[\"moscow\"];assert d[\"pct\"]=={\"must\":60.0,\"should\":20.0,\"could\":20.0} and d[\"warnings\"]==[]" "$m"'
+sed 's/"effort":6,"moscow":"must"/"effort":8,"moscow":"must"/' "$TMP/m.json" > "$TMP/m2.json"
+# must 8, should 2, could 2 = 12: must 66.7% > 60 ; could 16.7% < 20
+m2="$(python3 -I "$S" "$TMP/m2.json")"
+ok "Must > 60% bị cảnh báo" 'python3 -c "import json,sys;w=json.loads(sys.argv[1])[\"moscow\"][\"warnings\"];assert any(\"Must chiếm 66.7%\" in x for x in w)" "$m2"'
+ok "Could < 20% bị cảnh báo" 'python3 -c "import json,sys;w=json.loads(sys.argv[1])[\"moscow\"][\"warnings\"];assert any(\"Could chỉ chiếm 16.7%\" in x for x in w)" "$m2"'
+ok "không gắn nhãn thì không có khối moscow" 'python3 -c "import json,sys;assert \"moscow\" not in json.loads(sys.argv[1])" "$(python3 -I "$S" "$TMP/rice.json")"'
+echo '{"method":"rice","items":[{"id":"A","reach":1,"impact":1,"confidence":1,"effort":1,"moscow":"must"},{"id":"B","reach":1,"impact":1,"confidence":1,"effort":1}]}' > "$TMP/m3.json"
+ok "mục chưa gắn nhãn được báo" 'python3 -c "import json,sys;w=json.loads(sys.argv[1])[\"moscow\"][\"warnings\"];assert any(\"chưa gắn nhãn MoSCoW: B\" in x for x in w)" "$(python3 -I "$S" "$TMP/m3.json")"'
+echo '{"method":"rice","items":[{"id":"A","reach":1,"impact":1,"confidence":1,"effort":1,"moscow":"urgent"}]}' > "$TMP/m4.json"; ok "từ chối nhãn moscow lạ" 'bad "$TMP/m4.json"'
+ok "--format md in dòng MoSCoW" '[[ "$(python3 -I "$S" "$TMP/m2.json" --format md)" == *"MoSCoW theo công sức"* ]]'
 echo; echo "TỔNG: $((PASS+FAIL)) test · $PASS PASS · $FAIL FAIL"
 [ "$FAIL" -eq 0 ]
