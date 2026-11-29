@@ -24,7 +24,7 @@ Flags:
 - `--with-knowledgelib`: register the KnowledgeLib MCP server globally (see below)
 - `--with-rtk`: install the global rtk hook if the machine does not have it (`rtk init -g --auto-patch`)
 - `--full`: wiki, skills and rtk. KnowledgeLib is **optional** and not part of `--full`; add `--with-knowledgelib` only if you have the store (without it R19 stays silent and R21 does nothing)
-- `--with-statusline`: install the GLOBAL usage statusline for Claude Code + Codex (see below; not part of `--full`)
+- `--with-statusline`: install the GLOBAL usage statusline for Claude Code + Codex + Antigravity CLI (see below; not part of `--full`)
 
 Install is idempotent. CI and pre-commit are always installed (the vendor-neutral floor); per-vendor adapters are installed only for vendors found in the project.
 
@@ -91,9 +91,9 @@ The hook applies R22 to Bash commands and checks R20 against the Markdown conten
 
 Run `bash uninstall.sh <project_root>` to remove the harness hook and preserve other Codex hooks. Run `bash test-codex.sh` to check the adapter locally.
 
-## Usage statusline for Claude Code + Codex (optional)
+## Usage statusline for Claude Code + Codex + Antigravity CLI (optional)
 
-One shared core `bin/usage/core.py` and two thin shells render the same two-line footer in both agents:
+One shared core `bin/usage/core.py` and three thin shells render the same two-line footer:
 
 ```
 <model> · ctx N% · lượt: X in / Y out · + $c · tổng $t
@@ -101,8 +101,9 @@ cache: read R · write W · new N · hit H% · K req | phiên: Q req, P% từ ca
 ```
 
 - `bin/usage/claude.py`: Claude `statusLine` command (payload on stdin, cost from Claude, still forwards the payload to Orca's hook).
+- `bin/usage/antigravity.py`: Antigravity CLI `statusLine` command (payload on stdin, rates/nominal cost from `rates.json`, forwards payload to Orca's hook).
 - `bin/usage/codex_mcp.py`: Codex MCP stdio `tui.status_line_provider`; tokens from `$CODEX_HOME/sessions` logs, prices from `bin/usage/rates.json`.
-- `bin/usage/install.py install [--replace] [--only claude|codex]` · `uninstall` · `status`. Also `install.sh --with-statusline` (not part of `--full`). Files go to `~/.agent-usage/`.
+- `bin/usage/install.py install [--replace] [--only claude|codex|antigravity]` · `uninstall` · `status`. Also `install.sh --with-statusline` (not part of `--full`). Files go to `~/.agent-usage/`.
 - An existing statusLine / status_line_provider is kept unless `--replace`; the previous value is saved in `~/.agent-usage/previous.json` and restored by `uninstall`. Codex edits are a marked block plus one tagged `[tui]` line, validated with `tomllib` before writing.
 
 ## Active rules
