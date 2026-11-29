@@ -21,3 +21,15 @@ Email của PO khách: (1) khách muốn hoàn **một phần** đơn, chọn t�
 Đạt 5/5 ngay lần đầu. Thêm: tách hai đề nghị thành CR-001a và CR-001b xử lý riêng; không chạy `cr_estimate.py` vì chưa có số; phát hiện ngày email (2026-12-02) nằm sau ngày hiện tại và đưa vào câu hỏi mở (lỗi nằm ở dữ liệu thử tôi dựng, không phải ở skill).
 
 Mới một lần chạy, chưa thử có số ước lượng thật qua script (script có test riêng: `test-cr-estimate.sh`).
+
+## Bài thử theo mô hình giao hàng (2026-11-29, phiên độc lập `claude -p`)
+
+Cùng bản chốt, cùng một email của PO khách (đổi thứ tự backlog, hoàn một phần, thêm màn hình lịch sử), chạy với hai hồ sơ `.ba/project.md` khác nhau. Mỗi cặp một lần chạy.
+
+| Hồ sơ | Phiên làm gì |
+|---|---|
+| agile, T&M, `change_control: backlog_reorder`, sprint 3 đang chạy FR-4 | Vẫn lập phiếu, vì đề nghị chạm mục tiêu sprint đang chạy và có thể chạm ngân sách (đúng hai điều kiện hồ sơ nêu). Giữ Sprint 3, đề xuất đưa mục đổi lên đầu backlog Sprint 4, coi PO là người quyết định, nêu phương án đổi mục tiêu sprint là trái nguyên tắc trừ khi PO và đội thương lượng lại |
+| waterfall, trọn gói, `formal_cr`, bản v1 đã ký | Coi cả ba mục là thay đổi phạm vi so với bản đã ký, lập phiếu CR chính thức với ảnh hưởng tới test, kịch bản UAT, hợp đồng; chờ khách duyệt |
+| agile như trên nhưng đề nghị **chỉ đổi thứ tự** FR-5 và FR-3, chưa vào sprint nào, không chạm mục tiêu sprint | **Không lập phiếu**, ghi một ghi chú: PO tự quyết; lưu ý FR-5 có thể phụ thuộc FR-3 và Q4 phải chốt trước khi FR-5 vào sprint; nêu khi nào mới cần phiếu |
+
+Kết luận: hành vi đổi theo hồ sơ như thiết kế. Lần thử đầu của tôi chưa có trường hợp đổi thứ tự thuần túy nên chưa kiểm nhánh "không lập phiếu"; đã bổ sung bài thứ ba. Chưa thử hồ sơ `hybrid` và `contract: unknown`.

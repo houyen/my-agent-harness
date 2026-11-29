@@ -42,6 +42,7 @@ Chỉ ra skill kế tiếp cho tình huống hiện tại. Không chạy skill �
 | Cần hiểu hoặc thiết kế quy trình nghiệp vụ | `/ba-process-map` |
 | Khách gửi RFP hoặc brief, cần ước lượng và proposal | `/ba-estimate-proposal` |
 | Chuẩn bị phát hành, cần release notes | `/ba-release-notes` |
+| Bắt đầu dự án, cần chốt agile hay waterfall, hợp đồng, cách nghiệm thu | `/ba-project-setup` |
 | Cần bộ test case từ yêu cầu (nhiều tham số) | `/ba-test-design` |
 | Code xong | `/qc-code`, rồi `/verify-before-commit` |
 | Không hiểu tin nhắn vừa rồi | `/wait-what` |

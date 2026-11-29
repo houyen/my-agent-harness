@@ -21,6 +21,7 @@
   "ba-process-map": {"invoke": "/ba-process-map", "why": "vẽ quy trình as-is/to-be bằng Mermaid, kiểm lỗi cấu trúc", "phrases": ["vẽ quy trình", "sơ đồ quy trình", "as-is", "to-be", "bpmn", "luồng nghiệp vụ", "swimlane"]},
   "ba-estimate-proposal": {"invoke": "/ba-estimate-proposal", "why": "ước lượng presales và dàn ý proposal, giả định và loại trừ", "phrases": ["ước lượng dự án", "báo giá", "proposal", "rfp", "presales", "đấu thầu", "ước lượng sơ bộ"]},
   "ba-release-notes": {"invoke": "/ba-release-notes", "why": "viết release notes theo đối tượng đọc, lỗi đã biết, nâng cấp", "phrases": ["release notes", "ghi chú phát hành", "thông báo phát hành", "changelog cho khách", "hướng dẫn nâng cấp"]},
+  "ba-project-setup": {"invoke": "/ba-project-setup", "why": "khai báo mô hình giao hàng (waterfall/agile/lai), hợp đồng, nghiệm thu, kiểm soát thay đổi", "phrases": ["agile hay waterfall", "mô hình giao hàng", "scrum", "hợp đồng trọn gói", "thiết lập dự án", "definition of done", "chạy theo sprint"]},
   "wayfinder": {"invoke": "/wayfinder", "why": "lập bản đồ quyết định cho việc quá lớn, còn mơ hồ", "phrases": ["việc quá lớn", "lập bản đồ", "nhiều phiên", "roadmap", "chưa biết bắt đầu từ đâu"]},
   "wait-what": {"invoke": "/wait-what", "why": "nói lại ngắn gọn, đúng thuật ngữ", "phrases": ["không hiểu", "chưa hiểu", "nói lại đi", "wait what", "giải thích lại"]},
   "orca-handover": {"invoke": "/orca-handover", "why": "viết file bàn giao cho phiên khác", "phrases": ["bàn giao", "handover", "phiên sau", "hết phiên", "ghi lại để mai"]},

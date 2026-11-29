@@ -65,6 +65,8 @@ The remaining skills are vendored from their ORIGINAL upstream (not via the repo
 
 - `ba-meeting-minutes`, `ba-raid-log`, `ba-process-map`, `ba-estimate-proposal`, `ba-release-notes` (self-authored, 2026-11-29): general project-practice knowledge, no third-party text or code. `ba-raid-log/scripts/raid_report.py` and `ba-process-map/scripts/flow_lint.py` are original.
 
+- `ba-project-setup` (self-authored, 2026-11-29): delivery-model configuration checked against the Scrum Guide 2020 (CC BY-SA 4.0, text not copied) and the Agile Manifesto principles (only paraphrased). `scripts/project_profile.py` is original.
+
 Each section below reproduces the license that applies to its component.
 
 ---

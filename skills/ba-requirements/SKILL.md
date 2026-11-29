@@ -96,6 +96,10 @@ Trong: ... | Ngoài: ... (lý do)
 (🟢/🟡/🔴 từng dòng)
 ```
 
+## Theo mô hình giao hàng của dự án
+
+Quy trình ở trên mặc định thiên về **kế hoạch trước: bộ yêu cầu đầy đủ, chốt rồi mới bàn giao**. Nếu có `.ba/project.md` trong thư mục dự án, chạy `python3 -I ~/.claude/skills/ba-project-setup/scripts/project_profile.py .ba/project.md --skill ba-requirements` và làm theo mục điều chỉnh in ra; khi mâu thuẫn với các bước ở trên thì điều chỉnh thắng. Chưa có tệp thì nói với user rằng đang dùng quy trình mặc định và gợi ý `/ba-project-setup`. Điều khoản hợp đồng thật luôn thắng tệp này.
+
 ## Bước kế
 
 Có `requirements.md` sạch → `/ba-test-design` (từ FR và tham số sinh bộ test), `/po-prioritize` (xếp thứ tự các FR), `/ba-uat` (kịch bản nghiệm thu từ các AC), `/ba-change-request` (khi khách đổi yêu cầu sau khi đã chốt), `/to-spec` (đưa lên tracker hoặc file spec), rồi `/to-tickets`. Còn mơ hồ → `/grill-me` hoặc `/to-questionnaire`.

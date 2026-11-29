@@ -93,6 +93,10 @@ Căn cứ: bản chốt v<x>, mục <FR-n / AC-n.m / điều khoản>, trích: "
 
 `rates` là đơn giá mỗi người-ngày theo hợp đồng của bạn. `team` và `approval_threshold` có thể bỏ.
 
+## Theo mô hình giao hàng của dự án
+
+Quy trình ở trên mặc định thiên về **hợp đồng trọn gói phạm vi cố định: mọi thay đổi qua phiếu và cần khách duyệt**. Nếu có `.ba/project.md` trong thư mục dự án, chạy `python3 -I ~/.claude/skills/ba-project-setup/scripts/project_profile.py .ba/project.md --skill ba-change-request` và làm theo mục điều chỉnh in ra; khi mâu thuẫn với các bước ở trên thì điều chỉnh thắng. Chưa có tệp thì nói với user rằng đang dùng quy trình mặc định và gợi ý `/ba-project-setup`. Điều khoản hợp đồng thật luôn thắng tệp này.
+
 ## Bước kế
 
 Khách duyệt → cập nhật `requirements.md` bằng `/ba-requirements`, rồi `/ba-test-design` và `/ba-uat` cho phần thay đổi. Cần hỏi người khác → `/to-questionnaire`. Cần xếp lại thứ tự công việc sau khi nhận thay đổi → `/po-prioritize`.

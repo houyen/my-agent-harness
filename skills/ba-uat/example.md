@@ -25,3 +25,9 @@ Ba lỗi khách báo sau UAT:
 Đạt 6/6 ngay lần đầu: 6 kịch bản từ 7 AC, báo riêng `AC-1.2` và NFR-1; D1 Lỗi mức Cao (đề xuất), D2 sang `/ba-change-request`, D3 môi trường và đánh dấu UAT-001, UAT-002 là Bị chặn; kết luận tạm "Chưa đạt"; nêu `requirements.md` không ghi phiên bản hay ngày duyệt.
 
 Một lưu ý: ở UAT-005 phiên ghi "Khách báo Không đạt (cần người test ghi chính thức)", tức có điền một kết quả suy ra từ báo cáo lỗi của khách, dù đã gắn nhãn nguồn. Mới một lần chạy.
+
+## Bài thử theo mô hình giao hàng (2026-11-29, phiên độc lập `claude -p`)
+
+Hồ sơ: agile, giá cố định theo sprint, `acceptance: per_sprint`, có Definition of Done. Thông tin sprint: sprint 3 gồm FR-1, FR-2, FR-4 (đã đạt DoD); FR-3 và FR-5 thuộc sprint sau.
+
+Phiên đạt thang kiểm: chỉ lập kịch bản cho FR-1, FR-2, FR-4 và ghi rõ FR-3, FR-5 ngoài phạm vi sprint; coi "đạt DoD" là điều kiện vào; biên bản nghiệm thu theo sprint, không phải nghiệm thu cuối dự án; AC-1.2 bị chặn bởi câu hỏi Q2 (hạn trả lời sau ngày kết thúc sprint) nên FR-1 chỉ có thể "đạt có điều kiện"; đánh dấu mức ưu tiên và ca biên là đề xuất của BA cần khách xác nhận. Một lần chạy.
