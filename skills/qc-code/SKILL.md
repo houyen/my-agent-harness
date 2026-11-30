@@ -11,7 +11,7 @@ description: >-
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "2.0.0-personal"
-  origin: "rheinmir/setup qc-code 1.0.0, tái chế 2026-11-27 bỏ qc-verdict.json/grounding-check/qc-regression"
+  origin: "rheinmir/setup qc-code 1.0.0, tái chế 2026-11-27 bỏ qc-verdict.json/grounding-check/qc-regression; 2026-11-30 thêm Tầng 1 đúng yêu cầu (ý hai tầng duyệt của obra/superpowers, MIT, không chép văn bản)"
 ---
 
 # Skill: qc-code
@@ -36,6 +36,8 @@ Mặc định soi **thay đổi kể từ base** (`git diff` từ commit/branch 
 |---|---|---|---|
 | In | phạm vi | không (mặc định = diff từ base) | file/thư mục user chỉ định |
 | In | runner test của dự án | có khi có bug logic | pytest/vitest/jest có sẵn |
+| In | yêu cầu gốc | không | spec, ticket, hoặc mô tả user; có thì chạy Tầng 1 trước |
+| Out | kết luận Tầng 1 | khi có yêu cầu gốc | `ĐÚNG` / `THIẾU` / `THỪA` từng yêu cầu, kèm file:dòng |
 | Out | báo cáo 4 mục | có | mỗi mục điểm/10 · lỗi nặng nhất · cách sửa; performance thêm 3 điểm chậm nhất; naming thêm bảng đổi tên |
 | Out | test `qc-<slug-bug>` | mỗi bug logic | đặt trong thư mục test chuẩn của dự án, ĐỎ trên bản hiện tại |
 | Out | verdict `PASS` / `CẦN SỬA` | có | advisory, kèm danh sách phải-sửa |
@@ -46,6 +48,7 @@ Mặc định soi **thay đổi kể từ base** (`git diff` từ commit/branch 
 - RULE-03 (MUST): **Không dẫm:** `/code-review` built-in = tổng quát · `/security-review` = bảo mật · `/orca-issue` = sự cố repro-first. `/qc-code` = senior 4-mục-chấm-điểm + sinh test.
 - RULE-04 (MUST): **Review có unknown?** Nhận định phụ thuộc thứ chưa chắc (config prod, hành vi runtime chưa thấy) → ghi rõ là chưa kiểm, nêu cách kiểm, không khẳng định bừa.
 - RULE-05 (MUST): Security là ranh giới tin cậy — không lười ở đây (carve-out CLAUDE.md).
+- RULE-07 (MUST): **Hai tầng, đúng thứ tự.** Tầng 1 hỏi "code có làm đúng yêu cầu không" (thiếu, thừa, sai ý). Tầng 2 (bốn mục bên dưới) hỏi "code có tốt không". Tầng 1 còn `THIẾU` thì dừng ở đó, chưa chấm điểm bốn mục: chấm điểm code làm sai việc là vô nghĩa. Không có yêu cầu gốc thì bỏ Tầng 1 và nói rõ đã bỏ.
 - RULE-06 (MUST): Mỗi finding gắn đúng MỘT nhóm + MỘT severity; severity đi theo TÁC ĐỘNG thật.
 - Capabilities: đọc diff/code; ghi file test vào dự án; chạy runner test có sẵn. Không mạng.
 
@@ -69,7 +72,8 @@ Chi tiết từng bước (nguồn chân lý cho W01–W05):
 
 #### Steps
 1. **Xác định phạm vi** — `git diff <base>..HEAD --stat` (hoặc file user nêu). Đọc code trong phạm vi đó.
-2. **Chấm bốn mục** (mục dưới). Mỗi mục: **điểm/10 · lỗi nặng nhất · cách sửa**. → Xong khi cả bốn mục đều có đủ ba phần.
+1b. **Tầng 1: đúng yêu cầu.** Có yêu cầu gốc (spec, ticket, lời user) thì liệt kê từng yêu cầu và đối chiếu với diff: `ĐÚNG` / `THIẾU` / `THỪA`, mỗi dòng kèm file:dòng. Có `THIẾU` → báo và dừng, chưa sang bước 2. Không có yêu cầu gốc → ghi "bỏ Tầng 1: không có yêu cầu gốc" rồi đi tiếp. → Xong khi mọi yêu cầu đều có nhãn.
+2. **Tầng 2: chấm bốn mục** (mục dưới). Mỗi mục: **điểm/10 · lỗi nặng nhất · cách sửa**. → Xong khi cả bốn mục đều có đủ ba phần.
 3. **Mục logic: sinh test tái hiện** cho mỗi bug (mục "logic & bug" bên dưới). → Xong khi mỗi bug có một test đỏ chạy được.
 4. **Kết luận** — `PASS` (sang bước kế) hay `CẦN SỬA` (liệt kê phải sửa gì trước khi pass). → Xong khi verdict rõ + danh sách phải-sửa nếu CẦN SỬA.
 5. **Ghi test vào dự án** (mục "Ghi test" dưới).

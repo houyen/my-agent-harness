@@ -23,6 +23,7 @@ Flags:
 - `--with-skills`: install the 19 bundled skills in `skills/` into `~/.agents/skills` with symlinks from `~/.claude/skills`. Offline, verified against `skills/SHA256SUMS`, no network or external source. `SKILLS_LIST=a,b` to pick a subset
 - `--with-knowledgelib`: register the KnowledgeLib MCP server globally (see below)
 - `--with-rtk`: install the global rtk hook if the machine does not have it (`rtk init -g --auto-patch`)
+- `--no-hooks`: install without session hooks (no `.claude/settings.json` or `.codex/hooks.json` wiring). CI and pre-commit still install; R20 and R22 then no longer block while an agent runs. Idea borrowed from the `minimal` profile of ECC (see `docs/EXTERNAL-HARNESSES.md`)
 - `--full`: wiki, skills and rtk. KnowledgeLib is **optional** and not part of `--full`; add `--with-knowledgelib` only if you have the store (without it R19 stays silent and R21 does nothing)
 - `--with-statusline`: install the GLOBAL usage statusline for Claude Code + Codex + Antigravity CLI (see below; not part of `--full`)
 

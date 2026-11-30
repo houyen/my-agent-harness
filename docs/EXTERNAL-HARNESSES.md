@@ -50,12 +50,12 @@ Mục "Chưa xác minh" ở cuối liệt kê những gì tôi chưa đọc, đ�
 | Agent con (`agents/`) | ECC, Trellis có | chưa có |
 | Bộ kiểm skill (evals) | addyosmani có thư mục `evals/` (chưa đọc nội dung) | `test-skills.sh` kiểm cấu trúc, chưa kiểm hành vi |
 | Bộ nhớ dự án trong repo | Trellis, ECC | dùng memory của Claude và `orca-handover`, chưa chuẩn hoá |
-| Chế độ ít context | ECC `minimal` | chưa có profile không-hook |
+| Chế độ ít context | ECC `minimal` | `install.sh --no-hooks` |
 
 ## Điều nên học (xếp theo giá trị trên chi phí)
 
-1. **Profile `minimal` không hook** (ECC): thêm cờ cài bỏ hết hook, cho máy hoặc repo muốn ít context. Chi phí thấp.
-2. **Duyệt hai tầng** (superpowers): `qc-code` hiện duyệt một lượt; tách "đúng spec chưa" khỏi "code tốt chưa". Chi phí thấp, chỉ sửa một skill.
+1. **Profile `minimal` không hook** (ECC): đã làm: `install.sh --no-hooks` (có `test-install.sh`).
+2. **Duyệt hai tầng** (superpowers): đã làm: `qc-code` có Tầng 1 "đúng yêu cầu" trước Tầng 2 bốn mục chấm điểm. Chưa chạy thử trên một diff thật.
 3. **Thư mục `references/` dùng chung** và cách cài không làm mất nó (bài học issue #361 của addyosmani): nếu thêm tài liệu dùng chung cho nhiều skill, đặt cạnh từng skill hoặc nhân bản, không để ở gốc.
 4. **Bộ kiểm skill**: đã làm: `test-skills.sh` kiểm `name` khớp thư mục, có `description`, có dòng trong `NOTICE.md`, checksum khớp. Chưa kiểm chất lượng cụm kích hoạt.
 5. **Plugin marketplace** cho Claude Code: nâng độ phủ nhưng tốn bảo trì, chưa cần khi chỉ dùng cá nhân.
