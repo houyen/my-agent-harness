@@ -22,6 +22,7 @@ Cờ:
 - `--with-skills` — cài 58 skill đi kèm trong `skills/` vào `~/.agents/skills` + symlink `~/.claude/skills`. Offline, kiểm `skills/SHA256SUMS`, không cần mạng hay nguồn ngoài. `SKILLS_LIST=a,b` để chọn
 - `--with-knowledgelib` — đăng ký MCP KnowledgeLib GLOBAL (xem mục dưới)
 - `--with-rtk` — cài hook rtk GLOBAL nếu máy chưa có (`rtk init -g --auto-patch`)
+- `--no-hooks` — cài không cắm hook phiên (không động vào `.claude/settings.json`, `.codex/hooks.json`). CI và pre-commit vẫn cài; R20, R22 không còn chặn lúc agent chạy. Ý tưởng lấy từ profile `minimal` của ECC (xem `docs/EXTERNAL-HARNESSES.md`)
 - `--full` — bật --with-wiki --with-skills --with-rtk. KnowledgeLib là **tuỳ chọn**, không thuộc `--full`: chỉ thêm `--with-knowledgelib` khi có kho (không có thì R19 im lặng, R21 không làm gì)
 - `--with-statusline` — cài thanh usage GLOBAL cho Claude Code + Codex + Antigravity CLI (xem mục dưới; không thuộc `--full`)
 
