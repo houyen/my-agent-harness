@@ -1,15 +1,13 @@
 ---
 name: svg-stroke-reveal
-description: Vẽ dần nét SVG theo tiến độ cuộn hoặc khi vào khung nhìn (stroke-dasharray và stroke-dashoffset, đo bằng getTotalLength). Gọi khi user nói "vẽ svg khi cuộn", "svg stroke draw", "logo vẽ dần", "path animation", "stroke-dashoffset", hoặc /svg-stroke-reveal.
+description: Animate SVG strokes as the page scrolls or when an element enters view (stroke-dasharray and stroke-dashoffset, measured with getTotalLength). Trigger phrases include "vẽ svg khi cuộn", "svg stroke draw", "logo vẽ dần", "path animation", "stroke-dashoffset", or /svg-stroke-reveal.
 ---
 
-# svg-stroke-reveal — nét SVG vẽ dần
+# svg-stroke-reveal — draw an SVG stroke over time
 
-## Nguyên lý
+For a `<path>` of length `L`, set `stroke-dasharray: L` (one dash as long as the path) and `stroke-dashoffset: L` (move the dash out of view). Reducing the offset to 0 reveals the path.
 
-Với `<path>` dài `L`: đặt `stroke-dasharray: L` (một nét dài bằng cả đường) và `stroke-dashoffset: L` (đẩy nét ra ngoài, nên ẩn). Giảm offset về 0 thì đường hiện dần.
-
-## Theo cuộn
+## Drive by scroll
 
 ```html
 <svg viewBox="0 0 400 200" aria-hidden="true"><path class="draw" d="M10 150 C 100 10, 200 190, 390 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
@@ -33,7 +31,7 @@ addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update)
 update();
 ```
 
-## Một lần khi vào khung nhìn
+## Draw once when entering the viewport
 
 ```css
 .draw { transition: stroke-dashoffset 1.2s ease; }
@@ -45,19 +43,22 @@ new IntersectionObserver((es, io) => es.forEach(e => {
 }), { threshold: 0.4 }).observe(path);
 ```
 
-## Quy tắc
+## Rules
 
-- Đo `getTotalLength()` sau khi SVG có trong DOM; tính lại khi đổi kích thước nếu dùng `vector-effect` hoặc scale.
-- Nhiều path: dùng độ trễ `transition-delay` tăng dần hoặc chia nhỏ tiến độ cho từng path.
-- Giảm chuyển động: đặt `stroke-dashoffset: 0` ngay, không animate.
-- Chỉ dùng cho path có `stroke`. Hình tô (`fill`) cần thêm `fill-opacity` chuyển ở cuối.
-- Nếu không có JS, nét phải vẫn hiện: thêm `<noscript><style>.draw{stroke-dashoffset:0!important}</style></noscript>`.
+- Measure `getTotalLength()` after the SVG is in the DOM; recalculate on resize if using `vector-effect` or scaling.
+- For multiple paths, stagger `transition-delay` or divide progress among the paths.
+- For reduced motion, set `stroke-dashoffset: 0` immediately; do not animate.
+- This works only for stroked paths. Filled shapes need a final `fill-opacity` transition.
+- Without JS, the path must remain visible: add `<noscript><style>.draw{stroke-dashoffset:0!important}</style></noscript>`.
 
-## Cạm bẫy
+## Pitfalls
 
-- `<line>`, `<circle>`, `<rect>` cũng có `getTotalLength()`; `<g>` thì không.
-- `stroke-linecap: round` để lại chấm nhỏ ở điểm bắt đầu khi offset gần bằng `L`: đặt offset `L + 1`.
+- `<line>`, `<circle>`, and `<rect>` also support `getTotalLength()`; `<g>` does not.
+- `stroke-linecap: round` can leave a dot at the start when the offset is near `L`; set it to `L + 1`.
 
-## Bước kế
+## Next step
 
-`/playwright-verify`: chụp ảnh ở 0%, 50%, 100% cuộn.
+Use `/playwright-verify`: capture at 0%, 50%, and 100% scroll.
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.

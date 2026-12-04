@@ -1,7 +1,11 @@
 ---
 name: grilling
-description: "Phỏng vấn dồn user về một kế hoạch, quyết định hoặc ý tưởng cho tới khi mọi nhánh quyết định rõ. Dùng khi user nói 'grill', 'phỏng vấn tôi', 'hỏi tôi kỹ', 'làm rõ yêu cầu', 'stress-test kế hoạch', 'tôi chưa rõ mình cần gì'. Là phần lõi của grill-me, grill-with-docs, wayfinder; kết quả thường đi tiếp sang to-spec."
+description: Interview the user about a plan, decision, or idea until every decision branch is clear. Use when they say "grill", "phỏng vấn tôi", "hỏi tôi kỹ", "làm rõ yêu cầu", "stress-test kế hoạch", or "tôi chưa rõ mình cần gì". This is the core used by grill-me, grill-with-docs, and wayfinder; results often continue to to-spec.
 ---
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
 
@@ -29,6 +33,6 @@ Finding _facts_ is your job, never the user's. When a frontier question needs a 
 
 The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
 
-## Bước kế
+## Next step
 
-Hết nhánh quyết định → `/to-spec` (tổng hợp thành spec). Có câu chỉ người khác trả lời được → `/to-questionnaire`. Việc quá lớn cho một phiên → `/wayfinder`.
+When every decision branch is resolved, continue to `/to-spec` to synthesize a spec. If a question can only be answered by someone else, use `/to-questionnaire`. If the work is too large for one session, use `/wayfinder`.

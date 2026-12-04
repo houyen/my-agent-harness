@@ -1,193 +1,187 @@
 ---
 name: teach-me
-description: >-
-  Giải thích MỘT thứ (một file, hàm, tính năng, cơ chế, khái niệm, lỗi, hay hệ thống) theo cấu trúc cố định
-  BẢY BƯỚC — Tên gọi → Nguồn gốc → Lý do tồn tại → Cơ chế hoạt động (+ sơ đồ hệ thống & code) → Trade-off
-  → Giới hạn → Vị trí trong toàn bộ hệ thống — và CĂN THEO NGƯỜI NGHE (engineer, sếp/manager, designer, PM,
-  sinh viên, bố mẹ, trẻ 5 tuổi…): cùng bảy bước, đổi độ sâu, từ vựng, phép so sánh, giọng. CHỨNG bước "Cơ chế
-  hoạt động" bằng RUNTIME thật — chạy code với đầu vào cụ thể, thêm instrument/breakpoint (pdb/debugpy · node
-  --inspect · print/log), quan sát state THẬT — thay vì đọc-rồi-đoán, rồi dọn sạch instrument. Gọi khi user
-  nói "teach me", "giải thích", "dạy tôi", "cái này chạy thế nào", "sơ đồ hoá", "ELI5", "explain like I'm…",
-  "giải thích như cho trẻ 5 tuổi", "nói dễ hiểu", "giải thích cho sếp/manager/designer/bố mẹ/vợ tôi…",
-  "làm sao nói với sếp cái này", "/teach-me". KHÁC việc khảo sát cả dự án:
-  teach-me phạm vi MỘT thứ, sâu, có sơ đồ, chứng bằng chạy thật, không ghi wiki.
+description: "Explain ONE thing (file, function, feature, mechanism, concept, error, or system) using a fixed SEVEN-STEP structure—name → origin → purpose → mechanism (with system diagram and code) → trade-offs → limits → place in the wider system—adapted to the audience (engineer, manager, designer, PM, student, parent, five-year-old). Prove the mechanism with real runtime behavior: run concrete input, instrument or breakpoint, observe actual state, then remove the instrumentation. Trigger on \"teach me\", \"giải thích\", \"dạy tôi\", \"how does this work\", \"cái này chạy thế nào\", \"diagram it\", \"ELI5\", \"explain like I'm…\", \"giải thích như cho trẻ 5 tuổi\", \"explain this simply\", or requests to explain something to a manager/designer/parent. Distinct from surveying a whole project: teach-me covers one thing deeply, with diagrams and runtime evidence, and does not write a wiki. Also recognize \"sơ đồ hoá\", \"nói dễ hiểu\", \"giải thích cho sếp/manager/designer/bố mẹ/vợ tôi…\", \"làm sao nói với sếp cái này\"."
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "1.0.0-personal"
-  origin: "rheinmir/setup teach-me, tái chế 2026-11-27 bỏ wiki/eval/docs-site-macos/diagram"
+  origin: "rheinmir/setup teach-me, adapted 2026-11-27; removed wiki/eval/docs-site-macos/diagram"
 ---
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
 
 # Skill: teach-me
 
 ## WHAT
 
-### Purpose và context
-- **Purpose:** giải thích MỘT thứ theo khung cố định bảy bước, căn theo người nghe, với bước "Cơ chế hoạt động" chứng bằng runtime thật rồi dọn sạch instrument.
+### Purpose and context
+- **Purpose:** explain ONE thing using a fixed seven-step structure adapted to the audience; prove the "How it works" section with real runtime behavior, then remove all instrumentation.
 - **Trigger (when to use):**
-  - User muốn hiểu sâu MỘT thứ cụ thể: một file, một hàm, một tính năng, một hệ thống con, một khái niệm, một thông báo lỗi — "cái này chạy thế nào", "giải thích cho tôi".
-  - User muốn giải thích thứ đó cho MỘT NGƯỜI NGHE cụ thể — "ELI5", "nói với sếp thế nào", "giải thích cho designer", "cho bố mẹ tôi hiểu".
-- **Non-goals:** KHÔNG dùng cho: hiểu cả một codebase lạ (đó là khảo sát codebase, ví dụ subagent Explore). teach-me hẹp và sâu, không ghi tài liệu.
+  - The user wants to understand ONE specific thing in depth: a file, function, feature, subsystem, concept, or error message — for example, "how does this work?" or "explain this to me."
+  - The user wants to explain that thing to ONE specific audience — for example, "ELI5," "how do I explain this to my manager?", "explain it to a designer," or "help my parents understand."
+- **Non-goals:** do not use this to understand an unfamiliar codebase as a whole (use a codebase survey such as the Explore subagent). teach-me is narrow and deep; it does not write documentation.
 
 ### Mental model
-`người nghe → phạm vi + nguồn → quan sát runtime (đầu vào → state ở dòng nào) → Người nghe · TL;DR + so sánh → 7 phần → So what (độ sâu theo người nghe) → dọn instrument`.
+`audience → scope + sources → runtime observation (input → state at a specific line) → Audience · TL;DR + analogy → 7 sections → So what (audience-calibrated depth) → remove instrumentation`.
 
-### Input và output contract
-| | Field | Required? | Ý nghĩa |
+### Input and output contract
+| | Field | Required? | Meaning |
 |---|---|---|---|
-| In | thứ cần giải thích | có | không rõ → hỏi một câu kèm gợi ý |
-| In | người nghe | không | mặc định engineer; "ELI5" không kèm ai → trẻ 5 tuổi |
-| Out | câu trả lời theo Khung output | có | đủ mọi khối, đúng thứ tự |
-| Out | sơ đồ | có | mặc định mermaid inline; HTML explainer chỉ khi user đồng ý |
-| Out | code người dùng sạch instrument | có khi có chèn | `git diff` xác nhận |
+| In | thing to explain | yes | if unclear, ask one question and suggest an interpretation |
+| In | audience | no | defaults to an engineer; "ELI5" with no other audience means a five-year-old |
+| Out | answer following the output frame | yes | every section, in the required order |
+| Out | diagram | yes | inline Mermaid by default; HTML explainer only with user approval |
+| Out | user code free of instrumentation | when instrumentation was added | confirm with `git diff` |
 
-### Rules và capabilities
-- RULE-01 (MUST): **Đủ khung, đúng thứ tự, không gộp tắt** — Người nghe → TL;DR → bảy phần → So what. Thiếu một phần (kể cả khi "hiển nhiên" hay "không áp dụng") thì nói rõ vì sao thiếu, không lặng lẽ bỏ qua.
-- RULE-02 (MUST): **Người nghe đổi CÁCH NÓI, không đổi SỰ THẬT** — được lược chi tiết, được đơn giản hoá mạnh cho người không kỹ thuật (truyền được 80% ý cốt lõi còn hơn 100% chính xác mà người nghe bỏ cuộc), nhưng KHÔNG nói sai; chỗ lược mạnh ghi "(đã đơn giản hoá)". Nén bằng chứng thành một câu cho người không kỹ thuật thì câu đó không được nói to hơn điều đã quan sát (thấy một ca → nói "một ca", không nói "luôn luôn"); con số (số lần sửa, số dòng, số file) đếm lại từ git/đĩa, không ước.
-- RULE-03 (MUST): **Không bao giờ nói giọng bề trên** — giải thích cho trẻ 5 tuổi phải thấy thú vị chứ không phải bị "làm ngu đi"; giải thích cho manager phải thấy được trao quyền quyết, không bị coi là không hiểu.
-- RULE-04 (MUST): **Người nghe không kỹ thuật = không code, kể cả backtick** — không code block, không định dạng `inline code` cho tên file/thư mục (bài học eval eli5: bản có skill vẫn trượt vì backtick tên thư mục khi viết cho manager).
-- RULE-05 (MUST): **Chứng bằng runtime, không đoán:** phần "Cơ chế hoạt động" ưu tiên DRIVE code thật. Chỉ khi không chạy được (thiếu môi trường, cần prod) mới giải thích tĩnh — và **nói rõ** "đây là giải thích tĩnh, chưa chứng bằng chạy". Khẳng định phụ thuộc runtime chưa quan sát → ghi nợ `[[150726-unknown-ledger]]`, đừng khẳng định bừa.
-- RULE-06 (MUST): **Instrument tạm → DỌN SẠCH:** mọi `print`/`breakpoint`/`debugger`/`console.log` chèn để quan sát phải gỡ hết; `git diff` xác nhận trước khi kết thúc.
-- RULE-07 (MUST): **Phạm vi MỘT thứ:** teach-me không phân tích cả dự án (đó là khảo sát codebase) và không ghi tài liệu.
-- RULE-08 (MUST): **Không đẻ debugger mới** — dùng công cụ có sẵn (pdb/debugpy · node --inspect · print/log · /run · /verify).
-- RULE-09 (MUST): **Trade-off và Giới hạn không được lẫn vào nhau** — Trade-off là đánh đổi CÓ CHỦ ĐÍCH lúc thiết kế; Giới hạn là biên nó KHÔNG VƯỢT QUA ĐƯỢC dù muốn, thường lộ ra khi dùng thật.
-- Capabilities: đọc code/tài liệu; chạy code cục bộ với debugger/log có sẵn; ghi tạm instrument (gỡ trước khi kết thúc); không ghi wiki.
+### Rules and capabilities
+- RULE-01 (MUST): **Include every section in order; do not collapse sections** — Audience → TL;DR → seven sections → So what. If a section is missing, even because it seems "obvious" or "not applicable," explain why instead of silently omitting it.
+- RULE-02 (MUST): **The audience changes the explanation, not the facts** — simplify heavily for a nontechnical reader if needed (80% of the core idea understood is better than 100% precision that loses the reader), but never state something false; mark substantial simplifications as "(simplified)." A one-sentence evidence summary for a nontechnical reader must not claim more than was observed (one case means "one case," not "always"). Recount numbers such as edits, lines, or files from git/on-disk; do not estimate them.
+- RULE-03 (MUST): **Never talk down to the audience** — an explanation for a five-year-old should be engaging, not "dumbed down"; a manager should feel empowered to decide, not presumed ignorant.
+- RULE-04 (MUST): **No code for a nontechnical audience, including backticks** — no code blocks or inline code for file/directory names (the eli5 evaluation showed that even a skilled answer can fail by using backticks around a directory name for a manager).
+- RULE-05 (MUST): **Prove with runtime behavior; do not guess:** prioritize actually driving the code in "How it works." Explain statically only when it cannot run (missing environment or production-only dependency), and **say clearly** "this is a static explanation, not verified by running it." Record unobserved runtime-dependent claims in `[[150726-unknown-ledger]]`; do not assert them.
+- RULE-06 (MUST): **Temporary instrumentation → REMOVE IT:** remove every `print`/`breakpoint`/`debugger`/`console.log` added for observation; confirm with `git diff` before finishing.
+- RULE-07 (MUST): **Scope is ONE thing:** teach-me does not analyze a whole project (use a codebase survey) or write documentation.
+- RULE-08 (MUST): **Do not create a new debugger** — use tools already available (pdb/debugpy · node --inspect · print/log · /run · /verify).
+- RULE-09 (MUST): **Keep trade-offs and limits distinct** — a trade-off is an intentional design exchange; a limit is a boundary the thing cannot cross, often revealed in real use.
+- Capabilities: read code/documentation; run local code with existing debuggers/logging; add temporary instrumentation and remove it before finishing; do not write to a wiki.
 
 ### Failure boundaries
-- Không chạy được (thiếu môi trường, cần prod) → giải thích tĩnh, **nói rõ** chưa chứng bằng chạy; khẳng định chưa quan sát → ghi rõ là chưa kiểm.
-- Phạm vi mơ hồ → **clarify** một câu.
-- Yêu cầu hiểu cả dự án → **cancelled**, chuyển sang khảo sát codebase.
-- Còn instrument trong `git diff` → **chưa xong**.
+- Cannot run (missing environment or production access required) → give a static explanation and **say clearly** it was not verified by running; mark unobserved claims as unchecked.
+- Ambiguous scope → **clarify** with one question.
+- Request is to understand an entire project → **cancelled**; switch to a codebase survey.
+- Instrumentation remains in `git diff` → **not done**.
 
 ## HOW
 
 ### Main workflow
 | Step | Type | Inputs | Action | Outputs/exit | Failure/next |
 |---|---|---|---|---|---|
-| W01 | judgment | câu hỏi | Xác định người nghe | một nhóm + điều họ quan tâm | không nêu → engineer |
-| W02 | judgment | thứ cần giải thích | Xác định phạm vi + đọc đúng loại nguồn | hiểu mục đích | không rõ → hỏi |
-| W03 | effect | code/ca nhỏ | DRIVE runtime với đầu vào cụ thể + instrument tạm | ít nhất một quan sát runtime | không chạy được → B01 |
-| W04 | judgment | quan sát + người nghe | Sinh output theo Khung output, độ sâu theo bảng | đủ mọi khối | — |
-| W05 | deterministic | code đã chèn | Gỡ instrument, `git diff` | diff sạch | còn → gỡ tiếp |
+| W01 | judgment | question | Identify the audience | one audience + what they care about | not stated → engineer |
+| W02 | judgment | thing to explain | Define scope + read the right sources | purpose understood | unclear → ask |
+| W03 | effect | code/small case | Drive runtime with concrete input + temporary instrumentation | at least one runtime observation | cannot run → B01 |
+| W04 | judgment | observation + audience | Produce output using the frame and audience-depth table | every section included | — |
+| W05 | deterministic | instrumented code | Remove instrumentation; run `git diff` | clean diff | instrumentation remains → remove it |
 
-Chi tiết từng bước (nguồn chân lý cho W01–W05):
+Detailed steps (authoritative procedure for W01–W05):
 
-1. **Xác định NGƯỜI NGHE** — đọc câu hỏi, xếp vào một nhóm ở bảng "Người nghe" dưới. Không nêu → mặc định **người đang hỏi = engineer** (teach-me là skill của dev); riêng từ khoá "ELI5"/"như cho trẻ 5 tuổi" không kèm ai khác → **trẻ 5 tuổi**. → Xong khi chốt được một nhóm + điều họ quan tâm.
-2. **Xác định phạm vi + đọc nguồn** — user chỉ đích danh thứ cần giải thích; không rõ → hỏi một câu kèm gợi ý từ context. Đọc đúng loại nguồn: *code* → đọc code, hiểu mục đích trước cú pháp; *khái niệm* → tách thành phần cốt lõi; *thông báo lỗi* → tìm nguyên nhân gốc, không dịch lại câu chữ bề mặt; *tài liệu* → rút các ý thật sự quan trọng với người nghe.
-3. **DRIVE runtime** (nếu chạy được) — chạy với một đầu vào cụ thể, thêm instrument/breakpoint tạm, quan sát state thật. Instrument chèn vào code người dùng thì làm trên bản copy hoặc gỡ ở bước 5. → Xong khi có ít nhất một quan sát runtime cụ thể (đầu vào → state ở dòng nào). Không chạy được → ghi "giải thích tĩnh" (mục Rules).
-4. **Sinh output theo "Khung output"** — dòng Người nghe → TL;DR + phép so sánh → bảy phần ĐÚNG THỨ TỰ → So what; độ sâu từng phần theo bảng "Độ sâu theo người nghe". → Xong khi đủ mọi khối, không phần nào bị bỏ trống hoặc gộp tắt vào phần khác.
-5. **DỌN SẠCH instrument** — gỡ mọi `print`/`breakpoint`/`debugger` tạm đã chèn; `git diff` xác nhận code người dùng sạch như trước. → Xong khi diff không còn instrument tạm.
+1. **Identify the AUDIENCE** — read the request and choose a group from the "Audience" table below. If none is stated, default to **the asker = engineer** (teach-me is a developer skill); "ELI5" or "explain it to a five-year-old" with no other audience means **a five-year-old**. Done when you have one group and know what they care about.
+2. **Define scope and read sources** — use the specific thing named by the user; if unclear, ask one question and suggest an interpretation from context. Read the right source: for *code*, read the code and understand its purpose before syntax; for a *concept*, identify its core parts; for an *error message*, find the root cause instead of paraphrasing the surface text; for *documentation*, extract what matters to this audience.
+3. **DRIVE runtime** (when possible) — run concrete input, add temporary instrumentation or a breakpoint, and observe real state. If instrumentation touches user code, work on a copy or remove it in step 5. Done when you have at least one concrete runtime observation (input → state at a specific line). If it cannot run, label the explanation "static" (see Rules).
+4. **Produce output using the "Output frame"** — Audience line → TL;DR + analogy → seven sections IN ORDER → So what; set each section's depth using the "Audience-specific depth" table. Done when every section is present and none is blank or folded into another.
+5. **REMOVE ALL instrumentation** — remove every temporary `print`/`breakpoint`/`debugger`; use `git diff` to confirm the user's code is clean. Done when no temporary instrumentation remains in the diff.
 
 ### Branches
-| ID | Kind | Guard | Hành vi | Skip / failure | Rejoin |
+| ID | Kind | Guard | Behavior | Skip / failure | Rejoin |
 |---|---|---|---|---|---|
-| B01 | recovery | không chạy được code (thiếu môi trường, cần prod) | giải thích tĩnh, ghi rõ "đây là giải thích tĩnh, chưa chứng bằng chạy" | khẳng định chưa quan sát → ghi rõ chưa kiểm | W04 |
-| B02 | user_optional | user muốn giữ/chia sẻ/cần hình đẹp | Artifact explainer (skill `artifact-design` + `artifact-diagramming`) | không đồng ý → mermaid inline | W05 |
-| B03 | conditional_required | người nghe không kỹ thuật | không code block, không backtick; bằng chứng nén một câu | — | W05 |
+| B01 | recovery | code cannot run (missing environment or production-only) | explain statically and state "this is a static explanation, not verified by running it" | unobserved claims → mark unchecked | W04 |
+| B02 | user_optional | user wants to keep/share a polished visual | Artifact explainer (skills `artifact-design` + `artifact-diagramming`) | no approval → inline Mermaid | W05 |
+| B03 | conditional_required | audience is nontechnical | no code blocks or backticks; condense evidence to one sentence | — | W05 |
 
-### Validation và stopping
-Kiểm được: đủ khối và đúng thứ tự, không code/backtick cho người nghe không kỹ thuật, `git diff` sạch instrument. Cần mắt: phép so sánh hợp người nghe, không giọng bề trên. Sửa skill thì đo lại bằng eval A/B (mục Reference — Eval).
+### Validation and stopping
+Checkable: all sections appear in order, no code/backticks for a nontechnical audience, and `git diff` contains no instrumentation. Human review: the analogy fits the audience and the tone is respectful. After changing this skill, rerun the A/B evaluation (see Reference — Eval).
 
 ### Examples
-- **Positive:** "giải thích `wiki-sync.py --check` cho tôi" → engineer; chạy với repo thật, `print` exit code + danh sách file ⇐ → quan sát "exit 3, 2 trang cờ drift" → TL;DR + bảy phần có flowchart + sequence → gỡ `print`, `git diff` sạch.
-- **Boundary/failure:** "nói với sếp vì sao trang báo cáo chậm" nhưng chỉ có log prod, không chạy được local → giải thích tĩnh có ghi rõ, không code block/backtick, ≈ 700 chữ, chốt bằng đề xuất; không khẳng định "luôn luôn" khi mới thấy một ca.
+- **Positive:** the user asks, "giải thích `wiki-sync.py --check` cho tôi" ("explain `wiki-sync.py --check` to me") → engineer; run it in the real repo, print the exit code and file list → observe "exit 3, 2 pages flagged for drift" → TL;DR + seven sections with flowchart and sequence → remove `print` and confirm a clean `git diff`.
+- **Boundary/failure:** the user asks, "nói với sếp vì sao trang báo cáo chậm" ("tell my manager why the report page is slow") but only production logs are available and local execution is impossible → give a clearly labeled static explanation, no code blocks/backticks, about 700 Vietnamese words, and end with a recommendation; do not claim "always" after observing one case.
 
-### Reference — Bạn ĐƯỢC DÙNG công cụ để CHỨNG, không chỉ đọc
-Câu "nó chạy thế nào" phải được **chứng bằng runtime thật**, không suy đoán từ đọc tĩnh. Công cụ trong môi trường Claude Code:
-- **Python:** `python3 -m pdb <file>`, hoặc `breakpoint()` tạm, hoặc `debugpy`. Rẻ hơn: chèn `print(...)`/`logging` ở điểm quan tâm rồi chạy.
-- **Node/JS:** `node --inspect`, `console.trace()`, `debugger;` tạm, hoặc `console.log` ở điểm quan tâm.
-- **Khái niệm/công cụ (git, HTTP, SQL…):** dựng ca nhỏ nhất trong thư mục tạm rồi chạy thật (vd `git init` hai nhánh sửa cùng dòng → merge → thấy conflict thật).
-- **Bất kỳ:** built-in `/run` (chạy app thật) và `/verify` (drive flow, quan sát hành vi). Chạy với **đầu vào cụ thể**, quan sát **state thật ở dòng cụ thể**.
+### Reference — You MAY use tools to PROVE it, not only read
+"How it runs" must be **proved with real runtime behavior**, not inferred from static reading. Tools in a Claude Code environment:
+- **Python:** `python3 -m pdb <file>`, a temporary `breakpoint()`, or `debugpy`. Lower effort: add `print(...)`/`logging` at the point of interest and run it.
+- **Node/JS:** `node --inspect`, `console.trace()`, a temporary `debugger;`, or `console.log` at the point of interest.
+- **Concepts/tools (git, HTTP, SQL…):** create the smallest case in a temporary directory and run it (for example, initialize git, edit the same line on two branches, merge, and observe a real conflict).
+- **Any environment:** built-in `/run` (run the real app) and `/verify` (drive a flow and observe behavior). Use **concrete input** and observe **real state at a specific line**.
 
-"Hàm này chắc trả về X" là phỏng đoán. "Tôi chạy với đầu vào Y, đặt breakpoint ở dòng Z, quan sát state là W" là **dữ kiện**. Luôn ưu tiên dữ kiện — với MỌI người nghe. Người nghe chỉ đổi cách TRÌNH BÀY bằng chứng, không đổi việc PHẢI có bằng chứng.
+"This function probably returns X" is a guess. "I ran input Y, set a breakpoint at line Z, and observed state W" is **evidence**. Always prefer evidence for EVERY audience. The audience changes how evidence is PRESENTED, not whether evidence is REQUIRED.
 
-### Reference — Người nghe — họ quan tâm gì, so sánh bằng gì, giọng nào
+### Reference — Audience — what they care about, analogies they know, and tone
 
-| Nhóm | Họ quan tâm | Phép so sánh lấy từ | Giọng |
+| Group | What they care about | Analogy source | Tone |
 |---|---|---|---|
-| **Engineer** (mặc định) | chạy thế nào, kiến trúc, trade-off, bảo trì | thứ họ đã biết: "giống hash map nhưng…", pattern quen | chính xác, gọn, dùng đúng thuật ngữ (thiếu thuật ngữ họ thấy bị coi thường) |
-| Đồng nghiệp khác mảng | ảnh hưởng tới việc của họ, cần biết gì để phối hợp | công việc chung, quy trình team | thực tế, "cái này đổi gì với bạn" |
-| **Manager** | tác động, rủi ro, thời gian, chi phí, năng lực đội | kết quả kinh doanh, nhân sự, ngân sách | dẫn bằng tác động, định lượng khi được, chốt bằng quyết định cần đưa ra |
-| Director | chiến lược, ROI, lợi thế cạnh tranh | bức tranh lớn, phân bổ nguồn lực | toàn cảnh, ngắn |
-| Product Manager | giá trị cho người dùng, ưu tiên, phạm vi | user story, làm gì / bỏ gì | theo tính năng và người dùng |
-| Designer | trải nghiệm, luồng tương tác, accessibility | màn hình, thao tác người dùng thấy | theo cái người dùng nhìn và bấm |
-| Sinh viên / cao học | lý thuyết + ứng dụng; cao học: sắc thái, ca biên, hệ quả sâu | kiến thức nền môn học | học thuật; thuật ngữ kèm ngữ cảnh ngắn |
-| Học sinh cấp 2–3 (≈12–17 tuổi) | nhân quả rõ, từng bước | điện thoại, mạng xã hội, game, trường lớp | hơi thân mật, không "làm màu trẻ trung" |
-| Trẻ ≈10 tuổi / lớp 5 | nhân quả cơ bản | trường học, thể thao, bài tập nhóm, trò chơi điện tử | như cô giáo được yêu thích |
-| **Trẻ 5 tuổi** (khi "ELI5") | một ý dễ nhớ | đồ chơi, con vật, kẹo, sân chơi, sách tranh | vui, hào hứng, câu rất ngắn |
-| Bố mẹ / người lớn tuổi | hiểu mà không bị coi thường | công nghệ họ đang dùng, việc nhà | tôn trọng, rõ, kiên nhẫn |
-| Vợ/chồng/bạn đời, bạn bè | câu chuyện dễ theo | việc thường ngày, trải nghiệm chung, văn hoá đại chúng | ấm, trò chuyện, có thể hài hước |
+| **Engineer** (default) | runtime, architecture, trade-offs, maintenance | something familiar: "like a hash map, but…", known patterns | precise and concise; use correct terminology (omitting it can feel patronizing) |
+| Colleague in another discipline | effect on their work and what they need to coordinate | shared work and team process | practical: "what changes for you" |
+| **Manager** | impact, risk, timing, cost, team capacity | business results, staffing, budget | lead with impact, quantify when possible, end with the decision needed |
+| Director | strategy, ROI, competitive advantage | big picture and resource allocation | concise and high-level |
+| Product Manager | user value, priority, scope | user stories; what to do or omit | focus on features and users |
+| Designer | experience, interaction flow, accessibility | screens and visible user actions | describe what users see and click |
+| Student / graduate student | theory + application; for graduate students: nuance, edge cases, deeper effects | coursework and prior knowledge | academic; briefly contextualize terms |
+| Secondary-school student (≈12–17) | clear cause and effect, step by step | phones, social media, games, school | somewhat informal; do not force slang |
+| Child ≈10 years / grade 5 | basic cause and effect | school, sports, group assignments, video games | like a well-liked teacher |
+| **Five-year-old** (for "ELI5") | one memorable idea | toys, animals, candy, playgrounds, picture books | cheerful and enthusiastic; very short sentences |
+| Parents / older adults | understanding without condescension | technology they use and household tasks | respectful, clear, patient |
+| Spouse/partner, friends | a story that is easy to follow | everyday life, shared experiences, popular culture | warm and conversational; humor is welcome |
 
-### Reference — Khung output (cố định — ĐÚNG THỨ TỰ, không khối nào bị bỏ)
+### Reference — Output frame (fixed — REQUIRED ORDER, no section omitted)
 
 ```
-Người nghe: <nhóm> — <điều họ quan tâm>
-TL;DR: <MỘT câu "nó là gì"> + <MỘT phép so sánh với thứ người nghe đã biết>
+Audience: <group> — <what they care about>
+TL;DR: <ONE sentence saying what it is> + <ONE analogy to something the audience knows>
     ↓
-1. Tên gọi → 2. Nguồn gốc → 3. Lý do tồn tại → 4. Cơ chế hoạt động
-→ 5. Trade-off → 6. Giới hạn → 7. Vị trí trong toàn bộ hệ thống
+1. Name → 2. Origin → 3. Purpose → 4. How it works
+→ 5. Trade-offs → 6. Limits → 7. Place in the wider system
     ↓
-So what: <điều này có nghĩa gì với CHÍNH người nghe — quyết định, hành động, hay điều cần nhớ>
+So what: <what this means for THIS audience — a decision, action, or point to remember>
 ```
 
-Bảy phần là mạch một câu chuyện: nó tên gì → từ đâu ra → vì sao phải có → nó chạy ra sao → đánh đổi gì để có nó → nó KHÔNG làm được gì → nó đứng ở đâu trong bức tranh lớn. TL;DR + so sánh mở cửa (người nghe biết ngay đang nói về cái gì); So what đóng cửa (người nghe biết mang về làm gì). Mục đích luôn đi trước cơ chế — không ai quan tâm cú pháp khi chưa biết nó tồn tại để làm gì.
+The seven sections form one story: its name → where it came from → why it exists → how it runs → what was traded to get it → what it CANNOT do → where it fits in the larger picture. TL;DR + analogy opens the explanation (the audience immediately knows the subject); So what closes it (the audience knows what to take away). Purpose always comes before mechanism — syntax is not useful before the reader knows why the thing exists.
 
-Tên bảy tiêu đề giữ nguyên với mọi người nghe (để user tự kiểm khung); với người nghe không kỹ thuật được thêm phụ đề đời thường, vd "5. Trade-off — được gì, mất gì".
+Keep the seven section titles the same for every audience so the user can check the frame. For a nontechnical audience, add an everyday subtitle, for example, "5. Trade-offs — what you gain and give up."
 
-#### 1. Tên gọi
-Tên chính xác (đúng danh xưng dùng trong code/docs), tên/thuật ngữ đồng nghĩa hay gặp, và nếu tên gây hiểu lầm (đặt sai bản chất) thì nói rõ luôn ở đây.
+#### 1. Name
+Give the exact name used in code/docs, common synonyms, and clarify here if the name is misleading or misrepresents the thing.
 
-#### 2. Nguồn gốc
-Nó xuất hiện từ đâu — commit/PR/quyết định nào đưa nó vào, mượn ý tưởng từ đâu (thư viện/paper/pattern có sẵn hay tự nghĩ ra), tình huống nào tạo ra nhu cầu này lần đầu. Có bằng chứng thật (git log, Origin của file, ADR) thì trích, không suy đoán.
+#### 2. Origin
+Explain where it came from: which commit/PR/decision introduced it, whether it borrowed an existing idea (library/paper/pattern) or was invented here, and what first created the need. Cite real evidence (git log, file origin, ADR) when available; do not speculate.
 
-#### 3. Lý do tồn tại
-Nó giải bài toán gì; **không có nó thì sao** — điều gì khó hơn/vỡ/phải làm tay. Phải trả lời được câu "bỏ cái này đi, ai đau đầu tiên".
+#### 3. Purpose
+What problem does it solve, and **what happens without it** — what becomes harder, breaks, or must be done manually? Answer: "Who feels the pain first if we remove this?"
 
-#### 4. Cơ chế hoạt động (+ sơ đồ hệ thống & sơ đồ code)
-Nó CHẠY thế nào, ở hai cấp:
-- **Cấp HỆ THỐNG** — thành phần lớn, ai gọi ai, dữ liệu đi đâu, ranh giới process/service/OS. Sơ đồ: hộp + mũi tên luồng.
-- **Cấp CODE** — đường thực thi cụ thể: hàm nào gọi hàm nào, state đổi ở đâu, nhánh nào chạy với đầu vào đã thử. Sơ đồ: call flow / sequence.
+#### 4. How it works (+ system and code diagrams)
+Show how it RUNS at two levels:
+- **SYSTEM level** — major components, who calls whom, where data goes, and process/service/OS boundaries. Diagram: boxes and flow arrows.
+- **CODE level** — the concrete execution path: which function calls which, where state changes, and which branch ran for the tested input. Diagram: call flow / sequence.
 
-Bước **BẮT BUỘC chứng bằng runtime thật** — neo vào quan sát cụ thể (dòng Z, state W), không mô tả chung chung như tài liệu.
+**MUST be proved with real runtime behavior** — anchor the explanation to a concrete observation (line Z, state W), not generic documentation-style prose.
 
-#### 5. Trade-off
-Để có được cái này, đã đánh đổi gì — chọn nhánh này thì mất nhánh khác ra sao (hiệu năng đổi lấy đơn giản, linh hoạt đổi lấy an toàn kiểu…). Biết có phương án khác từng bị cân nhắc/bỏ qua thì nói rõ vì sao bỏ.
+#### 5. Trade-offs
+What was exchanged to get this — what was lost by choosing this path (for example, performance for simplicity or flexibility for type safety)? If another option was considered and rejected, explain why.
 
-#### 6. Giới hạn
-Nó KHÔNG làm được gì, hoặc làm tệ ở đâu — trần quy mô, ca biên nó không phủ, điều kiện nó gãy. Khác Trade-off: Trade-off là "đánh đổi có chủ đích lúc thiết kế", Giới hạn là "biên nó dừng lại, dù muốn hay không".
+#### 6. Limits
+What can it NOT do, or where does it perform poorly — scale ceiling, uncovered edge cases, or failure conditions? Unlike a trade-off (an intentional design choice), a limit is "where it stops, whether we want it to or not."
 
-#### 7. Vị trí trong toàn bộ hệ thống (+ sơ đồ tóm tắt luồng)
-Nó nối vào đâu trong bức tranh lớn — ai gọi nó (upstream), nó gọi/ảnh hưởng gì (downstream), nó đứng lớp nào. Chốt bằng MỘT sơ đồ tóm tắt luồng đầu-cuối: input → các chặng → output.
+#### 7. Place in the wider system (+ flow summary diagram)
+Show where it connects in the larger picture — who calls it (upstream), what it calls or affects (downstream), and which layer it belongs to. End with ONE end-to-end flow diagram: input → stages → output.
 
-### Reference — Độ sâu theo người nghe (bảy phần luôn đủ — chỉ đổi độ sâu)
+### Reference — Audience-specific depth (include all seven sections; adjust depth only)
 
-| Người nghe | Bước 4 Cơ chế | Bước 5–6 nói bằng | Sơ đồ | Code / thuật ngữ | Độ dài |
+| Audience | Section 4: How it works | Sections 5–6 use | Diagram | Code / terminology | Length |
 |---|---|---|---|---|---|
-| Engineer, đồng nghiệp, cao học | đủ hai cấp; trích dòng + state quan sát được | hiệu năng, bảo trì, ca biên | flowchart + sequence | trích code thật; thuật ngữ đúng | sâu, nhưng không lan man |
-| Manager, Director, PM | chỉ cấp hệ thống; bằng chứng runtime nói thành một câu ("đã chạy thử: X → Y") | chi phí, rủi ro, thời gian, công sức đội | MỘT sơ đồ hộp-mũi tên | KHÔNG code block, KHÔNG backtick — tên file viết chữ thường | ngắn — đọc xong trong khoảng 2 phút (≈ 500 từ tiếng Anh ≈ 700 tiếng Việt phần chữ, không tính sơ đồ), chốt bằng đề xuất |
-| Designer | luồng người dùng nhìn thấy | trải nghiệm, accessibility | luồng màn hình | không code; thuật ngữ UI thì được | vừa |
-| Sinh viên, học sinh | từng bước nhân quả; cấp code rút gọn | "chọn A thì mất B" bằng ví dụ | một sơ đồ đơn giản | thuật ngữ nào dùng thì định nghĩa ngay lần đầu | vừa |
-| Trẻ em, bố mẹ, bạn đời, bạn bè | kể như một câu chuyện có phép so sánh | "được gì, mất gì" đời thường | tuỳ chọn, rất đơn giản | KHÔNG thuật ngữ, không log thô; buộc phải dùng thì giải nghĩa liền | ngắn; trẻ em càng ngắn |
+| Engineer, colleague, graduate student | both levels; cite line + observed state | performance, maintenance, edge cases | flowchart + sequence | cite real code; use correct terms | detailed but focused |
+| Manager, Director, PM | system level only; state runtime evidence in one sentence ("ran it: X → Y") | cost, risk, timing, team effort | ONE box-and-arrow diagram | NO code blocks or backticks — spell file names as plain text | brief — about 2 minutes (≈500 English words), end with a recommendation |
+| Designer | visible user flow | experience, accessibility | screen flow | no code; UI terms are fine | moderate |
+| Student, school student | cause and effect step by step; simplified code level | "choose A and give up B" through examples | one simple diagram | define each term at first use | moderate |
+| Children, parents, partners, friends | tell a story with an analogy | everyday "what you gain and give up" | optional, very simple | NO jargon or raw logs; explain any unavoidable term immediately | brief; shorter for children |
 
-#### Hiệu chỉnh ngôn ngữ
-- **Người nghe đơn giản** (trẻ em, không kỹ thuật, gia đình): không jargon — bằng không; một ý mỗi câu; cụ thể hơn trừu tượng ("máy chủ giống người bồi bàn" hơn "máy chủ xử lý giao tiếp client-server"); nói "bạn/con" cho gần.
-- **Người nghe kỹ thuật** (engineer, cao học): dùng đúng thuật ngữ; dồn chữ vào phần *đáng chú ý* — trade-off, ca biên, quyết định thiết kế; so với thứ họ đã biết; gọn, tôn trọng cái họ đã biết.
-- **Người nghe kinh doanh** (manager, director, PM): dẫn bằng tác động và kết quả; định lượng khi được; bỏ chi tiết cài đặt trừ khi được hỏi; đóng khung thành quyết định ("nghĩa là ta nên…").
+#### Language calibration
+- **Simple audience** (children, nontechnical readers, family): zero jargon; one idea per sentence; prefer concrete over abstract ("a server is like a waiter" over "a server handles client-server communication"); address the reader directly.
+- **Technical audience** (engineers, graduate students): use correct terminology; spend words on what is *noteworthy* — trade-offs, edge cases, design decisions; compare with what they know; stay concise and respectful of their expertise.
+- **Business audience** (manager, director, PM): lead with impact and outcomes; quantify when possible; omit implementation details unless asked; frame the result as a decision ("so we should…").
 
-### Reference — Ví dụ — cùng một thứ, ba người nghe (chỉ mở đầu + So what)
-Thứ cần giải thích: **database index**.
-- **Trẻ 5 tuổi** — TL;DR: "Index là trang mục lục của cuốn sách to đùng, giúp máy tính tìm đúng trang thật nhanh, khỏi lật từng trang." · So what: "Nhờ có mục lục, trò chơi của con mở ra nhanh hơn đó!"
-- **Manager** — TL;DR: "Index là cấu trúc giúp tra dữ liệu nhanh, giống mục lục sách; đổi lại mỗi lần ghi dữ liệu chậm đi một chút và tốn thêm dung lượng." · So what: "Trang báo cáo đang chậm vì thiếu index ở bảng đơn hàng; thêm index mất khoảng nửa ngày công, rủi ro thấp — đề xuất làm trong sprint này."
-- **Engineer** — TL;DR: "B-tree index biến tra cứu O(n) quét cả bảng thành O(log n), giống hash map có thứ tự nhưng đổi lại mỗi INSERT/UPDATE phải cập nhật cây." · So what: "Kiểm `EXPLAIN` truy vấn chậm: thấy `Seq Scan` trên cột lọc thì cân nhắc index, nhưng đo write amplification trước khi thêm."
+### Reference — Examples — one thing, three audiences (opening + So what only)
+Thing to explain: **database index**.
+- **Five-year-old** — TL;DR: "An index is like the table of contents in a huge book. It helps a computer find the right page quickly instead of checking every page." · So what: "Because of the index, your game can open faster!"
+- **Manager** — TL;DR: "An index is a structure that finds data quickly, like a book's table of contents; in exchange, each write is a little slower and uses more storage." · So what: "The report page is slow because the orders table lacks an index; adding one takes about half a day, with low risk, so I recommend doing it this sprint."
+- **Engineer** — TL;DR: "A B-tree index changes a lookup from an O(n) full-table scan to O(log n), like an ordered hash map, but each INSERT/UPDATE must also update the tree." · So what: "Check `EXPLAIN` for the slow query: if the filter column uses `Seq Scan`, consider an index, but measure write amplification first."
 
-### Reference — Sơ đồ — hai đường
-- **Mặc định: mermaid inline** — khối ```mermaid``` (flowchart cho cấu trúc, sequenceDiagram cho luồng theo thời gian). Nhanh, đọc-được-dạng-text.
-- **Opt-in: explainer trang web** — user muốn GIỮ / chia sẻ / cần hình đẹp → publish Artifact theo `artifact-design`, sơ đồ theo `artifact-diagramming`. Mặc định: mermaid inline trong chat.
+### Reference — Diagrams — two paths
+- **Default: inline Mermaid** — a ```mermaid``` block (flowchart for structure, sequenceDiagram for behavior over time). Fast and readable as text.
+- **Opt-in: web explainer** — if the user wants to KEEP/share it or needs a polished visual, publish an Artifact using `artifact-design` and `artifact-diagramming`. Default remains inline Mermaid in chat.
 
 
 ## Origin
-- Distill từ yêu cầu user 2026-07-16 (teach-me: 2 cấp + bộ ba + tóm tắt, mỗi phần sơ đồ; skill biết dùng breakpoint/debugger). Grounded-runtime mượn triết lý built-in `/verify`.
-- **Cập nhật 2026-08-01 (feedback Rhein qua `/fdk`):** đổi khung "bốn phần" sang khung **bảy bước cố định** — Tên gọi → Nguồn gốc → Lý do tồn tại → Cơ chế hoạt động → Trade-off → Giới hạn → Vị trí trong hệ thống. Nội dung runtime-driven + hai sơ đồ dồn vào bước 4; sơ đồ tóm tắt luồng dồn vào bước 7.
-- **Cập nhật 2026-09-11 (HÒA TAN từ [dreambigou/eli5](https://github.com/dreambigou/eli5) @ `a766623`, MIT):** thêm bước xác định **Người nghe** (bảng 12 nhóm tuổi/học vấn/vai trò/quan hệ, gộp từ bốn bảng của eli5), khung mở-đóng **TL;DR + phép so sánh → … → So what** (từ "what → analogy → details → so what"), bảng độ sâu bảy phần theo người nghe, hiệu chỉnh ngôn ngữ ba nhóm, ví dụ cùng-một-thứ-ba-người-nghe, luật "không giọng bề trên / đơn giản hoá không nói sai / không backtick cho người không kỹ thuật", và vòng eval A/B (eli5 `run-evals.py --a/--b` → tái dùng `wikieval.py` + goldens thay vì chép runner). Khác eli5: mặc định người nghe là engineer (không phải trẻ 5 tuổi), bảy bước giữ nguyên, bằng chứng runtime vẫn bắt buộc với mọi người nghe.
-  - A/B lần đầu (3 ca, mỗi bản do agent độc lập trả lời, outputs ở `harness/evals/teach-me-ab-110926-{old,new}.json`): khẳng định tất định cũ 8/13 → mới 13/13; giám khảo mù 4 tiêu chí cũ 6/12 → mới 9/12. Ca manager bản mới vẫn trượt vì dài (~718 tiếng) và một câu bằng chứng nói quá điều đã quan sát → thêm ngưỡng độ dài tính theo tiếng Việt + luật nén bằng chứng (chưa đo lại sau hai luật này).
-- Absorb qua `/propose` → `160726-teach-me-skill`, task `T-260716-01`.
-- **Commit:** _(verify-before-commit điền)_
+- Distilled from the user's 2026-07-16 request (teach-me: two levels + a triad + summary, a diagram for each section; the skill can use breakpoints/debuggers). Grounded runtime behavior follows the built-in `/verify` philosophy.
+- **Updated 2026-08-01 (Rhein feedback via `/fdk`):** changed the "four-part" frame to a **fixed seven-step** structure — Name → Origin → Purpose → How it works → Trade-offs → Limits → Place in the system. Runtime-driven content and two diagrams moved into step 4; the flow summary moved into step 7.
+- **Updated 2026-09-11 (merged from [dreambigou/eli5](https://github.com/dreambigou/eli5) @ `a766623`, MIT):** added audience identification (a table of 12 age, education, role, and relationship groups, consolidated from eli5's four tables); the opening/closing frame **TL;DR + analogy → … → So what** (from "what → analogy → details → so what"); a seven-section audience-depth table; language calibration for three groups; one-subject/three-audiences examples; the rules "do not talk down / simplify without making claims false / no backticks for nontechnical readers"; and an A/B evaluation loop (eli5 `run-evals.py --a/--b` → reuse `wikieval.py` + goldens instead of copying the runner). Unlike eli5, the default audience is an engineer (not a five-year-old), the seven steps remain fixed, and runtime evidence is mandatory for every audience.
+  - First A/B run (3 cases; each version answered independently by an agent; outputs in `harness/evals/teach-me-ab-110926-{old,new}.json`): deterministic assertions improved from 8/13 to 13/13; blind judge score across 4 criteria improved from 6/12 to 9/12. The new manager case still failed because it was long (~718 Vietnamese words) and one evidence sentence overstated what was observed. A Vietnamese word-count limit and evidence-compression rule were added afterward; they have not been remeasured.
+- Merged through `/propose` → `160726-teach-me-skill`, task `T-260716-01`.
+- **Commit:** _(fill in via verify-before-commit)_

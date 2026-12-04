@@ -1,12 +1,12 @@
 ---
 name: scroll-effects
 description: >-
-  Hub hiệu ứng cuộn trang — 64 bản GỐC nguyên văn (freefrontend/CodePen, MIT) ở repo Rheinmir/uiux-asset để copy nguyên file, kèm 7 hiệu ứng vanilla nhẹ: reveal-on-scroll, staggered text,
-  scroll highlight, sticky shrink nav, scroll-to-top, scrollspy TOC, parallax nhẹ data-speed.
-  Vanilla HTML/CSS/JS, tôn trọng prefers-reduced-motion. Gọi khi user nói "hiệu ứng scroll",
-  "scroll reveal", "scroll to top", "scrollspy", "parallax nhẹ", "highlight khi cuộn", hoặc
-  /scroll-effects. KHÁC `blur` (WebGL chuyển ảnh nặng GPU) và `timeline` (trục mốc thời gian) —
-  đây là các hiệu ứng cuộn trang dùng hàng ngày, nhẹ, không dependency.
+  Browse and adapt 64 original scroll effects from Rheinmir/uiux-asset (freefrontend/CodePen, MIT), or use seven lightweight vanilla patterns: reveal-on-scroll, staggered text,
+  scroll highlight, sticky shrink nav, scroll-to-top, scrollspy TOC, and light data-speed parallax.
+  Vanilla HTML/CSS/JS; respects prefers-reduced-motion. Trigger phrases include "hiệu ứng scroll",
+  "scroll reveal", "scroll to top", "scrollspy", "parallax nhẹ", "highlight khi cuộn", or
+  /scroll-effects. Unlike `blur` (GPU-heavy WebGL image transitions) and `timeline` (milestone component),
+  this covers lightweight everyday scroll effects without dependencies.
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "1.0.0"
@@ -14,133 +14,135 @@ metadata:
 
 # Skill: scroll-effects
 
-Hub hiệu ứng cuộn trang: **64 bản gốc nguyên văn** (freefrontend/CodePen, MIT) ở `Rheinmir/uiux-asset` — duyệt gallery, copy nguyên file. Kèm 7 hiệu ứng vanilla tự viết trong `assets/` cho dự án không được kéo lib ngoài.
+A hub for **64 original effects** (freefrontend/CodePen, MIT) in `Rheinmir/uiux-asset`; browse the gallery and copy the original file. It also includes seven lightweight, hand-written vanilla effects in `assets/` for projects that cannot use external libraries.
 
 ## WHAT
 
-### Purpose và context
-- **Purpose:** gắn hiệu ứng cuộn trang nhẹ vào trang đích — mặc định copy nguyên file bản GỐC từ `Rheinmir/uiux-asset`; dự án không được kéo lib ngoài thì dùng 7 pattern vanilla trong `assets/`.
-- **Trigger (when to use):**
-  - Trang cần hiệu ứng hiện-dần khi cuộn, chữ stagger, highlight dẫn mắt, nav co lại, nút về đầu trang, mục lục bám theo section, hoặc parallax nhẹ.
-  - User nói "hiệu ứng scroll", "scroll to top", "scrollspy", "parallax", "reveal khi cuộn".
-- **Non-goals:** KHÔNG dùng cho: chuyển ảnh điện ảnh nặng GPU (đó là `blur`), trục timeline mốc thời gian (đó là `timeline`), cuộn ngang pin-section kiểu GSAP ScrollTrigger phức tạp (vượt phạm vi skill nhẹ này — nói rõ với user).
+### Purpose and context
+- **Purpose:** add lightweight scroll effects to a page. By default, copy an original file from `Rheinmir/uiux-asset`; if external libraries are prohibited, use one of the seven vanilla patterns in `assets/`.
+- **Triggers:** reveal on scroll, staggered text, attention highlights, shrinking navigation, back-to-top buttons, section-aware table of contents, or light parallax.
+- **Vietnamese triggers:** "hiệu ứng scroll", "scroll to top", "scrollspy", "parallax", "reveal khi cuộn".
+- **Non-goals:** cinematic GPU-heavy image transitions (`blur`), milestone timelines (`timeline`), or complex GSAP ScrollTrigger pinned horizontal sections (outside this lightweight skill; tell the user).
 
 ### Mental model
-`nhu cầu hiệu ứng → gallery 64 bản gốc (mặc định, copy nguyên file) hoặc 7 pattern vanilla (không được kéo lib) → adapt token theo design.md → một IntersectionObserver + một scroll listener rAF → reduced-motion tắt hết → verify playwright`. Hub rẽ sang skill con tương ứng khi mục gallery thuộc skill con.
+`effect request → 64 original gallery items (default, copy original file) or seven vanilla patterns (when external files are prohibited) → adapt tokens to design.md → one IntersectionObserver + one rAF-throttled scroll listener → reduced motion disables effects → verify with playwright`. Route to a related skill when a gallery item belongs to one.
 
-### Input và output contract
-| | Field | Required? | Ý nghĩa |
+### Input and output contract
+| | Field | Required? | Meaning |
 |---|---|---|---|
-| In | hiệu ứng cần | có | một trong 7 pattern hoặc mục gallery |
-| In | ràng buộc dự án | không | có được kéo lib/file ngoài không; có `design.md` không |
-| Out | file hiệu ứng trong dự án | có | bản gốc copy nguyên (giữ comment ghi công dòng đầu) hoặc asset vanilla đã adapt |
-| Out | bằng chứng verify | có | ảnh trước/sau cuộn, `.is-in` xuất hiện, không horizontal overflow |
+| In | Desired effect | yes | One of seven patterns or a gallery item |
+| In | Project constraints | no | Whether external libraries/files are allowed; whether `design.md` exists |
+| Out | Effect file in the project | yes | Original file copied intact (preserving its opening attribution comment) or adapted vanilla asset |
+| Out | Verification evidence | yes | Before/after-scroll screenshots, `.is-in` appears, no horizontal overflow |
 
-### Rules và capabilities
-- RULE-01 (MUST): `prefers-reduced-motion: reduce` → tắt toàn bộ: CSS ép `.is-in` hiện ngay không transition, JS bỏ smooth scroll và parallax (đã code sẵn trong assets, đừng xoá nhánh này khi adapt).
-- RULE-02 (MUST): Một `IntersectionObserver` dùng chung cho reveal + stagger + highlight + TOC (đã gộp trong `scroll-effects.js`) — đừng tạo 4 observer riêng.
-- RULE-03 (MUST): Scroll listener duy nhất, rAF-throttle — nav + top + parallax đọc chung một `scrollY` mỗi frame, không gắn 3 listener `scroll` rời.
-- RULE-04 (MUST): Verify bằng `playwright-verify`: chụp trước/sau cuộn, assert `.is-in` xuất hiện, đo không có horizontal overflow do parallax.
-- RULE-05 (MUST): Khi adapt vào dự án có `design.md`: đổi token màu/spacing, giữ nguyên tên `data-se-*` (JS bám vào chúng).
-- Capabilities: đọc gallery/repo asset ngoài (mạng) hoặc asset nội bộ; ghi file front-end dự án; chạy trình duyệt headless qua HTTP local.
+### Rules and capabilities
+- RULE-01 (MUST): For `prefers-reduced-motion: reduce`, disable all motion: CSS shows `.is-in` immediately without transition, and JS skips smooth scrolling and parallax (already implemented in assets; do not remove this branch while adapting).
+- RULE-02 (MUST): Share one `IntersectionObserver` across reveal, stagger, highlight, and TOC (already combined in `scroll-effects.js`); do not create four observers.
+- RULE-03 (MUST): Use one rAF-throttled scroll listener; nav, back-to-top, and parallax read the same `scrollY` once per frame. Do not attach three separate `scroll` listeners.
+- RULE-04 (MUST): Verify with `playwright-verify`: capture before/after scrolling, assert `.is-in` appears, and measure that parallax creates no horizontal overflow.
+- RULE-05 (MUST): When adapting to a project with `design.md`, change color/spacing tokens but preserve `data-se-*` names (the JS depends on them).
+- Capabilities: access external galleries/repository assets or local assets, write project frontend files, and run a headless browser over local HTTP.
 
 ### Failure boundaries
-- Yêu cầu là WebGL nặng, timeline mốc, hoặc pin-section GSAP phức tạp → **blocked** ngoài phạm vi, nói rõ với user và chỉ skill đúng.
-- Không truy cập được gallery/repo ngoài hoặc dự án cấm lib ngoài → dùng 7 pattern vanilla (không phải lỗi).
-- Verify playwright không thấy `.is-in` hoặc có horizontal overflow → **failed**, sửa rồi verify lại.
+- Heavy WebGL, milestone timelines, or complex GSAP pin sections are **blocked** outside this skill; explain and direct the user to the appropriate skill.
+- If the gallery/repository is unreachable or external libraries are prohibited, use the seven vanilla patterns; this is not a failure.
+- If Playwright verification does not find `.is-in` or detects horizontal overflow, mark **failed**, fix the issue, and verify again.
 
 ## HOW
 
 ### Main workflow
 | Step | Type | Inputs | Action | Outputs/exit | Failure/next |
 |---|---|---|---|---|---|
-| W01 | judgment | yêu cầu | Khớp phạm vi (không phải blur/timeline/GSAP pin) | hiệu ứng trong phạm vi | ngoài phạm vi → blocked |
-| W02 | judgment | ràng buộc dự án | Chọn nguồn: bản gốc gallery (mặc định) hay vanilla `assets/` (B01) | nguồn | — |
-| W03 | effect | nguồn | Bản gốc: mở link chạy → copy nguyên `.html` (+ `_assets/`) → giữ comment ghi công → chỉ sửa nội dung/ảnh/màu | file trong dự án | — |
-| W04 | effect | `design.md` | Adapt token màu/spacing, giữ `data-se-*`, giữ nhánh reduced-motion | file đã adapt | — |
-| W05 | deterministic | trang qua HTTP | `playwright-verify`: chụp trước/sau cuộn, assert `.is-in`, đo overflow | PASS | FAIL → sửa, lặp W05 |
+| W01 | judgment | Request | Match scope (not blur/timeline/GSAP pin) | In-scope effect | Out of scope → blocked |
+| W02 | judgment | Project constraints | Select source: original gallery (default) or vanilla `assets/` (B01) | Source selected | — |
+| W03 | effect | Source | For original: open live demo → copy exact `.html` (+ `_assets/` if referenced) → keep attribution comment → change content/images/colors only | Project file | — |
+| W04 | effect | `design.md` | Adapt color/spacing tokens; preserve `data-se-*` and reduced-motion branch | Adapted file | — |
+| W05 | deterministic | Page served over HTTP | `playwright-verify`: capture before/after scrolling, assert `.is-in`, measure overflow | PASS | FAIL → fix, repeat W05 |
 
-Chi tiết từng bước (nguồn chân lý cho W01–W05):
+Detailed steps (source of truth for W01–W05):
 
-#### Bản gốc — dùng TRƯỚC (copy nguyên file, đừng viết lại)
-Code gốc NGUYÊN VĂN của tác giả (CodePen public = MIT) nằm ở repo ngoài **`Rheinmir/uiux-asset`** — gallery chạy thật: https://rheinmir.github.io/uiux-asset/scroll-effects/ .
-Quy trình: mở link **chạy** để xem đúng hiệu ứng → copy nguyên file `.html` (+ thư mục `_assets/` nếu file trỏ tới) vào dự án → giữ comment ghi công dòng đầu → chỉ sửa nội dung/ảnh/màu. Chạy local qua HTTP, không `file://`.
-`git clone --depth 1 https://github.com/Rheinmir/uiux-asset` nếu cần cả bộ offline.
+#### Original implementations — use these FIRST (copy the exact file; do not rewrite it)
+The author's **verbatim original code** (public CodePen = MIT) is in the external **`Rheinmir/uiux-asset`** repository; the live gallery is https://rheinmir.github.io/uiux-asset/scroll-effects/ . Open the live demo to see the correct effect, copy its exact `.html` file (and `_assets/` directory if referenced) into the project, keep the opening attribution comment, and change content/images/colors only. Run locally over HTTP, never with `file://`.
 
-Hub: duyệt cả 64 mục ở gallery (lọc theo tên/kỹ thuật/tác giả), rồi rẽ sang skill con tương ứng.
+If you need the entire set offline: `git clone --depth 1 https://github.com/Rheinmir/uiux-asset`.
 
-`assets/` trong skill này chỉ là bản rút gọn vanilla tự viết — dùng khi dự án KHÔNG được kéo lib ngoài; mặc định dùng bản gốc ở trên.
+Browse all 64 gallery entries (filter by name, technique, or author), then route to a corresponding child skill when applicable.
+
+The `assets/` in this skill are condensed, hand-written vanilla versions. Use them only when the project cannot use external libraries; otherwise prefer the original gallery above.
 
 #### Assets
-`assets/demo.html` (trang demo ráp sẵn cả 7) + `assets/scroll-effects.css` + `assets/scroll-effects.js` — đọc rồi ADAPT (đổi class/token theo `design.md` của dự án nếu có).
+`assets/demo.html` is a demo combining all seven patterns; `assets/scroll-effects.css` and `assets/scroll-effects.js` provide their implementation. Read and adapt them, including classes/tokens to the project's `design.md` where present.
 
 ### Branches
-| ID | Kind | Guard | Hành vi | Skip / failure | Rejoin |
+| ID | Kind | Guard | Behavior | Skip / failure | Rejoin |
 |---|---|---|---|---|---|
-| B01 | conditional_required | dự án KHÔNG được kéo lib/file ngoài | dùng 7 pattern vanilla trong `assets/` (mục Reference bên dưới) thay bản gốc | được kéo ngoài → bản gốc gallery | W04 |
-| B02 | user_optional | cần cả bộ gốc offline | `git clone --depth 1` repo `Rheinmir/uiux-asset` | — | W03 |
-| B03 | conditional_required | mục gallery thuộc một skill con | rẽ sang skill con tương ứng | — | kết thúc ở skill con |
+| B01 | conditional_required | Project cannot use external libraries/files | Use the seven vanilla patterns in `assets/` (Reference below) instead of the originals | If external files are allowed, use the gallery originals | W04 |
+| B02 | user_optional | Need the full original set offline | `git clone --depth 1` the `Rheinmir/uiux-asset` repository | — | W03 |
+| B03 | conditional_required | Gallery item belongs to a child skill | Route to the relevant child skill | — | Child skill |
 
-### Validation và stopping
-Chạy qua HTTP local (không `file://`). PASS khi playwright chụp trước/sau cuộn thấy `.is-in`, không horizontal overflow, và với reduced-motion mọi phần tử hiện ngay. Dừng khi PASS; FAIL thì sửa và verify lại.
+### Validation and stopping
+Serve over local HTTP (never `file://`). PASS when Playwright captures before/after scrolling, `.is-in` appears, there is no horizontal overflow, and all elements appear immediately under reduced motion. Stop on PASS; on FAIL, fix and verify again.
 
 ### Examples
-- **Positive:** "thêm scroll to top + scrollspy cho trang docs, không được kéo lib" → B01 dùng `[data-se-top]` + `[data-se-toc]` từ `assets/`, đổi token theo `design.md`, giữ `data-se-*` → playwright: nút hiện khi `scrollY > innerHeight`, link TOC nhận `.is-active`.
-- **Boundary/failure:** "làm section cuộn ngang pin kiểu GSAP" → ngoài phạm vi skill nhẹ này → nói rõ với user, không cố dựng bằng parallax `data-se-parallax`.
+- **Positive:** "add back-to-top + scrollspy to the docs page; external libraries are prohibited" → B01 uses `[data-se-top]` + `[data-se-toc]` from `assets/`, adapts tokens to `design.md`, preserves `data-se-*` → Playwright confirms the button appears when `scrollY > innerHeight` and the TOC link receives `.is-active`.
+- **Boundary/failure:** "build a GSAP-style pinned horizontal section" → outside this lightweight skill; explain the scope and do not approximate it with `data-se-parallax`.
 
-### Reference — 7 pattern (markup tối thiểu + cơ chế)
+### Reference — seven patterns (minimal markup and mechanism)
 
 #### 1. Reveal on scroll — `[data-se-reveal]`
-Phần tử mờ + trượt nhẹ, hiện khi cuộn vào khung nhìn.
+Fade and move an element slightly as it enters the viewport.
 ```html
-<div data-se-reveal>Lộ dần khi cuộn tới</div>
+<div data-se-reveal>Reveals as you scroll into view</div>
 ```
-`IntersectionObserver` gắn `.is-in` → CSS transition `opacity/translateY`. Tham khảo gallery scroll-effects #9 (Animated Scroll Highlight Annotations) về *trường hợp dùng*, không dùng code của họ.
+`IntersectionObserver` adds `.is-in` → CSS transitions `opacity/translateY`. Gallery scroll-effects #9 (Animated Scroll Highlight Annotations) is a reference for the use case only; do not use its code.
 
 #### 2. Staggered text — `[data-se-stagger]`
-Các dòng chữ hiện nối tiếp nhau.
+Reveal text lines in sequence.
 ```html
 <h2 data-se-stagger>
-  <span>Dòng một</span><span>Dòng hai</span><span>Dòng ba</span>
+  <span>First line</span><span>Second line</span><span>Third line</span>
 </h2>
 ```
-JS gán `--i` cho mỗi `span` → CSS `transition-delay: calc(var(--i) * 90ms)`. Chỉ tách theo phần tử con có sẵn, không tự split text node (giữ DOM đơn giản, tránh lỗi a11y).
+JS assigns `--i` to each `span` → CSS `transition-delay: calc(var(--i) * 90ms)`. Split only existing child elements; do not split text nodes (keep the DOM simple and avoid accessibility issues).
 
 #### 3. Scroll highlight — `[data-se-highlight] > mark`
-Đánh dấu ý chính, vệt màu quét trái→phải khi đoạn văn vào khung nhìn.
+Highlight a key phrase with a left-to-right color sweep when its paragraph enters view.
 ```html
-<p data-se-highlight>Đọc tới đây <mark>ý chính hiện ra</mark> rồi đọc tiếp.</p>
+<p data-se-highlight>Read this <mark>key phrase appears</mark> and continue reading.</p>
 ```
-`mark` dùng `background-size: 0% → 100%` transition khi cha có `.is-in`. Dùng `<mark>` ngữ nghĩa thật, không span giả.
+`mark` transitions `background-size: 0% → 100%` when its parent receives `.is-in`. Use semantic `<mark>`, not a generic span.
 
-#### 4. Sticky shrink nav — `[data-se-nav]`
-Header co gọn khi cuộn xuống, phồng lại khi về đầu.
+#### 4. Sticky shrinking navigation — `[data-se-nav]`
+Shrink the header while scrolling down and expand it again near the top.
 ```html
 <header data-se-nav class="site-nav">…</header>
 ```
-Scroll listener (rAF-throttle) toggle `.is-shrunk` khi `scrollY > 24`. Chỉ đổi padding/font-size qua class, không set style inline từng frame.
+A single rAF-throttled scroll listener toggles `.is-shrunk` when `scrollY > 24`. Change padding/font-size through a class; do not set inline styles every frame.
 
-#### 5. Scroll to top — `[data-se-top]`
-Nút về đầu trang, chỉ hiện sau khi cuộn qua một màn hình.
+#### 5. Back to top — `[data-se-top]`
+Show a back-to-top button only after scrolling past one viewport.
 ```html
-<button data-se-top aria-label="Về đầu trang">↑</button>
+<button data-se-top aria-label="Back to top">↑</button>
 ```
-Click → `window.scrollTo({ top: 0, behavior: "smooth" })` (trừ khi `prefers-reduced-motion` → `"auto"`). Ngưỡng hiện: `scrollY > innerHeight`.
+On click, call `window.scrollTo({ top: 0, behavior: "smooth" })` (use `"auto"` when `prefers-reduced-motion` applies). Show it when `scrollY > innerHeight`.
 
 #### 6. Scrollspy TOC — `[data-se-toc] a[href^="#"]` + `section[id]`
-Mục lục sticky, link sáng theo section đang đọc.
+A sticky table of contents highlights the link for the section being read.
 ```html
-<nav data-se-toc><a href="#s1">Mục 1</a><a href="#s2">Mục 2</a></nav>
+<nav data-se-toc><a href="#s1">Section 1</a><a href="#s2">Section 2</a></nav>
 <section id="s1">…</section><section id="s2">…</section>
 ```
-`IntersectionObserver` với `rootMargin: "-40% 0px -55% 0px"` → link khớp nhận `.is-active`. Tham khảo gallery #19 (Auto-Generated Anchor TOC) về *ý tưởng*, code tự viết.
+`IntersectionObserver` with `rootMargin: "-40% 0px -55% 0px"` adds `.is-active` to the matching link. Gallery #19 (Auto-Generated Anchor TOC) is a reference for the idea only; write your own code.
 
-#### 7. Parallax nhẹ — `[data-se-parallax="0.2"]`
-Lớp nội dung trôi chậm hơn/nhanh hơn tốc độ cuộn.
+#### 7. Light parallax — `[data-se-parallax="0.2"]`
+Move content slower or faster than the scroll to create depth.
 ```html
-<div data-se-parallax="0.15">Trôi chậm tạo chiều sâu</div>
+<div data-se-parallax="0.15">Moves slowly to create depth</div>
 ```
-rAF loop: `translateY = (elCenter - viewportCenter) * speed`. Giá trị `speed` khuyến nghị `|v| ≤ 0.3`; vượt quá gây say chuyển động. KHÔNG dùng cho chữ nhỏ cần đọc chính xác.
+An rAF loop sets `translateY = (elCenter - viewportCenter) * speed`. Recommended `|v| ≤ 0.3`; higher values can cause motion sickness. Do NOT use for small text that must remain easy to read.
 
 ## Origin
-- User chốt "làm đi hỏi nhiều quá" → thay vì bulk-copy 81 tác phẩm, viết BỘ GỐC 7 pattern generic (kỹ thuật chuẩn ngành: IntersectionObserver/scroll listener/rAF — không phải biểu đạt sáng tạo riêng của ai) để downstream tham khảo code mẫu ngay, đúng cách `blur`/`timeline` đã làm.
+- The user approved "làm đi hỏi nhiều quá" ("just do it, too many questions"). Instead of bulk-copying 81 works, this skill provides seven generic patterns using standard techniques (IntersectionObserver, scroll listener, rAF), not anyone's distinctive creative expression, so downstream users can refer to working examples, as with `blur` and `timeline`.
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.

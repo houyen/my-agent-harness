@@ -6,6 +6,10 @@ metadata:
   contract-version: "1.0.0"
 ---
 
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
+
 # Skill: fable5
 
 Not a persona to imitate — a set of mechanical procedures that make reasoning more
@@ -15,10 +19,10 @@ capability the model already has.
 
 ## WHAT
 
-### Purpose và context
+### Purpose and context
 - **Purpose:** make reasoning more grounded, better calibrated, and harder to fool — a set of mechanical procedures (Floor, Proportionality Gate, Five Moves, Constraint Loop, Claim Discipline, Self-Review Gate), not a persona to imitate. It cannot add capability; it removes predictable failure modes.
 - **Trigger (when to use):**
-  - User says "fable5", "bật thinking mode", "reason like fable 5", "nghĩ kỹ vào", or invokes `/fable5`.
+  - The user says "fable5", "bật thinking mode", "reason like fable 5", "nghĩ kỹ vào", or invokes `/fable5`.
   - Debugging, root-cause analysis, code review, architecture/strategy decisions, contested
     or high-stakes claims, constrained writing (letter bans, word counts, acrostics, strict
     formats) — any task where being right matters more than being fast.
@@ -27,19 +31,19 @@ capability the model already has.
 ### Mental model
 `/fable5 → mode ON (persists every response) → per answer: Floor (Goal · Follow-through · Leftovers) → Proportionality Gate (Direct | Standard | Full; hard output constraint → Constraint Loop) → Five Moves (Frame · Ground · Reason · Attack · Deliver) with Claim Discipline throughout → Self-Review Gate → deliver … until "stop fable5" / "normal mode" → mode OFF`.
 
-### Input và output contract
-| | Field | Required? | Ý nghĩa |
+### Input and output contract
+| | Field | Required? | Meaning |
 |---|---|---|---|
-| In | activation | có | "fable5" / "bật thinking mode" / "reason like fable 5" / "nghĩ kỹ vào" / `/fable5` — turns the mode ON for the rest of the session |
-| In | depth switch | không (default **Standard**) | "fable5 direct" / "fable5 full" |
-| In | deactivation | không | "stop fable5" / "normal mode" — the ONLY way off |
-| In | each user request | có | the thing the protocol runs on |
-| Out | each answer | có | outcome-first, claims typed (OBSERVED/DERIVED/PRIOR/ASSUMED), weakest link + open issues stated |
-| Out | constrained text | khi có hard output constraint | delivered verbatim only after mechanical verification (Constraint Loop step 3) |
+| In | activation | yes | "fable5" / "bật thinking mode" / "reason like fable 5" / "nghĩ kỹ vào" / `/fable5` — turns the mode ON for the rest of the session |
+| In | depth switch | no (default **Standard**) | "fable5 direct" / "fable5 full" |
+| In | deactivation | no | "stop fable5" / "normal mode" — the ONLY way off |
+| In | each user request | yes | the request the protocol runs on |
+| Out | each answer | yes | outcome-first, claims typed (OBSERVED/DERIVED/PRIOR/ASSUMED), weakest link + open issues stated |
+| Out | constrained text | when there is a hard output constraint | delivered verbatim only after mechanical verification (Constraint Loop step 3) |
 
 Persistent-mode contract: once ON, ACTIVE EVERY RESPONSE; no drift back to fast pattern-matching after many turns; still active if unsure; OFF only on the deactivation phrases above.
 
-### Rules và capabilities
+### Rules and capabilities
 - RULE-01 (MUST): ACTIVE EVERY RESPONSE once invoked. Off only: "stop fable5" / "normal mode".
 - RULE-02 (MUST): The moves are mechanical on purpose — when instinct conflicts with a rule here, the rule wins.
 - RULE-03 (MUST): Never skip the Floor, even for a one-line answer. Never let Direct mode absorb a tripped
@@ -76,7 +80,7 @@ Original rules (verbatim):
 | W05 | deterministic | draft | **Self-Review Gate** — 8 binary checks, each YES backed by an act | all YES | any NO → fix, or name the gate in delivery |
 | W06 | judgment | verified draft | Deliver: outcome first, evidence, caveats, weakest link, open issues | answer | — |
 
-Chi tiết từng bước (nguồn chân lý cho W01–W06):
+Detailed steps (authoritative procedure for W01–W06):
 
 **IMPORTANT** (from When to use): The moves below are mechanical on purpose — they work because they leave no
 room for "felt right". When instinct conflicts with a rule here, the rule wins. The Floor
@@ -418,7 +422,7 @@ prompted the question survives it: if no act backs a YES, the answer is NO.
 Any NO: fix it before delivering, or state plainly which gate could not be satisfied and why.
 
 ### Branches
-| ID | Kind | Guard | Hành vi | Skip / failure | Rejoin |
+| ID | Kind | Guard | Behavior | Skip / failure | Rejoin |
 |---|---|---|---|---|---|
 | B01 | user_optional | "fable5 direct" / "fable5 full" | switch default depth; Floor still runs in every mode | tripped Floor or hard output constraint overrides Direct | W03 |
 | B02 | conditional_required | mechanically checkable output constraint (banned letters, exact counts, acrostics, strict formats) | run The Constraint Loop — never Direct | verification fails → repair + re-verify whole text | W05 |
@@ -426,7 +430,7 @@ Any NO: fix it before delivering, or state plainly which gate could not be satis
 | B04 | capability_optional | deliverable is a visual surface, prose, or first Full-mode use | load `references/design-taste.md` / `references/content-taste.md` / `references/worked-examples.md` before drafting | deliverable type doesn't match → skip | W04 |
 | B05 | user_optional | "stop fable5" / "normal mode" | mode OFF for the rest of the session | — | end |
 
-### Validation và stopping
+### Validation and stopping
 Surface-form claims about own output are verified by tool or unit-by-unit decomposition (Constraint Loop step 3), never by re-reading. Everything else is review: the 8-item Self-Review Gate, each YES backed by an act. Checkable work loops produce → verify → repair → re-verify until one full clean pass over the final artifact, or the remaining uncertainty is named. Per-answer stop = gate passed; session stop = deactivation phrase.
 
 ### Examples

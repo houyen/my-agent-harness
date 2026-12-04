@@ -1,8 +1,12 @@
 ---
 name: to-tickets
-description: "Chia plan/spec thành các ticket lát dọc, mỗi ticket khai báo ticket chặn nó. Gõ tay: /to-tickets"
+description: "Split a plan/spec into vertical-slice tickets, each declaring its blockers. Manually invoke with /to-tickets. Vietnamese trigger: \"chia spec thành ticket\"."
 disable-model-invocation: true
 ---
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
 
 # To Tickets
 
@@ -104,6 +108,6 @@ The end-to-end behaviour this ticket makes work, from the user's perspective, no
 
 In either form, avoid specific file paths or code snippets: they go stale fast. Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.
 
-## Bước kế
+## Next step
 
-Làm từng ticket bằng `tdd`. Giao cho agent không có ngữ cảnh → `/plan`.
+Implement each ticket with `tdd`. For an agent without context, use `/plan`.

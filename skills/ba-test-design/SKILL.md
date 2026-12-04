@@ -1,58 +1,60 @@
 ---
 name: ba-test-design
-description: "Thiết kế bộ test case tổ hợp tối thiểu (pairwise/t-way) từ yêu cầu hoặc spec: tách tham số, giá trị, ràng buộc, sinh bảng test, gắn kết quả mong đợi và truy vết về yêu cầu. Gõ tay: /ba-test-design"
+description: "Design a minimal pairwise/t-way combination test suite from requirements or a specification: identify parameters, values, and constraints, generate a test table, attach expected results, and trace tests to requirements. Manual invocation: /ba-test-design"
 disable-model-invocation: true
 metadata:
-  origin: "Quy trình tham khảo ý tưởng từ omkamal/pypict-claude-skill (MIT, 2026-11-28). Viết lại bằng lời riêng; không sao chép mã, không dùng gói pypict. Bộ sinh test là scripts/pairwise.py tự viết, chỉ dùng thư viện chuẩn."
+  origin: "Process inspired by ideas in omkamal/pypict-claude-skill (MIT, 2026-11-28), rewritten in original wording; no code or text copied and no pypict package used. scripts/pairwise.py is original and uses only the standard library."
 ---
 
 # ba-test-design
 
-Biến yêu cầu thành bộ test ít nhất mà vẫn phủ mọi cặp giá trị (hoặc ba giá trị với `--strength 3`).
-Dùng khi một tính năng có nhiều tham số độc lập và test đầy đủ là quá nhiều dòng.
+Turn requirements into a small test set that still covers every pair of values (or every triple with `--strength 3`). Use when a feature has many independent parameters and exhaustive testing would be too large.
 
-## Quy trình
+## Workflow
 
-1. **Lấy tham số từ yêu cầu.** Đọc spec, ticket hoặc đoạn code. Nếu đã có `requirements.md` từ `/ba-requirements`, lấy tham số từ các `FR-n` và dùng chính mã đó làm cột truy vết. Mỗi đầu vào, cấu hình hay điều kiện môi trường ảnh hưởng kết quả là một tham số.
-   Nếu yêu cầu chưa nói rõ một giá trị hay ngưỡng, **không đoán**: ghi vào danh sách "chưa rõ" và hỏi user (dùng `grilling`, hoặc `/to-questionnaire` nếu người trả lời là người khác).
-2. **Chọn giá trị** cho từng tham số bằng phân hoạch tương đương và giá trị biên. Mỗi lớp tương đương một giá trị đại diện; thêm giá trị biên cho tham số số học.
-3. **Khai ràng buộc.** Mỗi quy tắc nghiệp vụ cấm một tổ hợp là một mục `forbidden`. Ghi lý do ngay cạnh.
-4. **Ghi model** vào `.scratch/<feature-slug>/pairwise-model.json` (định dạng ở cuối file này).
-5. **Sinh bảng test:**
+1. **Extract parameters from requirements.** Read the specification, ticket, or code. If `/ba-requirements` produced `requirements.md`, derive parameters from `FR-n` items and use those IDs as traceability columns. Treat each input, configuration option, or environmental condition that affects behavior as a parameter. If a value or threshold is unspecified, **do not guess**: list it as unresolved and ask the user (use `grilling`, or `/to-questionnaire` if someone else must answer).
+2. **Choose values** using equivalence partitioning and boundary values. Use one representative per equivalence class; add boundary values for numeric parameters.
+3. **Declare constraints.** Each business rule that forbids a combination is an item in `forbidden`. Record its reason alongside it.
+4. **Write the model** to `.scratch/<feature-slug>/pairwise-model.json` (format below).
+5. **Generate the test table:**
    `python3 -I ~/.claude/skills/ba-test-design/scripts/pairwise.py .scratch/<feature-slug>/pairwise-model.json --format md`
-   Thêm `--strength 3` cho phần rủi ro cao. Kết quả gồm số test, số cặp cần phủ và số cặp không đạt được do ràng buộc.
-6. **Gắn kết quả mong đợi cho từng dòng**, lấy từ yêu cầu. Dòng nào yêu cầu không nói rõ thì ghi "Chưa rõ" và hỏi lại.
-7. **Thêm ca âm và ca biên ngoài model:** đầu vào sai định dạng, rỗng, quá dài, quyền truy cập sai. Tổ hợp tham số không bao phủ các ca này.
-8. **Xuất `.scratch/<feature-slug>/test-cases.md`** với cột: mã test, các giá trị tham số, kết quả mong đợi, mã yêu cầu liên quan (FR-id nếu có).
+   Add `--strength 3` for high-risk areas. Output includes test count, required pair count, and pairs that constraints make impossible to cover.
+6. **Attach an expected result to every row**, based on requirements. If requirements do not specify it, write "Unclear" and ask.
+7. **Add negative and boundary cases outside the model:** invalid format, empty input, oversized input, and incorrect access rights. Parameter combinations do not cover these cases.
+8. **Write `.scratch/<feature-slug>/test-cases.md`** with columns for test ID, parameter values, expected result, and related requirement ID (if any).
 
-Xong khi mỗi dòng có kết quả mong đợi hoặc nằm trong danh sách "chưa rõ", và mỗi yêu cầu có ít nhất một dòng test.
+Complete when every row has an expected result or is listed as unresolved, and every requirement has at least one test row.
 
-## Quy tắc
+## Rules
 
-- **Không bịa giá trị, ngưỡng hay kết quả mong đợi.** Thiếu thì hỏi.
-- **Cơ sở của việc dùng pairwise:** NIST (Kuhn, Kacker, Lei) báo dữ liệu cho thấy phần lớn lỗi do tương tác của **ba tham số trở xuống**, khoảng 1 đến 4 tham số trong các nghiên cứu thiết bị y tế, với đường cong giảm nhanh sau đó; chính họ nhận xét pairwise chưa đủ cho phần mã quan trọng sống còn. Phần số liệu cụ thể (ví dụ tỷ lệ theo từng bậc) tôi chỉ có từ nguồn thứ cấp, chưa đọc bản gốc.
-- **Nói rõ giới hạn:** bộ pairwise chỉ bảo đảm phủ mọi cặp. Lỗi chỉ xuất hiện khi ba tham số trở lên cùng một giá trị có thể lọt. Với rủi ro cao dùng `--strength 3`.
-- **Không dán model hay dữ liệu thật vào công cụ web trực tuyến.** Chạy script cục bộ.
-- Script chỉ đọc file model và in kết quả. Không mạng, không ghi file.
+- **Do not invent values, thresholds, or expected results.** Ask when missing.
+- **Why pairwise testing:** NIST (Kuhn, Kacker, Lei) report data indicating that most faults arise from interactions among **three or fewer parameters**, and studies with medical devices showed one to four parameters with a rapid drop thereafter; they also note pairwise testing may be insufficient for safety-critical code. Specific figures (such as rates by interaction strength) were only available here from secondary sources; the original paper has not been read.
+- **State the limitation:** pairwise guarantees coverage of every pair. A fault requiring three or more parameters together may be missed. Use `--strength 3` for high-risk areas.
+- **Do not paste models or real data into online tools.** Run the script locally.
+- The script reads the model and prints results only. No network access or file writes.
 
-## Định dạng model
+## Model format
 
 ```json
 {
   "parameters": {
-    "Thông tin đăng nhập": ["hợp lệ", "sai"],
-    "2FA": ["bật", "tắt"],
-    "Ghi nhớ thiết bị": ["có", "không"],
-    "Số lần thất bại trước đó": [0, 1, 3]
+    "Login details": ["valid", "invalid"],
+    "2FA": ["on", "off"],
+    "Remember device": ["yes", "no"],
+    "Previous failed attempts": [0, 1, 3]
   },
   "forbidden": [
-    {"Thông tin đăng nhập": "sai", "Ghi nhớ thiết bị": "có"}
+    {"Login details": "invalid", "Remember device": "yes"}
   ]
 }
 ```
 
-`forbidden` liệt kê các tổ hợp một phần không được xuất hiện cùng nhau. Mỗi giá trị phải có trong `parameters`.
+`forbidden` lists partial combinations that must not occur together. Each value must exist in `parameters`.
 
-## Bước kế
+## Output language
 
-Có bảng test → viết test bằng `tdd`. Phát hiện yêu cầu mâu thuẫn hay thiếu → `/grill-me`. Cần gửi câu hỏi cho khách → `/to-questionnaire`.
+Use the requested language for human-facing output. If the user does not specify a language, follow the conversation, including when the user only enters the slash command. Use English when there is no language context. Preserve required IDs, machine-readable fields, and verbatim source quotations.
+
+## Next steps
+
+With a test table, write tests using `tdd`. If requirements conflict or are incomplete, use `/grill-me`. To send questions to the customer, use `/to-questionnaire`.

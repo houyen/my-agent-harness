@@ -1,36 +1,40 @@
 ---
 name: verify-before-commit
-description: Cổng trước mỗi git commit — chạy gate của repo (verify/typecheck/lint/test), soát staging (không secret, không git add -A), commit message nói vì sao. Dùng ngay trước khi tạo git commit, hoặc khi user nói "commit", "verify trước commit", "/verify-before-commit".
+description: "Pre-commit gate: run the repo checks (verify/typecheck/lint/tests), inspect staging (no secrets and no git add -A), and make the commit message explain why. Use immediately before creating a git commit, or when the user says \"commit\", \"verify before commit\", \"verify trước commit\", or /verify-before-commit."
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "2.0.0-personal"
-  origin: "rheinmir/setup verify-before-commit 1.0.0, tái chế 2026-11-27 bỏ llmwiki promote/task lifecycle"
+  origin: "rheinmir/setup verify-before-commit 1.0.0, adapted 2026-11-27; removed llmwiki promote/task lifecycle"
 ---
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
 
 # Skill: verify-before-commit
 
 ## WHAT
-- **Purpose:** không commit thứ chưa kiểm, không lọt secret, không stage nhầm file của người/phiên khác.
-- **Non-goals:** không viết tính năng; không tự push trừ khi user yêu cầu; không bỏ bước vì "thay đổi nhỏ".
+- **Purpose:** prevent committing unverified changes, secrets, or files owned by another person/session.
+- **Non-goals:** do not implement features; do not push unless requested; do not skip steps because a change is "small."
 
 ## HOW
-1. **Tìm gate của repo** theo thứ tự, dùng cái đầu tiên có:
-   1. Lệnh gate khai trong `CLAUDE.md`/`AGENTS.md` (ví dụ `pnpm verify`).
-   2. Script `verify`/`check`/`test`/`typecheck`/`lint` trong `package.json` (theo package manager của lockfile).
-   3. `Makefile` target `check`/`test`; `go build ./... && go vet ./... && go test ./...`; `pytest`; `cargo test`.
-   Không tìm được gate nào → nói rõ "repo không có gate", chạy cái kiểm được (typecheck/lint), không im lặng bỏ qua.
-2. **Chạy gate.** Đỏ → sửa rồi chạy lại; không commit khi đỏ. Không dùng `--no-verify`.
-3. **Smoke** khi thay đổi chạm luồng chính: chạy thật golden path (CLI chạy lệnh mẫu, server gọi endpoint, UI kiểm bằng `playwright-verify`). Test xanh không thay được smoke cho thay đổi hành vi.
-4. **Soát staging:**
-   - `git branch --show-current` — đúng nhánh chưa; đang ở nhánh mặc định mà repo yêu cầu nhánh riêng → tạo nhánh.
-   - `git status` — file lạ (sửa/untracked không do mình) là của phiên khác: để nguyên.
-   - Stage từng file cụ thể: `git add <file>`. Cấm `git add .`, `git add -A`, `git commit -a`.
-   - Cấm stage `.env*`, `*.pem`, `*.key`, `*token*`, `*credential*`, `service-account*.json`, API key.
-   - `git diff --cached --stat` trước khi commit.
-5. **Commit message** nói *vì sao*, không kể lại diff. Theo quy ước repo (ngôn ngữ, Conventional Commits, trailer bắt buộc). Có `caveman-commit` thì dùng để viết.
-6. **Báo kết quả:** hash commit + gate đã chạy + kết quả. Bước nào bỏ qua thì nói bỏ qua và vì sao.
+1. **Find the repository gate** in this order; use the first available:
+   1. The gate command specified in `CLAUDE.md`/`AGENTS.md` (for example, `pnpm verify`).
+   2. A `verify`/`check`/`test`/`typecheck`/`lint` script in `package.json` (using the package manager indicated by the lockfile).
+   3. A `check`/`test` Makefile target; `go build ./... && go vet ./... && go test ./...`; `pytest`; or `cargo test`.
+   If no gate exists, say "the repository has no gate" and run any available checks (typecheck/lint); do not silently skip verification.
+2. **Run the gate.** If it fails, fix the cause and rerun; do not commit while it is failing. Never use `--no-verify`.
+3. **Smoke-test** changes to a main flow by running its golden path (sample CLI command, server endpoint, or UI check with `playwright-verify`). Passing tests do not replace a smoke test for behavior changes.
+4. **Review staging:**
+   - `git branch --show-current` — confirm the branch; create a feature branch if the repository requires one and you are on its default branch.
+   - `git status` — leave unfamiliar modified or untracked files from another session untouched.
+   - Stage specific files with `git add <file>`. Never use `git add .`, `git add -A`, or `git commit -a`.
+   - Never stage `.env*`, `*.pem`, `*.key`, `*token*`, `*credential*`, `service-account*.json`, or API keys.
+   - Run `git diff --cached --stat` before committing.
+5. **Commit message:** explain *why* the change was made instead of restating the diff. Follow repository conventions (language, Conventional Commits, required trailers). Use `caveman-commit` to draft it when available.
+6. **Report the result:** include the commit hash and the gate run and its result. State which steps you skipped and why.
 
 ## Failure boundaries
-- Gate đỏ → blocked, chưa commit.
-- Phát hiện secret trong diff → dừng, báo user, không commit.
-- Hook pre-commit chặn → sửa nguyên nhân, không bypass.
+- A failing gate → blocked; do not commit.
+- A secret in the diff → stop, notify the user, and do not commit.
+- A pre-commit hook rejection → fix the cause; do not bypass the hook.

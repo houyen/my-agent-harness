@@ -4,6 +4,10 @@ description: Apply statistical methods including descriptive stats, trend analys
 user-invocable: false
 ---
 
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
+
 # Statistical Analysis Skill
 
 Descriptive statistics, trend analysis, outlier detection, hypothesis testing, and guidance on when to be cautious about statistical claims.

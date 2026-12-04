@@ -20,7 +20,7 @@ Flags:
 - `--no-verify`: skip running demo.sh + test-broad.sh after install
 - `--clean`: remove a previous install first
 - `--with-wiki`: seed an `llmwiki/` skeleton (raw/, wiki/..., index.md, log.md). Directories only; no rule guards the wiki any more
-- `--with-skills`: install the 19 bundled skills in `skills/` into `~/.agents/skills` with symlinks from `~/.claude/skills`. Offline, verified against `skills/SHA256SUMS`, no network or external source. `SKILLS_LIST=a,b` to pick a subset
+- `--with-skills`: install the 58 bundled skills in `skills/` into `~/.agents/skills` with symlinks from `~/.claude/skills`. Offline, verified against `skills/SHA256SUMS`, no network or external source. `SKILLS_LIST=a,b` to pick a subset
 - `--with-knowledgelib`: register the KnowledgeLib MCP server globally (see below)
 - `--with-rtk`: install the global rtk hook if the machine does not have it (`rtk init -g --auto-patch`)
 - `--no-hooks`: install without session hooks (no `.claude/settings.json` or `.codex/hooks.json` wiring). CI and pre-commit still install; R20 and R22 then no longer block while an agent runs. Idea borrowed from the `minimal` profile of ECC (see `docs/EXTERNAL-HARNESSES.md`)
@@ -46,6 +46,8 @@ How other open-source harnesses (superpowers, ECC, addyosmani/agent-skills, Trel
 
 58 skills ship with the repo and install **offline, with no external source**. Origin and license of each are in `skills/NOTICE.md`.
 
+English is the primary language for public skill guides. Existing Vietnamese trigger phrases and slash commands work as before. For example, “Write the test first for this feature” and “Viết test trước cho tính năng này” both invoke the `tdd` workflow in clients that support automatic skill invocation. To request a different output language, say “Viết test trước cho tính năng này và giải thích bằng tiếng Anh.” When no output language is specified, the skill follows the conversation language, including when you enter a slash command on its own. With no language context, it defaults to English. Code identifiers, machine-readable fields and verbatim quotations keep their required form.
+
 | Skill | Purpose | Source (copyright kept) |
 |---|---|---|
 | `impact-check` | Map callers/dependents before changing shared code | Rheinmir/setup @5c5cca9, MIT |
@@ -70,7 +72,7 @@ How other open-source harnesses (superpowers, ECC, addyosmani/agent-skills, Trel
 - `caveman*` is a personal preference: installed, but the harness does not switch the mode on (`CLAUDE.md.template` does not force it).
 - `orca-cli` ships with the Orca app; `failure-flywheel` is not bundled because it writes into `llmwiki/wiki/` (rules removed).
 - An existing copy under `~/.agents/skills` is **never overwritten**, only reported as different.
-- Maintenance: after editing files in `skills/`, regenerate checksums with `cd skills && find . -type f ! -name SHA256SUMS ! -path '*/__pycache__/*' ! -name .DS_Store | sort | sed 's#^\./##' | xargs shasum -a 256 > SHA256SUMS`.
+- Maintenance: after editing files in `skills/`, regenerate checksums with `cd skills && find . -type f ! -name SHA256SUMS ! -path '*/__pycache__/*' ! -name .DS_Store | LC_ALL=C sort | sed 's#^\./##' | xargs shasum -a 256 > SHA256SUMS`.
 
 ## Global profile (`profiles/`)
 

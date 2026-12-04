@@ -1,7 +1,7 @@
 ---
 name: skill-provenance
 disable-model-invocation: true
-description: Ghi và kiểm provenance (nguồn + sha256 checksum) cho skill — dùng khi 'cài skill từ ngoài', 'skill này từ đâu', 'audit nguồn skill', 'checksum skill', 'supply-chain skill', phát hiện skill bị sửa lén. Chạy ~/.claude/skills/skill-provenance/scripts/skill-provenance.py. /skill-provenance
+description: "Record and verify provenance (source + sha256 checksum) for skills. Use when installing an external skill, asking where a skill came from, auditing its source or checksum, checking its supply chain, or detecting an unreported change. Run ~/.claude/skills/skill-provenance/scripts/skill-provenance.py. Invoke with /skill-provenance. Vietnamese triggers: 'cài skill từ ngoài', 'skill này từ đâu', 'audit nguồn skill', 'checksum skill'."
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "1.0.0"
@@ -12,93 +12,93 @@ metadata:
     scripts: [~/.claude/skills/skill-provenance/scripts/skill-provenance.py]
 ---
 
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
+
 # Skill: skill-provenance
 
-Sổ nguồn gốc + toàn vẹn cho từng skill. Công cụ quét bảo mật soi vuln/secret trong NỘI DUNG;
-skill này trả lời hai câu hỏi khác của chuỗi cung ứng (supply-chain): skill **từ đâu tới**
-và **có bị sửa lén sau khi cài không**. Store là `fdk/skills.provenance.json` (nguồn +
-ngày ghi + sha256 mọi file trong `skills/<name>/`). Verify bằng cách tính lại checksum và
-so với sổ — lệch = MODIFIED, có skill trên đĩa mà chưa ghi sổ = UNTRACKED.
+An origin and integrity ledger for each skill. Security scanners inspect vulnerabilities and secrets in skill content; this skill answers two separate supply-chain questions: **where did the skill come from**, and **was it changed without notice after installation**? The store is `fdk/skills.provenance.json` (source + record date + sha256 for every file in `skills/<name>/`). Verification recomputes checksums and compares them with the ledger: a mismatch is `MODIFIED`; an on-disk skill with no ledger entry is `UNTRACKED`.
 
 ## WHAT
 
-### Purpose và context
-- **Purpose:** trả lời hai câu hỏi supply-chain cho từng skill — **từ đâu tới** và **có bị sửa lén sau khi cài không** — bằng sổ `fdk/skills.provenance.json` (nguồn + ngày ghi + sha256 mọi file) và lệnh verify tính lại checksum.
+### Purpose and context
+- **Purpose:** answer two supply-chain questions for each skill — **where it came from** and **whether it was changed without notice after installation** — using `fdk/skills.provenance.json` (source + record date + sha256 for every file) and a command that recomputes checksums.
 - **Trigger (when to use):**
-  - Vừa **cài / chưng cất một skill từ nguồn ngoài** (marketplace, repo khác, distill trong phiên dự án khác) → `record` để chốt nguồn + checksum.
-  - Nghi ngờ / muốn kiểm **skill có bị sửa ngoài luồng** không → `check`.
-  - Hỏi "skill này **từ đâu** ra", "audit nguồn skill", "checksum skill", "supply-chain skill".
-  - CI muốn chặn skill lạ hoặc skill bị sửa mà chưa cập nhật sổ.
-- **Non-goals:** không quét vuln/secret trong nội dung skill (việc của công cụ quét bảo mật như `gitleaks`/`/security-review`); không tự đoán nguồn skill.
+  - After **installing or distilling a skill from an external source** (marketplace, another repository, or another project's session), run `record` to capture its source and checksum.
+  - If you suspect a skill **changed outside the approved workflow**, run `check`.
+  - When asked where a skill came from, or to audit its source, checksum, or supply chain.
+  - When CI must block unknown skills or skills changed without a ledger update.
+- **Non-goals:** do not scan skill content for vulnerabilities or secrets (use a security scanner such as `gitleaks` or `/security-review`); never guess a skill's source.
 
 ### Mental model
-`skills/<name>/ (file trên đĩa) → sha256 mỗi file → so với sổ fdk/skills.provenance.json → OK | MODIFIED (lệch) | UNTRACKED (trên đĩa chưa ghi sổ) | MISSING (trong sổ, không còn trên đĩa)`. `record` = ghi/ghi đè mục sổ; `check` = đọc so.
+`skills/<name>/ (files on disk) → sha256 for each file → compare with fdk/skills.provenance.json → OK | MODIFIED (mismatch) | UNTRACKED (on disk, absent from ledger) | MISSING (in ledger, absent from disk)`. `record` writes or replaces a ledger entry; `check` reads and compares.
 
-### Input và output contract
-| | Field | Required? | Ý nghĩa |
+### Input and output contract
+| | Field | Required? | Meaning |
 |---|---|---|---|
-| In | `<name>` hoặc `--all` | có với `record` | skill cần ghi sổ |
-| In | `--source` | có với `record` | URL, `repo#ref` thật, hoặc `local-authored` |
-| In | `--ci` | không | `check` trả exit 1 khi có MODIFIED/UNTRACKED |
-| Out | mục sổ trong `fdk/skills.provenance.json` | sau `record` | nguồn + ngày ghi + sha256 |
-| Out | trạng thái từng skill | sau `check` | OK / MODIFIED / UNTRACKED / MISSING + exit code |
+| In | `<name>` or `--all` | required for `record` | skill to record |
+| In | `--source` | required for `record` | real URL, `repo#ref`, or `local-authored` |
+| In | `--ci` | no | `check` exits 1 when it finds MODIFIED/UNTRACKED |
+| Out | entry in `fdk/skills.provenance.json` | after `record` | source + record date + sha256 |
+| Out | status for each skill | after `check` | OK / MODIFIED / UNTRACKED / MISSING + exit code |
 
-### Rules và capabilities
-- RULE-01 (MUST): **Không tự bịa nguồn.** `--source` phải là URL/ref thật hoặc `local-authored`; provenance sai còn tệ hơn không có.
-- RULE-02 (MUST): **record sau MỌI lần cài/sửa hợp lệ** — sổ là nguồn chân lý; skill sửa mà không re-record sẽ bị CI chặn như sửa đổi lạ (đúng ý đồ).
-- RULE-03 (MUST): **Không thay công cụ quét bảo mật** — skill này lo provenance/toàn vẹn, không quét vuln/secret nội dung.
-- RULE-04 (MUST): `check --ci` coi MISSING (skill đã gỡ) là không-phải-lỗi; chỉ MODIFIED/UNTRACKED mới chặn.
-- RULE-05 (MUST): Store `fdk/skills.provenance.json` là file curated — commit cùng thay đổi skill, đừng để drift.
-- Capabilities: đọc file skill + tính hash; ghi sổ provenance cục bộ. Không mạng.
+### Rules and capabilities
+- RULE-01 (MUST): **Never invent a source.** `--source` must be a real URL/ref or `local-authored`; false provenance is worse than none.
+- RULE-02 (MUST): **Run `record` after EVERY approved installation or change** — the ledger is the source of truth; CI is meant to block a changed skill that was not re-recorded.
+- RULE-03 (MUST): **This does not replace security scanning** — it tracks provenance and integrity; it does not scan content for vulnerabilities or secrets.
+- RULE-04 (MUST): `check --ci` treats MISSING (a removed skill) as non-failing; only MODIFIED/UNTRACKED block.
+- RULE-05 (MUST): `fdk/skills.provenance.json` is a curated file — commit it with skill changes to prevent drift.
+- Capabilities: read skill files and compute hashes; write the local provenance ledger. No network access.
 
 ### Failure boundaries
-- Không biết nguồn thật của skill → **clarify** với user, không ghi `--source` đoán.
-- `check --ci` thấy MODIFIED/UNTRACKED → **failed** (exit 1); sửa có chủ đích → re-record, sửa lạ → điều tra.
-- MISSING → báo, không chặn.
+- If the skill's real source is unknown, **clarify** with the user; do not guess `--source`.
+- If `check --ci` finds MODIFIED/UNTRACKED, it **fails** (exit 1); re-record an intentional change and investigate an unexplained one.
+- Report MISSING, but do not block on it.
 
 ## HOW
 
 ### Main workflow
 | Step | Type | Inputs | Action | Outputs/exit | Failure/next |
 |---|---|---|---|---|---|
-| W01 | effect | sổ trống | Backfill một lần `record --all --source local-authored` | sổ đầy đủ | sổ đã có → skip |
-| W02 | effect | skill mới + nguồn thật | `record <name> --source …` | mục sổ | nguồn không rõ → clarify |
-| W03 | deterministic | sổ + đĩa | `check` (tất cả hoặc một skill) | OK/MODIFIED/UNTRACKED/MISSING | — |
-| W04 | deterministic | sổ + đĩa | Gate CI `check --ci` | exit 0/1 | MODIFIED/UNTRACKED → exit 1 |
-| W05 | effect | skill đã cố ý sửa | re-record với nguồn cũ | checksum mới | không re-record → W04 đỏ |
+| W01 | effect | empty ledger | One-time backfill with `record --all --source local-authored` | complete ledger | ledger already exists → skip |
+| W02 | effect | new skill + real source | `record <name> --source …` | ledger entry | unknown source → clarify |
+| W03 | deterministic | ledger + disk | `check` (all skills or one) | OK/MODIFIED/UNTRACKED/MISSING | — |
+| W04 | deterministic | ledger + disk | CI gate `check --ci` | exit 0/1 | MODIFIED/UNTRACKED → exit 1 |
+| W05 | effect | intentionally changed skill | re-record with the existing source | new checksum | not re-recorded → W04 fails |
 
-Chi tiết từng bước (nguồn chân lý cho W01–W05):
+Detailed steps (authoritative procedure for W01–W05):
 
-1. **Backfill một lần** (nếu sổ trống) — ghi mọi skill hiện có là tự viết:
+1. **One-time backfill** (if the ledger is empty) — record every existing skill as locally authored:
    ```bash
    python3 ~/.claude/skills/skill-provenance/scripts/skill-provenance.py record --all --source local-authored
    ```
-2. **Khi cài / thêm skill mới** — ghi nguồn thật (URL, `repo#ref`, hoặc `local-authored`):
+2. **When installing or adding a skill** — record its real source (URL, `repo#ref`, or `local-authored`):
    ```bash
    python3 ~/.claude/skills/skill-provenance/scripts/skill-provenance.py record <name> --source "https://github.com/<owner>/<repo>#<ref>"
    ```
-3. **Kiểm toàn vẹn** bất cứ lúc nào (in OK / MODIFIED / UNTRACKED / MISSING):
+3. **Check integrity** at any time (prints OK / MODIFIED / UNTRACKED / MISSING):
    ```bash
-   python3 ~/.claude/skills/skill-provenance/scripts/skill-provenance.py check          # xem tất cả
-   python3 ~/.claude/skills/skill-provenance/scripts/skill-provenance.py check <name>   # một skill
+   python3 ~/.claude/skills/skill-provenance/scripts/skill-provenance.py check          # all skills
+   python3 ~/.claude/skills/skill-provenance/scripts/skill-provenance.py check <name>   # one skill
    ```
-4. **Gate CI** — exit 1 nếu có MODIFIED hoặc UNTRACKED (đã gắn trong `.github/workflows/skills-sync.yml`):
+4. **CI gate** — exits 1 if it finds MODIFIED or UNTRACKED (wired in `.github/workflows/skills-sync.yml`):
    ```bash
    python3 ~/.claude/skills/skill-provenance/scripts/skill-provenance.py check --ci
    ```
-5. Sau khi **cố ý sửa** một skill, chạy lại `record <name> --source <nguồn cũ>` để cập nhật checksum — nếu không, `check --ci` sẽ báo MODIFIED (đúng: mọi thay đổi phải qua sổ).
+5. After **intentionally changing** a skill, rerun `record <name> --source <existing-source>` to update its checksum. Otherwise, `check --ci` reports MODIFIED, as every change must be recorded.
 
 
 ### Branches
-| ID | Kind | Guard | Hành vi | Skip / failure | Rejoin |
+| ID | Kind | Guard | Behavior | Skip / failure | Rejoin |
 |---|---|---|---|---|---|
-| B01 | conditional_required | sổ trống | backfill W01 | sổ đã có → skip | W03 |
-| B02 | recovery | `check` báo MODIFIED | sửa có chủ đích → W05 re-record; không rõ ai sửa → điều tra như sửa lạ | — | W03 |
-| B03 | recovery | `check` báo UNTRACKED | skill mới hợp lệ → W02 record với nguồn thật | nguồn không rõ → clarify | W03 |
+| B01 | conditional_required | ledger empty | backfill W01 | ledger exists → skip | W03 |
+| B02 | recovery | `check` reports MODIFIED | intentional change → re-record in W05; unknown change → investigate as unauthorized | — | W03 |
+| B03 | recovery | `check` reports UNTRACKED | valid new skill → record in W02 with real source | source unknown → clarify | W03 |
 
-### Validation và stopping
-Hoàn toàn tất định: checksum + exit code của `skill-provenance.py`. Phần cần người: nguồn `--source` có thật không. Dừng khi `check` in toàn OK (MISSING chấp nhận).
+### Validation and stopping
+Validation is deterministic: checksums and the exit code from `skill-provenance.py`. Human judgment is needed to confirm that `--source` is genuine. Stop when `check` reports OK for all entries (MISSING is acceptable).
 
 ### Examples
-- **Positive:** vừa kéo skill từ `https://github.com/acme/skills#v1.2` → `python3 ~/.claude/skills/skill-provenance/scripts/skill-provenance.py record foo --source "https://github.com/acme/skills#v1.2"` → `check foo` in OK.
-- **Boundary/failure:** sửa `skills/foo/SKILL.md` mà không re-record → `check --ci` in MODIFIED foo, exit 1; user hỏi "foo từ đâu" nhưng không ai biết → không ghi `--source` đoán, hỏi lại.
+- **Positive:** after installing a skill from `https://github.com/acme/skills#v1.2`, run `python3 ~/.claude/skills/skill-provenance/scripts/skill-provenance.py record foo --source "https://github.com/acme/skills#v1.2"`; then `check foo` reports OK.
+- **Boundary/failure:** editing `skills/foo/SKILL.md` without re-recording makes `check --ci` report MODIFIED foo and exit 1. If the user asks where "foo" came from and nobody knows, do not guess `--source`; ask for clarification.

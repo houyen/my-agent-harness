@@ -1,46 +1,50 @@
-# 金融行情
+# Financial data
 
-雪球股票行情、搜索与热门内容。行情可能延迟，不构成投资建议。
+Xueqiu stock quotes, search, and trending content. Quotes may be delayed and are not investment advice.
 
-## 先检查状态
+## Check status first
 
 ```bash
 agent-reach doctor --json
 ```
 
-`xueqiu.active_backend` 有值时按该后端使用；值为 `null` 只表示 Doctor 没有完成
-实时内容验证。雪球需要已登录会话或最小 Cookie，不能把 HTTP 400 当成股票不存在。
+When `xueqiu.active_backend` is populated, use that backend. A `null` value means only that Doctor did not complete
+live content verification. Xueqiu requires a signed-in session or minimal Cookie; do not interpret HTTP 400 as evidence that a stock does not exist.
 
-## OpenCLI（桌面已有 Chrome 登录态时优先）
+## OpenCLI（Preferred when desktop Chrome is already signed in）
 
 ```bash
-# 验证当前登录态
+# Verify the current login session
 opencli xueqiu whoami -f yaml
 
-# 股票搜索与实时行情
+# Stock search and live quotes
 opencli xueqiu search "英伟达" -f yaml
 opencli xueqiu stock NVDA -f yaml
 
-# 热门内容与热门股票
+# Trending content and stocks
 opencli xueqiu hot -f yaml
 opencli xueqiu hot-stock -f yaml
 
-# 查看全部只读命令
+# Show all read-only commands
 opencli xueqiu --help
 ```
 
-OpenCLI 只复用用户已经存在且明确控制的浏览器会话。不要自动执行
-`opencli xueqiu login`；没有现成登录态时，让用户先在 Chrome 登录，或显式导入
-雪球所需的最小 Cookie：
+OpenCLI reuses only an existing browser session the user controls. Do not automatically run
+`opencli xueqiu login`；If no existing signed-in session is available, ask the user to sign in to Chrome or explicitly import
+the minimum Cookie required for Xueqiu:
 
 ```bash
 agent-reach configure --from-browser chrome --platform xueqiu
 ```
 
-该配置只读取并保存 `xq_a_token`，不会顺带采集其他平台 Cookie。
+This configuration reads and saves only `xq_a_token`; it does not collect cookies for other platforms.
 
-## 验收与失败处理
+## Acceptance and failure handling
 
-- 以返回股票名称、代码、价格或非空内容列表为成功；退出码 0 但字段为空不算成功。
-- HTTP 400 通常是会话/Cookie 问题，不表示股票代码不存在。
-- `whoami` 成功而 `stock`/`hot` 失败时，按适配器解析或平台接口问题报告，不要误诊成未登录。
+- Success requires a returned stock name, symbol, price, or non-empty content list; exit code 0 with empty fields is not success.
+- HTTP 400 usually indicates a session/Cookie problem, not that the stock symbol does not exist.
+- `whoami` succeeds while `stock`/`hot` fails, report an adapter parsing or platform API issue; do not misdiagnose it as a sign-in issue.
+
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available. Preserve literal commands, identifiers, and source quotations.

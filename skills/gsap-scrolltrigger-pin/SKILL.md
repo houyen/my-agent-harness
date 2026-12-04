@@ -1,15 +1,15 @@
 ---
 name: gsap-scrolltrigger-pin
-description: Ghim một section khi cuộn tới và đổi cuộn dọc thành trượt ngang qua GSAP ScrollTrigger (pin, scrub, xPercent của track). Gọi khi user nói "gsap scrolltrigger", "pin section", "cuộn ngang", "horizontal scroll section", hoặc /gsap-scrolltrigger-pin.
+description: Pin a section and convert vertical scrolling into a horizontal track with GSAP ScrollTrigger (pin, scrub, track xPercent). Trigger phrases include "gsap scrolltrigger", "pin section", "cuộn ngang", "horizontal scroll section", or /gsap-scrolltrigger-pin.
 ---
 
-# gsap-scrolltrigger-pin — cuộn dọc thành trượt ngang
+# gsap-scrolltrigger-pin — convert vertical scrolling into a pinned horizontal track
 
-## Cơ chế
+## Mechanism
 
-Một `section` bị ghim (`pin`). Bên trong là `track` nằm ngang chứa N slide. Tween dịch `track` sang trái đúng bằng phần dư chiều rộng, tiến độ gắn với vị trí cuộn (`scrub`). Chiều cao cuộn (`end`) bằng độ dài track.
+Pin a `section` while it is in view. Inside it, a horizontal `track` holds N slides. A tween moves the track left by the overflow distance, tied to scroll progress (`scrub`). The scroll distance (`end`) equals the track's length.
 
-## Mã
+## Code
 
 ```html
 <section class="hs"><div class="hs__track"><article class="hs__slide">…</article>…</div></section>
@@ -46,20 +46,23 @@ mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
 });
 ```
 
-## Quy tắc
+## Rules
 
-- Dùng `gsap.matchMedia()`: trên màn hình hẹp hoặc `prefers-reduced-motion: reduce` thì để các slide xếp dọc bình thường.
-- Giá trị phụ thuộc kích thước viết dạng hàm (`x: () => …`) và bật `invalidateOnRefresh`, để resize tính lại.
-- `ease: 'none'` cho tween gắn `scrub`; easing làm lệch tiến độ.
-- Không bọc phần tử ghim trong cha có `transform`; pin dùng `position: fixed` và sẽ vỡ.
-- Có Lenis thì đồng bộ theo `lenis-smooth-scroll`; đừng chạy hai vòng raf.
+- Use `gsap.matchMedia()`: on narrow screens or with `prefers-reduced-motion: reduce`, stack slides vertically as normal.
+- Express size-dependent values as functions (`x: () => …`) and enable `invalidateOnRefresh` so resize recalculates them.
+- Use `ease: 'none'` for a `scrub`-linked tween; easing skews scroll progress.
+- Do not put the pinned element inside a parent with `transform`; pinning uses `position: fixed` and will break.
+- If Lenis is present, synchronize it as described in `lenis-smooth-scroll`; do not run two RAF loops.
 
-## Cạm bẫy
+## Pitfalls
 
-- Ảnh tải chậm đổi `scrollWidth`: gọi `ScrollTrigger.refresh()` sau khi ảnh tải xong.
-- Thêm nhiều ScrollTrigger phía dưới phần ghim phải tạo sau nó (thứ tự tạo quyết định tính `start`).
-- Thanh cuộn ngang bất ngờ: kiểm `body` không `overflow-x` do `100vw` cộng thanh cuộn dọc.
+- Late-loading images change `scrollWidth`: call `ScrollTrigger.refresh()` after they load.
+- Create ScrollTriggers below the pinned section after its trigger; creation order determines their `start` positions.
+- For unexpected horizontal scrolling, check whether `100vw` plus the vertical scrollbar causes `body` overflow.
 
-## Bước kế
+## Next step
 
-`/playwright-verify`: cuộn tới 0%, 50%, 100% của đoạn ghim và chụp ảnh.
+Use `/playwright-verify`: scroll to 0%, 50%, and 100% of the pinned section and capture screenshots.
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.

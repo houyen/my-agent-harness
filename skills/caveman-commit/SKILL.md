@@ -5,6 +5,10 @@ description: >
   "write a commit", "commit message", /commit or /caveman-commit.
 ---
 
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
+
 Write commit messages terse and exact. Conventional Commits format. No fluff. Why over what.
 
 > Modified for my-agent-harness (2026-11-27): repo trailers kept and placed last, message language follows repo history, 72-char hard cap with 50 as a target. Upstream: JuliusBrussee/caveman v4.0.1, Apache-2.0.

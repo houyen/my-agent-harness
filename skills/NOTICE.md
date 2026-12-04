@@ -15,7 +15,7 @@ The remaining skills are vendored from their ORIGINAL upstream (not via the repo
 
 - `caveman`, `caveman-commit` — from <https://github.com/JuliusBrussee/caveman> (`caveman-commit` modified 2026-11-27: trailers, commit language, length cap)
   at tag `v4.0.1` (commit `d262ab3882952a59312ff3537cd86d894523c5ab`), licensed under the
-  Apache License 2.0, Copyright 2026 Julius Brussee. `caveman` is unmodified; `caveman-commit` carries a modification notice in its SKILL.md and README.md.
+  Apache License 2.0, Copyright 2026 Julius Brussee. Both guides now include local output-language guidance. `caveman-commit` also carries a modification notice in its SKILL.md and README.md.
 - Added 2026-11-27, from <https://github.com/rheinmir/setup> (branch `orca`, installed via `npx skills`,
   MIT License, Copyright (c) 2026 Rheinmir — same license text as the first section below):
   - `propose` (upstream folder tree `d762bb8b93ded6a0e6274c18b8094938317d2b7a`)
@@ -30,7 +30,7 @@ The remaining skills are vendored from their ORIGINAL upstream (not via the repo
   - `fable5` (upstream folder tree `b869cddc8fff45c106b8826d71d44d2dec54c68b`)
   - `orca-handover` (upstream folder tree `35538130d92da6845b55a9b33e9df7a04577392a`)
   - `scroll-effects` (upstream folder tree `cb6f4fb33a6460c76fcfff4595b18b6513b51758`)
-  `fable5` and `scroll-effects` are unmodified. The other ten were rewritten on 2026-11-27 to drop the
+  Ten of these skills were rewritten on 2026-11-27 to drop the
   `llmwiki/` wiki, task-ledger, validator and `harness/scripts` dependencies; each carries a
   `metadata.origin` line describing the change. Some of them credit ideas distilled upstream from
   `obra/superpowers` (MIT; `orca-issue`, `qc-code`), `mattpocock/skills` (`wayfinder`),
@@ -40,15 +40,17 @@ The remaining skills are vendored from their ORIGINAL upstream (not via the repo
 - Added 2026-11-27, from <https://github.com/mattpocock/skills> at commit `6f7f7831a625f040a8e06a0e7954826b87ce775a`
   (installed via `npx skills`, MIT License, Copyright (c) 2026 Matt Pocock — license text in the last section below),
   without the `agents/openai.yaml` files: `grilling`, `grill-me`, `to-questionnaire`, `domain-modeling`,
-  `grill-with-docs`, `wait-what`, `tdd`, `research`, `writing-for-agents` (unmodified), `to-spec`, `to-tickets`
+  `grill-with-docs`, `wait-what`, `tdd`, `research`, `writing-for-agents`, `to-spec`, `to-tickets`
   (modified: with no issue tracker configured they default to local files under `.scratch/<feature-slug>/`
   instead of asking for `/setup-matt-pocock-skills`, which is not vendored).
 
 - `agent-reach` — from <https://github.com/Panniantong/Agent-Reach> (MIT License, see the last section below; installed via
   `npx skills`, the exact upstream commit was not recorded at install time). Modified 2026-11-27: added
-  `agents/openai.yaml` with `allow_implicit_invocation: false` so Codex runs it only when asked; `SKILL.md` is unchanged.
+  `agents/openai.yaml` with `allow_implicit_invocation: false` so Codex runs it only when asked. The English distribution adapts `SKILL.md` and its reference guides.
 
-- Modified 2026-11-27 (all vendored sections above): `description` rewritten with Vietnamese trigger phrases for `impact-check`, `safe-change`, `tdd`, `grilling`, `domain-modeling`, `research`, `writing-for-agents`, `grill-me`, `grill-with-docs`, `to-questionnaire`, `to-spec`, `to-tickets`, `wait-what`; a closing `## Bước kế` section (next-skill pointer) added to `grilling`, `to-questionnaire`, `domain-modeling`, `to-spec`, `to-tickets`, `research`, `propose`, `plan`, `qc-code`, `orca-issue`, `wayfinder`, `tdd`, `impact-check`, `safe-change`. Skill bodies are otherwise unchanged.
+- Modified 2026-11-27 (all vendored sections above): `description` rewritten with Vietnamese trigger phrases for `impact-check`, `safe-change`, `tdd`, `grilling`, `domain-modeling`, `research`, `writing-for-agents`, `grill-me`, `grill-with-docs`, `to-questionnaire`, `to-spec`, `to-tickets`, `wait-what`; a closing `## Bước kế` section (next-skill pointer) added to `grilling`, `to-questionnaire`, `domain-modeling`, `to-spec`, `to-tickets`, `research`, `propose`, `plan`, `qc-code`, `orca-issue`, `wayfinder`, `tdd`, `impact-check`, `safe-change`.
+
+- English distribution (2026-12-04): adapted vendored descriptions, workflow guidance and required references for English readers, retained Vietnamese invocation phrases, and documented how to choose an output language. The source and license for each adaptation are listed with its upstream entry.
 
 - `ba-test-design` (self-authored, 2026-11-28): the workflow is based on ideas from <https://github.com/omkamal/pypict-claude-skill> (MIT, Copyright (c) 2025 pypict-claude-skill contributors). No code or text copied; `scripts/pairwise.py` is original.
 

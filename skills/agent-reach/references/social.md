@@ -1,301 +1,305 @@
-# 社交媒体 & 社区
+# Social media and communities
 
-小红书、Twitter/X、B站、V2EX、Reddit、Facebook、Instagram。
+Xiaohongshu, Twitter/X, Bilibili, V2EX, Reddit, Facebook, Instagram.
 
-## 小红书 / XiaoHongShu（多后端）
+## Xiaohongshu (multiple backends)
 
-小红书有三个后端，**先跑 `agent-reach doctor --json` 看 xiaohongshu 的 `active_backend` 是哪个**，再用对应命令组。
+Xiaohongshu has three backends. **First run `agent-reach doctor --json` to check its `active_backend`**, then use the matching command group.
 
-### 后端 A：OpenCLI（桌面首选）
+### Backend A: OpenCLI (preferred on desktop)
 
 ```bash
-# 搜索笔记
+# Search posts
 opencli xiaohongshu search "query" -f yaml
 
-# 读笔记正文+互动数据（用搜索结果里的完整 URL，含 xsec_token）
+# Read post text and engagement data (use the full URL from search results, including xsec_token)
 opencli xiaohongshu note "NOTE_URL" -f yaml
 
-# 评论（支持楼中楼）
+# Comments (including threaded replies)
 opencli xiaohongshu comments NOTE_ID -f yaml
 
-# 首页推荐 feed
+# Home recommendation feed
 opencli xiaohongshu feed -f yaml
 
-# 用户主页公开笔记
+# Public posts from a user profile
 opencli xiaohongshu user USER_ID -f yaml
 ```
 
-> 要求 Chrome 打开且装了 OpenCLI 扩展。OpenCLI 只使用用户已经存在且明确控制
-> 的 Chrome 会话；Agent Reach 不替用户登录，也不读取浏览器 Cookie。
-> `agent-reach configure xhs-cookies` 不会把 Cookie 注入 OpenCLI。
-> 如果没有现成会话，不要自动登录；改走后端 B/C，并按对应的
-> Cookie-Editor 手工导出流程配置。
+> Chrome must be open with the OpenCLI extension installed. OpenCLI uses only an existing Chrome session
+> controlled by the user; Agent Reach does not sign in for users or read browser cookies.
+> `agent-reach configure xhs-cookies` does not inject cookies into OpenCLI.
+> If no existing session is available, do not sign in automatically; use backend B/C and follow its
+> manual Cookie-Editor export process.
 
-### 后端 B：xiaohongshu-mcp（服务器场景）
+### Backend B: xiaohongshu-mcp (server use)
 
 ```bash
-# 认证前先让用户用 Cookie-Editor 手工导出，再显式导入
+# Before authentication, ask the user to export cookies manually with Cookie-Editor, then explicitly import them
 agent-reach configure xhs-cookies
 
-# 只读检查当前状态
+# Read-only status check
 mcporter call xiaohongshu.check_login_status --timeout 120000
 
-# 搜索
+# Search
 mcporter call xiaohongshu.search_feeds keyword="query" --timeout 120000
 
-# 笔记详情+评论（feed_id 和 xsec_token 从搜索结果取）
+# Post details and comments (get feed_id and xsec_token from search results)
 mcporter call xiaohongshu.get_feed_detail feed_id="..." xsec_token="..." --timeout 120000
 ```
 
-> 首次调用会自动下载约 150MB 无头浏览器，务必带 `--timeout 120000`。
-> 认证只走 Cookie-Editor 手工导出；导入后先运行 `check_login_status`。
-> 该显式命令会保存/导入用户提供的 xiaohongshu.com 同域 Cookie 集，用户应
-> 确认范围；非 xiaohongshu.com 域 Cookie 会被忽略。
+> The first call automatically downloads an approximately 150 MB headless browser; include `--timeout 120000`.
+> Authentication uses manually exported Cookie-Editor cookies only; run `check_login_status` after importing.
+> This explicit command saves/imports the user-provided cookie set for xiaohongshu.com; the user should
+> confirm the scope. Cookies outside xiaohongshu.com are ignored.
 
-### 后端 C：xhs-cli（存量备选，上游 2026-03 起停更）
+### Backend C: xhs-cli (legacy fallback; upstream unmaintained since 2026-03)
 
 ```bash
-xhs search "query"          # 搜索
-xhs read NOTE_ID_OR_URL     # 读笔记（必须用搜索结果中的 URL/ID，不能裸 note_id）
-xhs comments NOTE_ID_OR_URL # 评论
-xhs hot                     # 热门
-xhs feed                    # 推荐
+xhs search "query"          # Search
+xhs read NOTE_ID_OR_URL     # 读笔记（必须用Search结果中的 URL/ID，不能裸 note_id）
+xhs comments NOTE_ID_OR_URL # Read comments
+xhs hot                     # Trending
+xhs feed                    # Recommendations
 ```
 
-> 已知不稳定：`xhs user` / `xhs user-posts` / `xhs favorites` 可能返回 API error（上游停更无人修）。新装用户建议直接走后端 A/B。
+> Known instability: `xhs user` / `xhs user-posts` / `xhs favorites` may return API errors (upstream is unmaintained). New installs should use backend A/B.
 
-### 通用注意事项
+### General notes
 
-> **认证边界**: Agent Reach 不得替用户执行小红书登录，也不得读取浏览器
-> Cookie。OpenCLI 只能使用用户已有且明确控制的 Chrome 会话；
-> xiaohongshu-mcp / 存量工具使用 Cookie-Editor 手工导出。
+> **Authentication boundary**: Agent Reach must not sign in to Xiaohongshu for the user or read browser
+> cookies. OpenCLI may use only an existing Chrome session the user controls;
+> xiaohongshu-mcp and legacy tools use cookies manually exported with Cookie-Editor.
 >
-> **xsec_token 限制**: 小红书强制 xsec_token 机制，**不能直接用裸 note_id 去读**。正确流程：先搜索/feed 拿结果，再用结果中的完整 URL/ID 去读。三个后端都一样。
+> **xsec_token requirement**: Xiaohongshu requires xsec_token; **a bare note_id cannot be used to read a post**. First search or fetch the feed, then read using the full URL/ID from the result. This applies to all three backends.
 >
-> **频率控制**: 高频请求（批量搜索、深翻评论）会触发验证码，平台限制无法绕过。每次操作间隔 2-3 秒。
+> **Rate limits**: frequent requests (batch searches or deep comment pagination) can trigger a CAPTCHA. Platform limits cannot be bypassed. Leave 2–3 seconds between operations.
 >
-> **写操作（发帖/评论/点赞）**: 建议只读。xhs-cli v0.6.x 写操作可能因签名问题返回 406。
+> **Write actions (posting/commenting/liking)**: read-only use is recommended. Write operations in xhs-cli v0.6.x may return 406 due to signing issues.
 
 ## Twitter/X (twitter-cli)
 
-### 认证前置条件
+### Authentication prerequisites
 
-`agent-reach configure twitter-cookies` 通过隐藏输入保存的 Cookie 只供
-`agent-reach doctor` 检查显式凭据是否齐全。`doctor` 不执行上游
-`twitter status`，也不会设置当前 Shell。运行下面任何 `twitter` 命令前，
-必须在同一个 Shell 或子进程环境中显式提供：
+Cookies saved through the hidden input of `agent-reach configure twitter-cookies` are only for
+`agent-reach doctor` to check that explicit credentials are present. `doctor` does not run upstream
+`twitter status`，and does not set the current shell. Before running any `twitter` command below,
+explicitly provide the credentials in the same shell or child-process environment:
 
 ```bash
 export TWITTER_AUTH_TOKEN="..."
 export TWITTER_CT0="..."
 ```
 
-### 稳定命令
+### Stable commands
 
 ```bash
-# 首页时间线（最稳定）
+# Home timeline (most stable)
 twitter feed -n 20
 
-# 读取单条推文（含回复）
+# Read one tweet (including replies)
 twitter tweet URL_OR_ID
 
-# 读取长文 / X Article
+# Read a long post / X Article
 twitter article URL_OR_ID
 
-# 用户时间线
+# User timeline
 twitter user-posts @username -n 20
 
-# 用户资料
+# User profile
 twitter user @username
 ```
 
-### 可能不稳定的命令
+### Potentially unstable commands
 
 ```bash
-# 搜索推文（Twitter 频繁改 GraphQL 端点，可能 404）
+# Search tweets (Twitter frequently changes GraphQL endpoints; may return 404)
 twitter search "query" -n 10
 
-# likes（2024 年后只能看自己的，平台限制）
+# likes (since 2024, only your own are visible due to platform limits)
 twitter likes
 ```
 
-### search 失败时的重试链（按序执行，成功即停）
+### Search retry sequence (follow in order; stop on success)
 
-1. 直接重试一次（偶发失败常见）：`twitter search "query" -n 10`
-2. 升级后再试：`pipx upgrade twitter-cli && twitter search "query" -n 10`
-3. 换 OpenCLI 备选（桌面，复用浏览器登录态）：`opencli twitter search "query" -f yaml`
-4. 都不行就改用 `twitter feed` / `twitter user-posts @somebody` 等稳定命令绕路
+1. Retry once directly (transient failures are common)：`twitter search "query" -n 10`
+2. Upgrade and retry：`pipx upgrade twitter-cli && twitter search "query" -n 10`
+3. Try OpenCLI (desktop; reuses browser sign-in)：`opencli twitter search "query" -f yaml`
+4. If all fail, use stable alternatives such as `twitter feed` or `twitter user-posts @somebody`.
 
-### 重要注意事项
+### Important notes
 
-> **安装**: `pipx install twitter-cli`（确保 v0.8.5+）
+> **Install**: `pipx install twitter-cli` (ensure v0.8.5+)
 >
-> **认证**: 只用 Cookie-Editor 手工导出，再显式设置环境变量
-> `TWITTER_AUTH_TOKEN` + `TWITTER_CT0`；不要依赖自动浏览器读取。
+> **Authentication**: Use cookies manually exported with Cookie-Editor, then explicitly set the environment variables
+> `TWITTER_AUTH_TOKEN` + `TWITTER_CT0`；Do not rely on automatic browser reading.
 >
-> **IP 风控**: 不要在 VPS/数据中心 IP 上频繁调用，尤其是 followers/following，有封号风险。使用住宅代理或本地环境。
+> **IP risk controls**: Do not make frequent requests from VPS/datacenter IPs, especially followers/following; account suspension is possible. Use a residential proxy or local environment.
 >
-> **OpenCLI 备选**: 桌面装了 OpenCLI 的话，`opencli twitter search/article/user-posts -f yaml` 全套可用（浏览器登录态，无需 cookie 环境变量）。
+> **OpenCLI fallback**: If OpenCLI is installed on desktop,`opencli twitter search/article/user-posts -f yaml` these commands are available using the browser session, without cookie environment variables.
 >
-> **输出格式**: 建议用 `--yaml` 或 `--json` 获得结构化输出，对 AI agent 更友好。
+> **Output format**: Structured output with `--yaml` or `--json` is recommended for AI agents.
 
-## B站 / Bilibili
+## Bilibili
 
-> ⚠️ **不要用 yt-dlp 读 B站**（风控已全面 412 拦截，实测无解）。用 bili-cli / OpenCLI。
+> ⚠️ **Do not use yt-dlp for Bilibili**(anti-bot controls block it with HTTP 412; testing found no workaround). Use bili-cli/OpenCLI.
 
 ```bash
-# 搜索 / 热门 / 视频详情（bili-cli，只读无需登录）
+# Search/trending/video details (bili-cli; read-only, no login required)
 bili search "query" --type video -n 5
 bili hot -n 10
 bili video BVxxx
 
-# 字幕（OpenCLI，需桌面 Chrome）
+# Captions (OpenCLI; desktop Chrome required)
 opencli bilibili subtitle BVxxx
 ```
 
-> 详细命令（音频转写、API 直连兜底）见 [references/video.md](video.md)。
+> For details (audio transcription and direct API fallback), see [references/video.md](video.md)。
 
-## V2EX (公开 API)
+## V2EX (public API)
 
-无需认证，直接调用公开 API。
+No authentication required; call the public API directly.
 
-### 热门主题
+### Trending topics
 
 ```bash
 curl -s "https://www.v2ex.com/api/topics/hot.json" -H "User-Agent: agent-reach/1.0"
 ```
 
-### 节点主题
+### Topics in a node
 
 ```bash
-# node_name 如: python, tech, jobs, qna, programmers
+# Example node_name values: python, tech, jobs, qna, programmers
 curl -s "https://www.v2ex.com/api/topics/show.json?node_name=python&page=1" -H "User-Agent: agent-reach/1.0"
 ```
 
-### 主题详情
+### Topic details
 
 ```bash
-# topic_id 从 URL 获取，如 https://www.v2ex.com/t/1234567
+# Get topic_id from the URL, for example https://www.v2ex.com/t/1234567
 curl -s "https://www.v2ex.com/api/topics/show.json?id=TOPIC_ID" -H "User-Agent: agent-reach/1.0"
 ```
 
-### 主题回复
+### Topic replies
 
 ```bash
 curl -s "https://www.v2ex.com/api/replies/show.json?topic_id=TOPIC_ID&page=1" -H "User-Agent: agent-reach/1.0"
 ```
 
-### 用户信息
+### User information
 
 ```bash
 curl -s "https://www.v2ex.com/api/members/show.json?username=USERNAME" -H "User-Agent: agent-reach/1.0"
 ```
 
-### Python 调用示例
+### Python example
 
 ```python
 from agent_reach.channels.v2ex import V2EXChannel
 
 ch = V2EXChannel()
 
-# 获取热门帖子
+# Get trending topics
 topics = ch.get_hot_topics(limit=10)
 for t in topics:
-    print(f"[{t['node_title']}] {t['title']} ({t['replies']} 回复)")
+    print(f"[{t['node_title']}] {t['title']} ({t['replies']} replies)")
 
-# 获取节点帖子
+# Get topics in a node
 node_topics = ch.get_node_topics("python", limit=5)
 
-# 获取帖子详情 + 回复
+# Get topic details and replies
 topic = ch.get_topic(1234567)
 print(topic["title"], "—", topic["author"])
 
-# 获取用户信息
+# Get user information
 user = ch.get_user("Livid")
 ```
 
-> **节点列表**: https://www.v2ex.com/planes
+> **Node list**: https://www.v2ex.com/planes
 
-## Reddit（多后端，必须登录态）
+## Reddit (multiple backends; sign-in required)
 
-**Reddit 没有零配置路径**：匿名 `.json` 端点已被封（403），官方 API 自 2025-11 起人工审批基本不批。两个后端都靠登录态，先跑 `agent-reach doctor --json` 看 reddit 的 `active_backend`。中国大陆访问需代理。
+**Reddit has no zero-configuration path**: anonymous `.json` endpoints are blocked (403), and manual approval for the official API has rarely been granted since 2025-11. Both backends require sign-in. Run `agent-reach doctor --json` to check Reddit’s `active_backend`. Access from mainland China requires a proxy.
 
-### 后端 A：OpenCLI（桌面首选，复用浏览器登录态）
+### Backend A: OpenCLI (preferred on desktop; reuses browser sign-in)
 
 ```bash
-# 搜索帖子
+# Search posts
 opencli reddit search "query" -f yaml
 
-# 读帖子全文 + 评论
+# Read full post and comments
 opencli reddit read POST_ID -f yaml
 
-# 浏览 subreddit / 热门 / Popular
+# Browse a subreddit, trending, or popular posts
 opencli reddit subreddit LocalLLaMA -f yaml
 opencli reddit hot -f yaml
 opencli reddit popular -f yaml
 
-# subreddit 元信息（订阅数、简介）
+# Subreddit metadata (subscriber count, description)
 opencli reddit subreddit-info LocalLLaMA -f yaml
 ```
 
-> 要求 Chrome 打开且浏览器里登录过 reddit.com。
+> Chrome must be open and signed in to reddit.com.
 
-### 后端 B：rdt-cli（存量/服务器备选，上游 2026-03 起停更）
+### Backend B: rdt-cli (legacy/server fallback; upstream unmaintained since 2026-03)
 
 ```bash
-rdt search "query" --limit 10   # 搜索帖子
-rdt read POST_ID                # 读帖子全文 + 评论
-rdt sub python --limit 20       # 浏览 subreddit
-rdt popular --limit 10          # 浏览热门
-rdt all --limit 10              # 浏览 /r/all
+rdt search "query" --limit 10   # Search posts
+rdt read POST_ID                # Read full post and comments
+rdt sub python --limit 20       # Browse subreddit
+rdt popular --limit 10          # Browse trending
+rdt all --limit 10              # Browse /r/all
 ```
 
-> **安装**: `pipx install 'git+https://github.com/public-clis/rdt-cli.git'`（PyPI 版本落后，需从 GitHub 装 v0.4.2+）。先 `rdt login` 才能搜索和阅读（服务器无浏览器时手动写 Cookie，见 doctor 提示）。
-> 建议使用 `--yaml` 输出，对 AI agent 更友好。
+> **Install**: `pipx install 'git+https://github.com/public-clis/rdt-cli.git'` (the PyPI version is outdated; install v0.4.2+ from GitHub). Run `rdt login` before searching or reading (on a server without a browser, set cookies manually as Doctor instructs).
+> `--yaml` output is recommended for AI agents.
 
-### 高级选项：官方 API + PRAW（仅限已有凭证的用户）
+### Advanced option: official API + PRAW (users who already have credentials only)
 
-2025-11 前注册过 Reddit script app（持有 client_id/client_secret）的用户可以用 PRAW 走官方 API（100 QPM 免费）。新申请需人工审批且个人项目基本不批，**不要推荐新用户走这条路**。
+2025-11 Users who registered a Reddit script app before 2025-11 and already have client_id/client_secret can use PRAW with the official API (100 QPM free). New applications require manual approval and are rarely approved for personal projects; **do not recommend this route to new users**.
 
-## Facebook（OpenCLI，必须登录态）
+## Facebook (OpenCLI; sign-in required)
 
-Facebook 走 OpenCLI，复用用户 Chrome 里的 facebook.com 登录态。先跑 `agent-reach doctor --json` 看 facebook 的 `active_backend`，正常应为 `OpenCLI`。不要推荐 Jina/Exa/Graph API 作为默认路径。
+Facebook uses OpenCLI and reuses the signed-in facebook.com session in the user’s Chrome. Run `agent-reach doctor --json` to check its `active_backend`, normally `OpenCLI`. Do not recommend Jina/Exa/Graph API as the default route.
 
 ```bash
-# 搜索用户 / 主页 / 帖子
+# Search users/pages/posts
 opencli facebook search "query" -f yaml
 
-# 用户或主页信息
+# User or page information
 opencli facebook profile zuck -f yaml
 
-# 当前账号 News Feed
+# Current account news feed
 opencli facebook feed --limit 10 -f yaml
 
-# 当前账号可见的群组列表/最近动态
+# Groups visible to the current account/recent posts
 opencli facebook groups --limit 20 -f yaml
 ```
 
-> 要求 Chrome 打开且装了 OpenCLI 扩展，并已登录 facebook.com。Facebook Groups 当前只承诺读取当前账号可见的群组列表/最近动态，不承诺任意群帖子和评论 API。
+> Chrome must be open with the OpenCLI extension installed and signed in to facebook.com. Facebook Groups currently supports only reading groups visible to the current account and recent posts; arbitrary group posts/comments are not guaranteed.
 
-## Instagram（OpenCLI，必须登录态）
+## Instagram (OpenCLI; sign-in required)
 
-Instagram 走 OpenCLI，复用用户 Chrome 里的 instagram.com 登录态。先跑 `agent-reach doctor --json` 看 instagram 的 `active_backend`，正常应为 `OpenCLI`。不要默认恢复 instaloader；历史上 cookies/401/429 不稳定。
+Instagram uses OpenCLI and reuses the signed-in instagram.com session in the user’s Chrome. Run `agent-reach doctor --json` to check its `active_backend`, normally `OpenCLI`. Do not default to instaloader; cookies and 401/429 responses have historically been unreliable.
 
 ```bash
-# 搜索用户（不是全站帖子关键词搜索）
+# Search users (not keywords across all posts)
 opencli instagram search "query" -f yaml
 
-# 用户 Profile
+# User profile
 opencli instagram profile nasa -f yaml
 
-# 用户最近帖子
+# User’s recent posts
 opencli instagram user nasa --limit 12 -f yaml
 
-# Explore / Discover
+# Explore/discover
 opencli instagram explore --limit 20 -f yaml
 
-# 当前账号收藏
+# Saved posts for the current account
 opencli instagram saved --limit 20 -f yaml
 ```
 
-> 要求 Chrome 打开且装了 OpenCLI 扩展，并已登录 instagram.com。`instagram search` 是用户搜索；读帖子需要先确定 username，再用 `instagram user USERNAME`。若出现 429 / login required，先让用户在 Chrome 里重新登录并降低频率。
+> Chrome must be open with the OpenCLI extension installed and signed in to instagram.com. `instagram search` searches users; to read posts, identify the username first, then use `instagram user USERNAME`. If 429/login required appears, ask the user to sign in again in Chrome and reduce request frequency.
+
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available. Preserve literal commands, identifiers, and source quotations.

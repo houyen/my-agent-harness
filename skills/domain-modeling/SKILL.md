@@ -1,7 +1,11 @@
 ---
 name: domain-modeling
-description: "Dựng và mài mô hình miền của dự án: thuật ngữ, GLOSSARY.md, ADR. Dùng khi user nói 'glossary', 'thuật ngữ', 'ngôn ngữ chung', 'ADR', 'ghi lại quyết định kiến trúc', 'định nghĩa khái niệm nghiệp vụ', hoặc đang bàn tên gọi trong mã nguồn. Đọc GLOSSARY.md để lấy từ vựng thì không cần skill này."
+description: "Build and refine a project's domain model: terminology, GLOSSARY.md, and ADRs. Use when the user says 'glossary', 'thuật ngữ', 'ngôn ngữ chung', 'ADR', 'ghi lại quyết định kiến trúc', 'định nghĩa khái niệm nghiệp vụ', or discusses names in source code. Reading GLOSSARY.md for vocabulary alone does not require this skill."
 ---
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
 
 # Domain Modeling
 
@@ -73,6 +77,6 @@ Only offer to create an ADR when all three are true:
 
 If any of the three is missing, skip the ADR. Use the format in [ADR-FORMAT.md](./ADR-FORMAT.md).
 
-## Bước kế
+## Next step
 
-Thuật ngữ và quyết định đã chốt → `/to-spec`.
+Once terminology and decisions are settled, continue with `/to-spec`.

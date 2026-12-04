@@ -1,18 +1,18 @@
 ---
 name: tour-guide
-description: Thêm product tour (lớp tối với ô spotlight quanh từng phần tử, tooltip nhãn) tự viết, không dùng thư viện. Gọi khi user nói "tour guide", "onboarding tour", "hướng dẫn trong app", "spotlight tour", "walkthrough", hoặc /tour-guide. Hợp React hoặc Next.js với Tailwind; ý tưởng dùng được cho JS thuần.
+description: Build a custom product tour with a dim overlay and spotlight around each target, without a library. Trigger phrases include "tour guide", "onboarding tour", "hướng dẫn trong app", "spotlight tour", "walkthrough", or /tour-guide. Suitable for React or Next.js with Tailwind; the concept also works in plain JS.
 ---
 
-# tour-guide — tour spotlight tự viết
+# tour-guide — build a custom spotlight product tour
 
-## Ý tưởng
+## Idea
 
-- Phần tử cần chú ý được đánh dấu bằng thuộc tính ổn định `data-tour="tên"`.
-- Mỗi route khai báo danh sách điểm dừng (`spots`): `{ target, label, side }`.
-- Overlay là một `div` cố định phủ màn hình. Ô spotlight là một `div` đặt tại `getBoundingClientRect()` của target, dùng `box-shadow: 0 0 0 9999px rgba(0,0,0,.6)` để tối phần còn lại.
-- Chạm hoặc nhấn bất kỳ đâu → đóng (hoặc sang bước kế nếu muốn nhiều bước).
+- Mark targets with a stable attribute such as `data-tour="name"`.
+- Each route defines a list of stops (`spots`): `{ target, label, side }`.
+- A fixed full-screen `div` is the overlay. Position a spotlight `div` over the target using `getBoundingClientRect()` and `box-shadow: 0 0 0 9999px rgba(0,0,0,.6)` to dim the rest of the page.
+- A tap or click closes the tour (or advances to the next step for a multi-step tour).
 
-## Mã (React, rút gọn)
+## Code (condensed React example)
 
 ```tsx
 type Spot = { target: string; label: string };
@@ -33,30 +33,33 @@ export function Tour({ spots, onClose }: { spots: Spot[]; onClose: () => void })
   }, [measure, onClose]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Hướng dẫn" onClick={onClose} className="fixed inset-0 z-[1000]">
+    <div role="dialog" aria-modal="true" aria-label="Guided tour" onClick={onClose} className="fixed inset-0 z-[1000]">
       {rects.map((r, i) => r && (
         <div key={i} className="absolute rounded-lg pointer-events-none"
              style={{ left: r.left - 6, top: r.top - 6, width: r.width + 12, height: r.height + 12, boxShadow: i === 0 ? '0 0 0 9999px rgba(0,0,0,.6)' : '0 0 0 2px #fff' }}>
           <span className="absolute left-0 top-full mt-2 whitespace-nowrap rounded bg-white px-2 py-1 text-sm text-black">{spots[i].label}</span>
         </div>
       ))}
-      <p className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-4 py-2 text-sm text-black">Chạm để đóng</p>
+      <p className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-4 py-2 text-sm text-black">Tap to close</p>
     </div>
   );
 }
 ```
 
-Chỉ spotlight đầu có `box-shadow` phủ tối; các ô còn lại viền sáng. Muốn từng bước một thì giữ chỉ số bước, chỉ hiển thị một ô.
+Only the first spotlight casts the dimming shadow; later spots have a bright outline. For a step-by-step tour, retain the current step index and show only one spot.
 
-## Quy tắc
+## Rules
 
-- Đo lại khi `resize` và sau khi bố cục ổn định; không dùng toạ độ cố định.
-- Khoá cuộn lúc tour mở, trả lại giá trị cũ khi đóng.
-- Có `Esc`, `role="dialog"`, `aria-modal`; trả focus về nút gọi tour khi đóng.
-- Hiện một lần mỗi người dùng: lưu cờ trong `localStorage` bọc try/catch.
-- Phần tử bị che hoặc không tồn tại (`null`) → bỏ qua điểm dừng, không lỗi.
-- Tooltip tránh tràn mép: nếu `r.bottom + chiều cao > innerHeight` thì đặt phía trên.
+- Remeasure on resize and after layout settles; do not use fixed coordinates.
+- Lock scrolling while the tour is open and restore the prior value when it closes.
+- Support `Esc`, `role="dialog"`, and `aria-modal`; return focus to the launch button on close.
+- Show once per user by storing a flag in `localStorage`, wrapped in try/catch.
+- If a target is covered or missing (`null`), skip that stop without error.
+- Prevent tooltip overflow: if `r.bottom + tooltip height > innerHeight`, place it above.
 
-## Bước kế
+## Next step
 
-`/playwright-verify` ở 360 px và 1280 px: chụp tour mở, kiểm không che nút chính.
+Use `/playwright-verify` at 360 px and 1280 px: capture the open tour and confirm it does not cover the primary action.
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.
