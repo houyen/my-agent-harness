@@ -1,17 +1,17 @@
 ---
 name: dark-mode-maker
-description: Thêm chế độ sáng/tối có hiệu ứng vòng tròn loang từ vị trí nút bấm (View Transitions API, có đường lui), kèm bảng màu tối trung tính. Gọi khi user nói "dark mode", "chế độ tối", "đổi theme có hiệu ứng", "theme toggle", hoặc /dark-mode-maker.
+description: Add light/dark theme switching with a circular reveal from the button location (View Transitions API with fallback), plus a neutral dark palette. Trigger phrases include "dark mode", "chế độ tối", "đổi theme có hiệu ứng", "theme toggle", or /dark-mode-maker.
 ---
 
-# dark-mode-maker — chuyển sáng/tối có hiệu ứng loang
+# dark-mode-maker — animated light/dark theme switching
 
-## Khi nào dùng
+## When to use
 
-Trang cần nút đổi theme: nhớ lựa chọn, theo hệ điều hành khi chưa chọn, không nháy sáng lúc tải.
+A page needs a theme toggle that remembers the choice, follows the operating system until a choice is made, and avoids a flash of the wrong theme on load.
 
-## Ba phần
+## Three parts
 
-### 1. Token màu (không hard-code màu trong component)
+### 1. Color tokens (do not hard-code colors in components)
 
 ```css
 :root { color-scheme: light dark; --bg: #ffffff; --fg: #111827; --muted: #6b7280; --line: #e5e7eb; --accent: #2563eb; }
@@ -20,15 +20,15 @@ Trang cần nút đổi theme: nhớ lựa chọn, theo hệ điều hành khi c
 body { background: var(--bg); color: var(--fg); }
 ```
 
-Tối trung tính: nền xám xanh rất đậm, không dùng đen tuyệt đối `#000`; chữ không trắng tuyệt đối; kiểm tương phản chữ thường ≥ 4.5:1.
+Use a neutral dark palette: very dark blue-gray backgrounds, never pure black `#000`; avoid pure white text; check normal text contrast is at least 4.5:1.
 
-### 2. Chặn nháy lúc tải (đặt inline trong `<head>`, trước CSS)
+### 2. Prevent a flash on load (inline in `<head>`, before CSS)
 
 ```html
 <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 ```
 
-### 3. Nút đổi và hiệu ứng
+### 3. Toggle button and transition
 
 ```js
 function applyTheme(next) { document.documentElement.dataset.theme = next; try { localStorage.setItem('theme', next); } catch {} }
@@ -51,17 +51,20 @@ function toggle(ev) {
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ```
 
-## Quy tắc
+## Rules
 
-- Nút là `<button aria-pressed>` hoặc `role="switch"` với `aria-checked`, có nhãn chữ cho trình đọc màn hình.
-- Không có `startViewTransition` hoặc người dùng bật giảm chuyển động → đổi ngay, không hiệu ứng.
-- Ảnh, biểu đồ, bóng đổ cũng phải có biến thể tối (kiểm bằng mắt từng trang chính).
+- Use a `<button aria-pressed>` or `role="switch"` with `aria-checked`, and provide a text label for screen readers.
+- If `startViewTransition` is unavailable or reduced motion is enabled, switch immediately without animation.
+- Images, charts, and shadows also need dark variants; visually check each key page.
 
-## Cạm bẫy
+## Pitfalls
 
-- `localStorage` có thể ném lỗi (chế độ riêng tư): luôn bọc try/catch.
-- Đổi `data-theme` trên `<html>`, không trên `<body>`, để `color-scheme` áp cả thanh cuộn.
+- `localStorage` can throw (for example, in private browsing); always wrap access in try/catch.
+- Set `data-theme` on `<html>`, not `<body>`, so `color-scheme` also applies to browser chrome such as scrollbars.
 
-## Bước kế
+## Next step
 
-`/playwright-verify`: chụp ảnh hai theme và đo tương phản chữ chính.
+Use `/playwright-verify`: capture both themes and measure contrast for primary text.
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.

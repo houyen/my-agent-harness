@@ -1,7 +1,11 @@
 ---
 name: research
-description: "Điều tra MỘT câu hỏi lớn từ nguồn gốc (tài liệu chính thức, mã nguồn, spec) bằng agent nền, ghi kết quả có trích dẫn vào một file Markdown trong repo. Dùng khi user nói 'nghiên cứu sâu', 'research có trích nguồn', 'gom tài liệu về X vào file'. KHÔNG dùng để tra nhanh một câu (dùng tìm web thường) và không dùng cho mạng xã hội (agent-reach)."
+description: Investigate ONE substantial question from primary sources (official docs, source code, specs), using a background agent, and write cited findings to one Markdown file in the repo. Trigger on "deep research", "nghiên cứu sâu", "research with sources", "research có trích nguồn", or "collect sources on X into a file", "gom tài liệu về X vào file". Do not use for a quick lookup or social media (use agent-reach).
 ---
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
 
 Spin up a **background agent** to do the research, so you keep working while it reads. Start it with a fresh context window.
 
@@ -11,6 +15,6 @@ Its job:
 2. Write the findings to a single Markdown file, citing each claim's source.
 3. Save it where the repo already keeps such notes; match the existing convention, and if there is none, put it somewhere sensible and say where.
 
-## Bước kế
+## Next step
 
-Có kết quả mà kế hoạch còn mơ hồ → `grilling`. Đã đủ để quyết → `/propose`.
+If the findings leave the plan unclear, use `grilling`. If there is enough information to decide, use `/propose`.

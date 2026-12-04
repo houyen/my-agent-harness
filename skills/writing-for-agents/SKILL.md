@@ -1,7 +1,11 @@
 ---
 name: writing-for-agents
-description: "Cách viết tài liệu cho agent đọc: skill, AGENTS.md, CLAUDE.md, mọi doc được trỏ tới. Dùng khi user nói 'viết skill', 'sửa skill', 'viết CLAUDE.md/AGENTS.md', 'viết prompt cho agent', 'description của skill'."
+description: "Write documents that agents read: skills, AGENTS.md, CLAUDE.md, and referenced documents. Use when the user asks to write or edit a skill, write AGENTS.md/CLAUDE.md, write an agent prompt, or edit a skill description. Vietnamese triggers: 'viết skill', 'sửa skill', 'viết CLAUDE.md/AGENTS.md', 'viết prompt cho agent', 'description của skill'."
 ---
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
 
 Reference for writing any document an agent consumes: a skill, an `AGENTS.md` / `CLAUDE.md`, a doc reached by a pointer. The packaging differs; the writing does not: the same levers make each one predictable, since the agent takes the same _process_ every run rather than producing the same output.
 

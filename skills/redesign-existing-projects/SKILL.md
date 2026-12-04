@@ -1,40 +1,44 @@
 ---
 name: redesign-existing-projects
-description: Nâng cấp giao diện website hoặc app đã có lên chất lượng cao hơn mà không làm hỏng chức năng. Kiểm toán thiết kế hiện tại, nhận ra mẫu AI chung chung, sửa theo từng lớp. Gọi khi user nói "redesign", "làm đẹp lại trang này", "nâng cấp giao diện", "audit UI", hoặc /redesign-existing-projects. Dựng từ đầu thì dùng `design-taste-frontend`.
+description: Upgrade an existing website or app without breaking behavior. Audit the current design, identify generic patterns, and revise in layers. Trigger phrases include "redesign", "làm đẹp lại trang này", "nâng cấp giao diện", "audit UI", or /redesign-existing-projects. For a new page, use `design-taste-frontend`.
 ---
 
-# redesign-existing-projects — nâng cấp có kiểm soát
+# redesign-existing-projects — controlled interface upgrades
 
-Nguyên tắc: **không đổi hành vi**. Mỗi bước chỉ chạm lớp trình bày, có ảnh trước/sau.
+Principle: **do not change behavior**. Each pass changes presentation only and has before/after screenshots.
 
-## Quy trình
+## Workflow
 
-1. **Chụp hiện trạng** ở 360, 768, 1280 px (`/playwright-verify`). Lưu làm đường cơ sở.
-2. **Kiểm toán** theo bảng dưới; ghi mỗi lỗi một dòng: vị trí, vấn đề, mức (cao/vừa/thấp).
-3. **Khoá token**: gom màu, cỡ chữ, khoảng cách đang rải rác thành CSS variables trước khi sửa giao diện.
-4. **Sửa theo lớp**, mỗi lớp một commit nhỏ: chữ → khoảng cách → màu → bố cục → chuyển động.
-5. **So ảnh trước/sau** và chạy lại test của dự án. Hành vi đổi là lỗi, quay lại bước 4.
+1. **Capture the current state** at 360, 768, and 1280 px (`/playwright-verify`). Save these as the baseline.
+2. **Audit** using the table below; record each issue on one line with location, problem, and severity (high/medium/low).
+3. **Lock tokens:** gather scattered colors, type sizes, and spacing values into CSS variables before changing the interface.
+4. **Revise in layers**, with one small commit per layer: typography → spacing → color → layout → motion.
+5. **Compare before/after screenshots** and rerun project tests. If behavior changes, treat it as a bug and return to step 4.
 
-## Bảng kiểm toán
+## Audit table
 
-| Lớp | Dấu hiệu kém | Cách sửa |
+| Layer | Signs of a problem | Fix |
 |---|---|---|
-| Chữ | nhiều cỡ lẻ, thân bài rộng hơn 75 ký tự, `line-height` sát | thang tỷ lệ, `max-width: 65ch`, `line-height` 1.5 |
-| Khoảng cách | giá trị tuỳ tiện (13px, 22px) | bội của 4 hoặc 8; section lớn hơn nội bộ |
-| Màu | quá nhiều màu nhấn, tương phản thấp, đen/trắng tuyệt đối | 1 màu nhấn, xám có sắc, tương phản ≥ 4.5:1 |
-| Bố cục | mọi khối cùng trọng lượng, căn giữa tràn lan | tạo một điểm nhấn, căn trái cho chữ dài |
-| Thành phần | card bo to bóng giống nhau, icon emoji | một phong cách bo, một độ sâu, icon cùng bộ |
-| Trạng thái | thiếu hover, focus, disabled, loading, rỗng, lỗi | bổ sung đủ trạng thái |
-| Chuyển động | hiệu ứng ở mọi nơi, không tôn trọng giảm chuyển động | giữ vài chỗ có nghĩa, thêm `prefers-reduced-motion` |
-| Truy cập | không focus ring, thiếu `alt`, nút là `div` | focus rõ, `alt`, đúng thẻ ngữ nghĩa |
+| Typography | Many odd sizes, body lines over 75 characters, tight `line-height` | Scale, `max-width: 65ch`, `line-height: 1.5` |
+| Spacing | Arbitrary values (13px, 22px) | Multiples of 4 or 8; section spacing exceeds internal spacing |
+| Color | Too many accents, low contrast, absolute black/white | One accent, tinted grays, contrast ≥ 4.5:1 |
+| Layout | Every block has equal weight, excessive centering | Create one focal point; left-align long text |
+| Components | Cards share large radii and shadows, emoji icons | One radius style, one depth, consistent icon family |
+| States | Missing hover, focus, disabled, loading, empty, or error states | Add all required states |
+| Motion | Effects everywhere, reduced motion ignored | Keep only meaningful motion and add `prefers-reduced-motion` |
+| Accessibility | No focus ring, missing `alt`, buttons built as `div` | Visible focus, `alt`, semantic elements |
 
-## Quy tắc
+## Rules
 
-- Không đổi tên class, id, `data-*` mà test hoặc JS đang bám vào, trừ khi cập nhật cùng chỗ đó.
-- Không thêm thư viện UI mới chỉ để đổi giao diện. Dùng CSS sẵn có của dự án.
-- Giữ nội dung gốc; đề xuất sửa chữ ở danh sách riêng, không tự sửa.
-- Dừng và hỏi khi thay đổi cần quyết định thương hiệu (logo, màu chủ đạo).
+- Do not rename classes, IDs, or `data-*` attributes used by tests or JS unless updating those consumers at the same time.
+- Do not add a UI library just to change appearance; use the project's existing CSS.
+- Preserve original content. Put proposed copy edits in a separate list; do not make them yourself.
+- Stop and ask when a change requires a brand decision (logo, primary color).
 
-## Bước kế
+## Next step
 
-Xong → `/qc-code`, rồi `/verify-before-commit`.
+When done, use `/qc-code`, then `/verify-before-commit`.
+
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.

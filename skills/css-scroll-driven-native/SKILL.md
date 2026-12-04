@@ -1,24 +1,24 @@
 ---
 name: css-scroll-driven-native
-description: Hiệu ứng cuộn trang bằng CSS thuần (animation-timeline scroll() và view(), animation-range), không JavaScript. Gọi khi user nói "css scroll driven animation", "animation-timeline", "thanh tiến độ cuộn bằng CSS", "reveal khi cuộn không JS", hoặc /css-scroll-driven-native. Là lớp nâng cấp dần (progressive enhancement), không thay `scroll-effects` khi cần chạy chắc trên mọi trình duyệt.
+description: Create CSS-only scroll animations with animation-timeline scroll()/view() and animation-range, without JavaScript. Trigger phrases include "css scroll driven animation", "animation-timeline", "thanh tiến độ cuộn bằng CSS", "reveal khi cuộn không JS", or /css-scroll-driven-native. Progressive enhancement; for reliable cross-browser support use `scroll-effects`.
 ---
 
-# css-scroll-driven-native — cuộn bằng CSS, không JS
+# css-scroll-driven-native — native CSS scroll animations
 
-## Khi nào dùng
+## When to use
 
-- Muốn hiệu ứng gắn vào tiến độ cuộn mà không viết JS và không tốn main thread.
-- Chấp nhận Firefox và Safari có thể chưa hỗ trợ: trang vẫn phải đọc được khi không có hiệu ứng.
-- Cần chạy chắc trên mọi trình duyệt → dùng `scroll-effects` (IntersectionObserver).
+- Tie an effect to scroll progress without JavaScript or main-thread work.
+- Accept that Firefox and Safari may not support it yet; content must remain readable without animation.
+- For reliable support across browsers, use `scroll-effects` (IntersectionObserver).
 
-## Hai loại timeline
+## Two timeline types
 
-| Timeline | Gắn vào | Dùng cho |
+| Timeline | Attached to | Use |
 |---|---|---|
-| `scroll()` | tiến độ cuộn của một container (mặc định: cha cuộn gần nhất) | thanh tiến độ trang, header co lại |
-| `view()` | độ hiện của chính phần tử trong khung nhìn | reveal, parallax theo phần tử |
+| `scroll()` | A scroller's progress (nearest scrolling ancestor by default) | Page progress bar, shrinking header |
+| `view()` | An element's visibility in the viewport | Reveal, element-based parallax |
 
-## Mẫu
+## Example
 
 ```css
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -43,21 +43,24 @@ description: Hiệu ứng cuộn trang bằng CSS thuần (animation-timeline sc
 }
 ```
 
-## Quy tắc
+## Rules
 
-1. Đặt toàn bộ trong `@supports (animation-timeline: scroll())`. Ngoài khối này phần tử phải ở trạng thái cuối (đọc được).
-2. Dùng `animation-timing-function: linear`: easing làm tiến độ lệch khỏi vị trí cuộn.
-3. `animation-fill-mode: both` (viết tắt `both`) để giữ trạng thái đầu và cuối.
-4. Phạm vi: `entry`, `exit`, `cover`, `contain`; viết `animation-range: entry 0% cover 40%`.
-5. Chỉ animate `transform`, `opacity`, `translate`, `scale`, `filter`. Tránh `width`, `top`.
-6. Tắt khi `prefers-reduced-motion: reduce`.
+1. Put all animation declarations inside `@supports (animation-timeline: scroll())`. Outside that block, elements must be in their final readable state.
+2. Use `animation-timing-function: linear`; easing makes progress drift from scroll position.
+3. Use `animation-fill-mode: both` (the `both` shorthand) to retain start and end states.
+4. Range values include `entry`, `exit`, `cover`, and `contain`; for example, `animation-range: entry 0% cover 40%`.
+5. Animate only `transform`, `opacity`, `translate`, `scale`, or `filter`. Avoid `width` and `top`.
+6. Disable animation when `prefers-reduced-motion: reduce` applies.
 
-## Cạm bẫy
+## Pitfalls
 
-- Phần tử có `overflow: hidden` ở cha làm `view()` đo theo cha đó, không theo viewport.
-- Đặt `animation-timeline` trước shorthand `animation` sẽ bị shorthand ghi đè: viết sau.
-- Tên timeline đặt tay (`view-timeline-name`, `timeline-scope`) chỉ cần khi gắn hiệu ứng ở phần tử khác.
+- `overflow: hidden` on an ancestor makes `view()` measure against that ancestor rather than the viewport.
+- A later `animation` shorthand overrides an earlier `animation-timeline`; declare the timeline after the shorthand.
+- Set manual timeline names (`view-timeline-name`, `timeline-scope`) only when the effect is attached to another element.
 
-## Bước kế
+## Next step
 
-`/playwright-verify` ở Chromium; ghi rõ trong báo cáo trình duyệt nào đã kiểm.
+Use `/playwright-verify` in Chromium; name the browser you checked in the report.
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.

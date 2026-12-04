@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: "Phát triển theo test-first (đỏ rồi xanh, từng lát dọc một). Dùng khi user nói 'tdd', 'viết test trước', 'red-green-refactor', 'làm tính năng có test', 'sửa bug kèm test hồi quy', hoặc cần integration test. Không dùng cho script dùng một lần hay chỉnh giao diện thuần."
+description: "Use test-driven development: one vertical slice at a time, following red → green → refactor. Trigger when the user says 'tdd', 'write the test first', 'red-green-refactor', 'build a feature with tests', 'fix a bug with a regression test', or asks for integration tests. Do not use for one-off scripts or visual-only UI changes. Vietnamese triggers: 'viết test trước', 'làm tính năng có test', 'sửa bug kèm test hồi quy'."
 ---
 
 # Test-Driven Development
@@ -37,6 +37,10 @@ When the shape of that interface is itself in question (how deep the module is, 
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
 - **Refactoring is not part of the loop.** It belongs to the review stage (see the `code-review` skill), not the red → green implementation cycle.
 
-## Bước kế
+## Output language
 
-Xong một lát → `/qc-code`, rồi `/verify-before-commit`.
+Use the language the user requests for explanations and test names. If no language is requested, follow the conversation language; if there is no language context, use English. Keep code, identifiers, and project-defined literals in their required form.
+
+## Next steps
+
+After a slice is complete, use `/qc-code`, then `/verify-before-commit`.

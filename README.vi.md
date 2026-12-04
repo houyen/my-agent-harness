@@ -43,6 +43,8 @@ Các harness mã nguồn mở khác (superpowers, ECC, addyosmani/agent-skills, 
 
 58 skill đi kèm repo, **cài offline, không phụ thuộc nguồn ngoài**. Nguồn gốc và giấy phép từng cái nằm ở `skills/NOTICE.md`.
 
+Hướng dẫn các skill public dùng tiếng Anh làm ngôn ngữ chính. Các cụm kích hoạt tiếng Việt và lệnh slash hiện có vẫn dùng được. Ví dụ, “Viết test trước cho tính năng này” và “Write the test first for this feature” đều gọi workflow `tdd` trên client hỗ trợ tự kích hoạt skill. Để đổi ngôn ngữ đầu ra, có thể nói “Viết test trước cho tính năng này và giải thích bằng tiếng Anh.” Nếu không chỉ định, skill dùng ngôn ngữ của cuộc trò chuyện, kể cả khi bạn chỉ gõ lệnh slash. Khi chưa có ngữ cảnh ngôn ngữ, skill mặc định dùng tiếng Anh. Tên định danh trong mã, trường dành cho máy đọc và trích dẫn nguyên văn giữ đúng dạng yêu cầu.
+
 | Skill | Việc | Nguồn (giữ nguyên bản quyền) |
 |---|---|---|
 | `impact-check` | Lập bản đồ nơi gọi / phụ thuộc trước khi sửa code dùng chung | Rheinmir/setup @5c5cca9, MIT |
@@ -67,7 +69,7 @@ Các harness mã nguồn mở khác (superpowers, ECC, addyosmani/agent-skills, 
 - `caveman*` chỉ là sở thích cá nhân: cài sẵn nhưng harness không bật mode (`CLAUDE.md.template` không ép).
 - `orca-cli` đi kèm ứng dụng Orca; `failure-flywheel` không đi kèm vì đầu ra ghi vào `llmwiki/wiki/` (rule đã bỏ).
 - Đã có bản khác trong `~/.agents/skills` thì **không đè**, chỉ báo lệch.
-- Bảo trì: sửa file trong `skills/` thì chạy lại `cd skills && find . -type f ! -name SHA256SUMS ! -path '*/__pycache__/*' ! -name .DS_Store | sort | sed 's#^\./##' | xargs shasum -a 256 > SHA256SUMS`.
+- Bảo trì: sửa file trong `skills/` thì chạy lại `cd skills && find . -type f ! -name SHA256SUMS ! -path '*/__pycache__/*' ! -name .DS_Store | LC_ALL=C sort | sed 's#^\./##' | xargs shasum -a 256 > SHA256SUMS`.
 
 ## Hồ sơ toàn cục (`profiles/`)
 

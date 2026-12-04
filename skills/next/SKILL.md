@@ -1,54 +1,58 @@
 ---
 name: next
-description: "Hỏi 'giờ nên dùng skill nào?': đọc tình hình (hội thoại, git, file .scratch/) rồi chỉ ra một skill kế tiếp và lý do. Chỉ gợi ý, không chạy. Gõ tay: /next"
+description: "Recommend the next skill for the current situation: inspect the conversation, git state, and .scratch/ files; explain why; do not run the suggested skill. Manually invoke with /next. Vietnamese trigger: \"giờ nên dùng skill nào?\""
 disable-model-invocation: true
 ---
 
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
+
 # next
 
-Chỉ ra skill kế tiếp cho tình huống hiện tại. Không chạy skill đó.
+Recommend the next skill for the current situation. Do not run it.
 
-## Cách làm
+## Process
 
-1. **Đọc tình hình, đừng hỏi trước.** Dùng đoạn hội thoại gần nhất, rồi xem nhanh:
-   `git status -s`, `git log -3 --oneline`, và có hay không `.scratch/*/spec.md`, `.scratch/*/issues/`, `GLOSSARY.md`.
-2. **Xác định giai đoạn** bằng bảng dưới. Dấu hiệu từ repo thắng cảm đoán:
-   - có `spec.md` mà chưa có `issues/` → `/to-tickets`
-   - có thay đổi chưa commit và code đã xong → `/qc-code`, sau đó `/verify-before-commit`
-3. **Trả lời đúng ba dòng:** skill chính (gõ gì), vì sao hợp lúc này, và nhiều nhất hai phương án khác kèm điều kiện chọn chúng.
-4. **Không rõ giai đoạn** thì hỏi đúng MỘT câu, rồi trả lời theo bước 3. Xong khi bạn đã nêu được một skill chính.
+1. **Inspect the situation before asking.** Use the latest conversation, then quickly check:
+   `git status -s`, `git log -3 --oneline`, and whether `.scratch/*/spec.md`, `.scratch/*/issues/`, or `GLOSSARY.md` exist.
+2. **Identify the current stage** using the table below. Repository evidence takes precedence over guesses:
+   - `spec.md` exists but `issues/` does not → `/to-tickets`
+   - uncommitted changes exist and implementation is complete → `/qc-code`, then `/verify-before-commit`
+3. **Reply in exactly three lines:** the primary skill (what to type), why it fits now, and at most two alternatives with the conditions for choosing them.
+4. If the stage is unclear, ask exactly ONE question, then answer using step 3. Finish once you have named one primary skill.
 
-## Bảng giai đoạn
+## Stage table
 
-| Tình huống | Skill |
+| Situation | Skill |
 |---|---|
-| Yêu cầu mơ hồ, chưa rõ cần gì | `/grill-me` |
-| Cần chốt thuật ngữ hay quyết định kiến trúc | `/grill-with-docs` |
-| Câu trả lời nằm ở người khác (khách, stakeholder) | `/to-questionnaire` |
-| Việc quá lớn cho một phiên, còn mù mờ | `/wayfinder` |
-| Đã bàn đủ, cần chốt thành tài liệu | `/to-spec` (tổng hợp) hoặc `/propose` (viết spec rồi dừng chờ duyệt) |
-| Có spec, cần chia việc | `/to-tickets` |
-| Giao cho agent không có ngữ cảnh | `/plan` |
-| Đang làm một ticket | `tdd` |
-| Sắp sửa code dùng chung | `impact-check`, rồi `safe-change` |
-| Có lỗi hoặc sự cố | `/orca-issue` |
-| Có biên bản họp hay ghi chú thô, cần thành yêu cầu có mã | `/ba-requirements` |
-| Có danh sách việc, cần xếp thứ tự ưu tiên | `/po-prioritize` |
-| Có bản phân tích hoặc báo cáo số liệu, cần soát trước khi gửi |  |
-| Khách đề nghị đổi hoặc thêm so với bản đã chốt | `/ba-change-request` |
-| Chuẩn bị hoặc chạy UAT, phân loại lỗi, nghiệm thu | `/ba-uat` |
-| Vừa họp xong, cần biên bản gửi người tham dự | `/ba-meeting-minutes` |
-| Cần theo dõi rủi ro, giả định, phụ thuộc; viết báo cáo tuần | `/ba-raid-log` |
-| Cần hiểu hoặc thiết kế quy trình nghiệp vụ | `/ba-process-map` |
-| Khách gửi RFP hoặc brief, cần ước lượng và proposal | `/ba-estimate-proposal` |
-| Chuẩn bị phát hành, cần release notes | `/ba-release-notes` |
-| Bắt đầu dự án, cần chốt agile hay waterfall, hợp đồng, cách nghiệm thu | `/ba-project-setup` |
-| Cần bộ test case từ yêu cầu (nhiều tham số) | `/ba-test-design` |
-| Code xong | `/qc-code`, rồi `/verify-before-commit` |
-| Không hiểu tin nhắn vừa rồi | `/wait-what` |
-| Muốn hiểu sâu một thứ | `/teach-me` |
-| Cần nghiên cứu sâu, có trích nguồn | `research` |
-| Cần đọc Reddit, X, YouTube | `/agent-reach` (gửi truy vấn ra ngoài) |
-| Sắp hết phiên | `/orca-handover` |
+| Request is ambiguous; need is unclear | `/grill-me` |
+| Need to settle terminology or an architecture decision | `/grill-with-docs` |
+| The answer lies with someone else (client, stakeholder) | `/to-questionnaire` |
+| Work is too large for one session and still unclear | `/wayfinder` |
+| Discussion is complete and needs to become a document | `/to-spec` (synthesize) or `/propose` (write a spec, then stop for approval) |
+| A spec exists and work needs to be split | `/to-tickets` |
+| Assigning work to an agent without context | `/plan` |
+| Working on a ticket | `tdd` |
+| About to change shared code | `impact-check`, then `safe-change` |
+| There is a bug or incident | `/orca-issue` |
+| Meeting minutes or rough notes need to become numbered requirements | `/ba-requirements` |
+| Have a task list and need to prioritize it | `/po-prioritize` |
+| Have an analysis or metrics report to review before sending |  |
+| Client requests a change or addition to the agreed scope | `/ba-change-request` |
+| Preparing/running UAT, classifying defects, or accepting work | `/ba-uat` |
+| Just finished a meeting and need minutes for attendees | `/ba-meeting-minutes` |
+| Need to track risks, assumptions, and dependencies or write a weekly report | `/ba-raid-log` |
+| Need to understand or design a business process | `/ba-process-map` |
+| Client sent an RFP or brief and needs an estimate and proposal | `/ba-estimate-proposal` |
+| Preparing a release and need release notes | `/ba-release-notes` |
+| Starting a project and need to decide agile vs. waterfall, contract, and acceptance approach | `/ba-project-setup` |
+| Need test cases derived from requirements (many parameters) | `/ba-test-design` |
+| Implementation is complete | `/qc-code`, then `/verify-before-commit` |
+| Do not understand the previous message | `/wait-what` |
+| Want to understand something in depth | `/teach-me` |
+| Need in-depth research with citations | `research` |
+| Need to read Reddit, X, or YouTube | `/agent-reach` (sends queries externally) |
+| Session is ending soon | `/orca-handover` |
 
-Bảng này là ảnh chụp ngày 2026-11-27. Skill mới thêm vào harness thì cập nhật bảng cùng lúc.
+This table reflects the state on 2026-11-27. Update it whenever a new skill is added to the harness.

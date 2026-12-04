@@ -1,17 +1,17 @@
 ---
 name: timeline
-description: Component timeline dọc bằng HTML, CSS, JS thuần cho changelog, lịch sử, roadmap hoặc lưu trữ bài viết. Mốc theo ngày, hiện dần khi cuộn, đổi bố cục ở 768 px. Gọi khi user nói "làm timeline", "dòng thời gian", "changelog dạng timeline", "roadmap timeline", hoặc /timeline. Sơ đồ nhiều nút quan hệ thì không dùng skill này.
+description: Build a vertical timeline component with plain HTML, CSS, and JS for changelogs, histories, roadmaps, or archives. Milestones reveal on scroll; layout changes at 768 px. Trigger phrases include "làm timeline", "dòng thời gian", "changelog dạng timeline", "roadmap timeline", or /timeline. Do not use for diagrams with many relationships.
 ---
 
-# timeline — mốc thời gian dọc
+# timeline — vertical timeline component
 
-## Cấu trúc
+## Structure
 
-Danh sách có thứ tự `<ol>`; mỗi mốc là `<li>` chứa ngày (`<time datetime>`), tiêu đề, mô tả. Trục dọc vẽ bằng `::before`. Mobile: trục bên trái. Từ 768 px: trục giữa, mốc xen kẽ hai bên.
+Use an ordered `<ol>`; each milestone is an `<li>` containing a date (`<time datetime>`), title, and description. Draw the vertical axis with `::before`. On mobile, place the axis at the left. At 768 px and above, center the axis and alternate milestones on both sides.
 
 ```html
 <ol class="tl">
-  <li class="tl__item"><time datetime="2026-11-27">27/11/2026</time><h3>Tiêu đề</h3><p>Mô tả ngắn.</p></li>
+  <li class="tl__item"><time datetime="2026-11-27">27 Nov 2026</time><h3>Title</h3><p>Short description.</p></li>
 </ol>
 ```
 
@@ -40,13 +40,16 @@ const io = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecti
 document.querySelectorAll('.tl__item').forEach(el => io.observe(el));
 ```
 
-## Quy tắc
+## Rules
 
-- Sắp xếp mới nhất lên đầu cho changelog, cũ nhất lên đầu cho lịch sử; chọn một và ghi rõ.
-- Không JS thì phải đọc được: đặt `.tl__item` hiện sẵn trong `<noscript><style>` hoặc chỉ ẩn khi `html.js`.
-- Ngày dùng `<time datetime>` ISO; hiển thị theo ngôn ngữ trang.
-- Dữ liệu từ file JSON/Markdown có thể dựng bằng vòng lặp ở bước build; không nhồi nội dung vào JS.
+- Put newest entries first for a changelog and oldest first for a history; choose one order and state it.
+- Content must remain readable without JS: show `.tl__item` in `<noscript><style>` or hide it only when `html.js` is present.
+- Store dates in ISO format in `<time datetime>`; display them in the page's language.
+- Data from JSON/Markdown can be rendered in a build loop; do not stuff content into JS.
 
-## Bước kế
+## Next step
 
-`/playwright-verify` ở 360 px và 1280 px.
+Use `/playwright-verify` at 360 px and 1280 px.
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.

@@ -1,15 +1,15 @@
 ---
 name: mask-reveal-transition
-description: Lộ ảnh qua mask CSS hữu cơ (vòng loang mực, mask-image radial-gradient theo tiến độ cuộn) hoặc pin split-screen (ảnh cố định bên trái, chữ cuộn bên phải, đổi ảnh bằng mask). Gọi khi user nói "mask reveal", "loang mực", "ink reveal", "chuyển ảnh bằng mask", "split screen sticky", hoặc /mask-reveal-transition.
+description: Reveal images through organic CSS masks (ink-like radial mask progress tied to scroll) or a pinned split screen (fixed image on the left, scrolling text on the right, image changes via mask). Trigger phrases include "mask reveal", "loang mực", "ink reveal", "chuyển ảnh bằng mask", "split screen sticky", or /mask-reveal-transition.
 ---
 
-# mask-reveal-transition — lộ ảnh bằng mask CSS
+# mask-reveal-transition — reveal images with CSS masks
 
-CSS thuần cộng một đoạn JS nhỏ cập nhật biến. Không WebGL, không canvas.
+Use plain CSS plus a small JS snippet to update a variable. No WebGL or canvas.
 
-## Mẫu 1: vòng loang theo tiến độ
+## Example 1: radial reveal driven by scroll progress
 
-Hai ảnh chồng nhau; ảnh trên bị mask bằng `radial-gradient` có bán kính theo biến `--p` (0 đến 100).
+Stack two images; mask the top image with a `radial-gradient` whose radius follows `--p` (0 to 100).
 
 ```css
 .reveal { position: relative; height: 100vh; }
@@ -29,17 +29,17 @@ addEventListener('scroll', () => {
   requestAnimationFrame(() => {
     const r = el.getBoundingClientRect();
     const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
-    top.style.setProperty('--p', (p * 110).toFixed(2));   // 110 để vòng phủ kín góc
+    top.style.setProperty('--p', (p * 110).toFixed(2));   // 110 lets the reveal cover the corners
     ticking = false;
   });
 }, { passive: true });
 ```
 
-Khung cần cao hơn màn hình (ví dụ `height: 250vh`) và bên trong dùng `position: sticky; top: 0; height: 100vh`.
+The container should be taller than the viewport (for example, `height: 250vh`) and contain a sticky child with `position: sticky; top: 0; height: 100vh`.
 
-## Mẫu 2: split-screen ghim
+## Example 2: pinned split screen
 
-Cột trái `position: sticky; top: 0; height: 100vh` chứa ngăn xếp ảnh. Cột phải là các đoạn chữ cao 100vh. `IntersectionObserver` (ngưỡng 0.6) đặt `data-active` cho đoạn đang xem; ảnh tương ứng nhận class `.on` để mask mở ra (`--p` chuyển 0 → 110 bằng `transition` qua `@property`).
+The left column uses `position: sticky; top: 0; height: 100vh` and contains a stack of images. The right column contains text panels, each 100vh tall. An `IntersectionObserver` (threshold 0.6) sets `data-active` on the visible panel; the corresponding image gets `.on` to open its mask (`--p` transitions from 0 to 110 using `@property`).
 
 ```css
 @property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
@@ -47,18 +47,22 @@ Cột trái `position: sticky; top: 0; height: 100vh` chứa ngăn xếp ảnh. 
 .stack img.on { --p: 110; }
 ```
 
-## Quy tắc
+## Rules
 
-- Luôn có tiền tố `-webkit-mask-image` song song bản chuẩn.
-- Tắt chuyển động khi `prefers-reduced-motion: reduce`: hiện ảnh đích ngay.
-- Ảnh có `alt` rõ; chữ không nằm trong ảnh.
-- Ảnh cùng tỷ lệ để mask không lộ viền.
+- Always include `-webkit-mask-image` alongside the standard property.
+- Disable motion for `prefers-reduced-motion: reduce`: show the target image immediately.
+- Give images meaningful `alt` text; do not put text inside images.
+- Use images with the same aspect ratio so the mask does not reveal an edge.
 
-## Cạm bẫy
+## Pitfalls
 
-- Chỉ animate biến CSS trên một phần tử: nhiều lớp mask lớn làm tụt FPS ở màn hình 4K.
-- Cha có `overflow: hidden` làm `sticky` ngừng hoạt động.
+- Animate a CSS variable on only one element: multiple large mask layers can reduce FPS on 4K displays.
+- An ancestor with `overflow: hidden` prevents `sticky` from working.
 
-## Bước kế
+## Next step
 
-`/playwright-verify`: chụp ảnh ở `--p` = 0, 55, 110.
+Use `/playwright-verify`: capture at `--p` = 0, 55, and 110.
+
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.

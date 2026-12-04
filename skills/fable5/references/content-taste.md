@@ -42,7 +42,7 @@ The writing-domain instances of the failure modes in SKILL.md:
    what should they know, feel, or do when they finish? One job per piece. Then fix the
    register deliberately. In English: plain, technical, editorial, conversational. In
    Vietnamese the register decision is concrete and unskippable: choose the pronoun pair
-   (tôi–bạn, chúng tôi–quý khách, mình–bạn, anh/chị–em, …) before drafting — the pair IS
+   (for example, tôi–bạn, chúng tôi–quý khách, mình–bạn, anh/chị–em, …) before drafting — the pair IS
    the voice, and it binds tone, vocabulary, and distance for the whole piece.
 2. **Find the core claim before drafting.** State in one sentence the thing this piece
    exists to say. If you cannot, you are not ready to write — you are about to generate
@@ -89,19 +89,13 @@ The writing-domain instances of the failure modes in SKILL.md:
 
 ## What to avoid — Vietnamese slop catalog
 
-- Mở bài vạn năng: "Trong thời đại công nghệ số ngày nay…", "hơn bao giờ hết…", "Hãy
-  cùng khám phá…" — câu mở đúng cho mọi chủ đề nghĩa là không nói gì về chủ đề này.
-- Dấu vết dịch máy từ tiếng Anh: lạm dụng "một cách" + tính từ (thay vì trạng từ thuần
-  Việt hoặc đảo cấu trúc), chuỗi bị động "được/bị" liên tiếp, chuỗi "của" ba tầng, danh
-  hóa "việc" tràn lan ("việc sử dụng việc quản lý…"), dịch idiom từng chữ.
-- "Không chỉ… mà còn…" lặp như điệp khúc — bản Việt của "not just X, but Y".
-- Xưng hô trôi dạt: bạn → quý khách → chúng ta → anh/chị trong cùng một bài; hoặc chọn
-  cặp xưng hô sai độ trang trọng cho người đọc (email xin lỗi khách hàng xưng "mình").
-- Trộn sắc thái từ vựng vô thức: từ Hán-Việt trang trọng chen giữa văn nói suồng sã (và
-  ngược lại) khi không có chủ đích tu từ.
-- Quy ước mượn từ tiếng Anh: Viết Hoa Từng Chữ trong tiêu đề, khoảng trắng trước dấu
-  câu, chấm phẩy kiểu liệt kê Anh-Mỹ áp vào câu Việt.
-- Kết bài "Tóm lại…" nhắc lại nguyên văn những gì vừa viết.
+- Generic openers such as "Trong thời đại công nghệ số ngày nay…" ("In today's digital age…"), "hơn bao giờ hết…" ("more than ever…"), and "Hãy cùng khám phá…" ("Let's explore…") fit every topic and therefore say nothing specific about this one.
+- Signs of English-to-Vietnamese machine translation: overusing "một cách" plus an adjective instead of a natural adverb or reordered clause; strings of passive "được/bị"; three nested "của" phrases; excessive nominalized "việc" ("việc sử dụng việc quản lý…"); and word-for-word idiom translation.
+- Repeating "Không chỉ… mà còn…" ("not just X, but Y") as a refrain.
+- Unstable forms of address: shifting from bạn to quý khách to chúng ta to anh/chị in one piece, or choosing a level of formality that does not fit the reader (for example, using mình in a customer apology email).
+- Unintentional vocabulary-register shifts, such as formal Sino-Vietnamese words inserted into casual speech, or the reverse, without a rhetorical reason.
+- Applying English conventions to Vietnamese without intent: Title Case headings, spaces before punctuation, and English-American list semicolons.
+- A closing "Tóm lại…" ("In summary…") that repeats the text verbatim.
 
 ## Details models habitually miss
 
@@ -114,9 +108,7 @@ The writing-domain instances of the failure modes in SKILL.md:
   fabrication in marketing copy is still fabrication.
 - English mechanics that survive fluency: dangling modifiers, subject–verb distance,
   silent tense and person drift between sections.
-- Vietnamese mechanics: dấu thanh đúng trong tên riêng (không "slug hóa" tên người); từ
-  Hán-Việt vs thuần Việt chọn theo sắc thái chứ không ngẫu nhiên; loại từ (cái/chiếc/
-  con/bức…) đúng với danh từ; hỏi/ngã theo chuẩn chính tả, không theo phát âm vùng.
+- Vietnamese mechanics: use correct diacritics in proper names (do not turn people's names into slugs); choose Sino-Vietnamese or native vocabulary to fit the register; pair classifiers (cái/chiếc/con/bức…) with the correct nouns; and follow standard hỏi/ngã spelling rather than regional pronunciation.
 - Microcopy: button labels start with the verb and name the action's result; error
   messages say what happened AND what to do next; empty states invite the first action.
 - Titles and subject lines are read a hundred times more than the body — they get the

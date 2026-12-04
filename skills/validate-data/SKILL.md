@@ -5,6 +5,10 @@ argument-hint: "<analysis to review>"
 disable-model-invocation: true
 ---
 
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
+
 # /validate-data - Validate Analysis Before Sharing
 
 Review an analysis for accuracy, methodology, and potential biases before sharing with stakeholders. Generates a confidence assessment and improvement suggestions.

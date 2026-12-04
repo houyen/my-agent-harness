@@ -1,42 +1,45 @@
 ---
 name: design-taste-frontend
-description: Dựng giao diện landing page, portfolio hoặc redesign không giống mẫu AI chung chung. Đọc brief, chọn hướng thiết kế, rồi code với hệ thống chữ, màu, khoảng cách nhất quán. Gọi khi user nói "thiết kế đẹp", "landing page", "portfolio", "đừng làm kiểu template AI", "design taste", hoặc /design-taste-frontend. Giao diện đã có sẵn cần nâng cấp thì dùng `redesign-existing-projects`.
+description: Build a distinctive landing page, portfolio, or redesign. Read the brief, choose a design direction, and code with consistent type, color, and spacing. Trigger phrases include "thiết kế đẹp", "landing page", "portfolio", "đừng làm kiểu template AI", "design taste", or /design-taste-frontend. Use `redesign-existing-projects` to upgrade an existing interface.
 ---
 
-# design-taste-frontend — giao diện có chủ đích
+# design-taste-frontend — intentional interface design
 
-## Quy trình
+## Workflow
 
-1. **Đọc brief**: sản phẩm làm gì, ai dùng, một hành động chính của trang là gì. Thiếu thì hỏi tối đa 3 câu.
-2. **Chọn một hướng** và viết ra một câu (ví dụ: "biên tập, nhiều khoảng trắng, chữ serif lớn"). Mọi quyết định sau phải phục vụ câu đó.
-3. **Khoá hệ thống trước khi code**: thang chữ, bảng màu, nhịp khoảng cách, bán kính bo, độ sâu. Lưu thành CSS variables.
-4. **Dựng khung nội dung thật**: dùng chữ thật, không "Lorem ipsum", không "Feature One".
-5. **Tự duyệt** bằng danh sách dưới đây, rồi sửa.
+1. **Read the brief:** what the product does, who uses it, and the page's primary action. If details are missing, ask at most three questions.
+2. **Choose one direction** and state it in one sentence (for example, “editorial, generous whitespace, large serif type”). Every later decision should support it.
+3. **Set the design system before coding:** type scale, palette, spacing rhythm, corner radius, and depth. Store them as CSS variables.
+4. **Build the real content structure:** use real copy, not “Lorem ipsum” or “Feature One”.
+5. **Review against the checklist below, then revise.**
 
-## Hệ thống tối thiểu
+## Minimum system
 
-- **Chữ**: tối đa 2 họ. Thang tỷ lệ cố định (ví dụ 1.25): 14, 16, 20, 25, 31, 39, 49. Tiêu đề dùng `clamp()`. Dòng chữ 55 đến 75 ký tự, `line-height` 1.5 cho thân bài.
-- **Màu**: 1 màu nền, 1 màu chữ, 1 màu nhấn, 2 đến 3 mức xám. Mọi thứ khác suy ra từ đó. Tương phản chữ ≥ 4.5:1.
-- **Khoảng cách**: bội của 4 hoặc 8 px. Khoảng cách giữa các section lớn hơn khoảng cách trong section.
-- **Bố cục**: một lưới rõ (12 cột hoặc 2 đến 3 cột), căn lề trái nhất quán. Phá lưới là có chủ ý và chỉ một chỗ.
-- **Chuyển động**: ngắn (150 đến 400 ms), phục vụ nghĩa (vào, ra, phản hồi). Luôn tôn trọng `prefers-reduced-motion`.
+- **Typography:** at most two type families. Use a fixed scale (for example, ratio 1.25: 14, 16, 20, 25, 31, 39, 49). Use `clamp()` for headings. Keep lines to 55–75 characters and body `line-height` at 1.5.
+- **Color:** one background, one text color, one accent, and two or three grays. Derive other colors from these. Text contrast must be at least 4.5:1.
+- **Spacing:** multiples of 4 or 8 px. Section spacing should exceed spacing within a section.
+- **Layout:** use a clear grid (12 columns or 2–3 columns) and consistent left alignment. Break the grid deliberately in one place only.
+- **Motion:** short (150–400 ms) and meaningful (entrance, exit, or feedback). Always respect `prefers-reduced-motion`.
 
-## Dấu hiệu "template AI" cần tránh
+## Avoid “AI template” patterns
 
-- Gradient tím-xanh trên nền trắng, card nào cũng bo to + bóng mờ giống nhau.
-- Hero căn giữa với ba cột "tính năng" icon tròn, rồi bảng giá ba gói, rồi CTA lặp lại.
-- Emoji làm icon, số liệu bịa ("10K+ người dùng"), lời chứng thực giả.
-- Mọi thứ cùng cỡ chữ, cùng độ đậm; không có điểm nhấn thị giác.
-- Hiệu ứng hover/scroll ở mọi phần tử.
+- Purple-blue gradients on white, with every card sharing large rounded corners and the same soft shadow.
+- Centered hero followed by three icon cards, three-tier pricing, and repeated calls to action.
+- Emoji as icons, invented metrics (“10K+ users”), or fabricated testimonials.
+- Uniform type sizes and weights with no visual emphasis.
+- Hover or scroll effects on every element.
 
-## Kiểm tra trước khi giao
+## Pre-delivery checklist
 
-- [ ] Nhìn mờ mắt (blur) vẫn thấy được thứ tự đọc.
-- [ ] Mọi chữ có tương phản đủ ở cả hai theme nếu có dark mode.
-- [ ] Bàn phím: tab đi hết nút và link, focus nhìn thấy.
-- [ ] 360 px không cuộn ngang; ảnh có `width`/`height` hoặc `aspect-ratio`.
-- [ ] Mỗi trang có đúng một hành động chính nổi bật.
+- [ ] Squint or blur the page: the reading order should remain clear.
+- [ ] Text has sufficient contrast in both themes when dark mode exists.
+- [ ] Keyboard users can reach every button and link, and can see focus.
+- [ ] At 360 px there is no horizontal scrolling; images have `width`/`height` or `aspect-ratio`.
+- [ ] Each page has exactly one prominent primary action.
 
-## Bước kế
+## Next step
 
-Cần nâng cấp trang đã có → `redesign-existing-projects`. Cần hiệu ứng → `scroll-effects`, `css-scroll-driven-native`. Verify bằng `/playwright-verify`.
+For upgrading an existing page, use `redesign-existing-projects`. For effects, use `scroll-effects` or `css-scroll-driven-native`. Verify with `/playwright-verify`.
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.

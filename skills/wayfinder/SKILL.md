@@ -1,70 +1,71 @@
 ---
 name: wayfinder
 disable-model-invocation: true
-description: >-
-  Lập bản đồ cho một chunk việc QUÁ LỚN với một phiên agent và còn MÙ MỜ — dựng bản đồ các ticket QUYẾT ĐỊNH
-  (GitHub issues qua gh, hoặc file markdown khi repo không có GitHub), rồi giải từng ticket một cho tới khi
-  đường tới đích rõ. Gọi bằng tay, TRƯỚC cả /propose.
+description: "Map work that is too large for one agent session and still unclear: create DECISION tickets (GitHub issues via gh, or Markdown files when the repo has no GitHub), then resolve them one by one until the route to the goal is clear. Manually invoke BEFORE /propose. Vietnamese triggers: \"lập bản đồ cho việc quá lớn\", \"còn mù mờ\"."
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "2.0.0-personal"
-  origin: "mattpocock/skills wayfinder qua rheinmir/setup 1.0.0; tái chế 2026-11-27 thay ledger/frontier.py bằng gh issue hoặc file markdown"
+  origin: "mattpocock/skills wayfinder via rheinmir/setup 1.0.0; adapted 2026-11-27 to use gh issues or Markdown files instead of ledger/frontier.py"
 ---
 
-# Wayfinder — tìm đường, không lao vào đích
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
 
-Một ý tưởng lớn, quá lớn cho một phiên, bọc trong sương. Wayfinding là tìm ĐƯỜNG, không phải làm. Mỗi ticket là *một câu hỏi mà lời giải là một quyết định*, không phải một lát build. Bản đồ xong khi không còn gì phải quyết → bàn giao `/propose`.
 
-## Nguyên lý
-- **Plan, don't do** — sinh quyết định, không sinh deliverable. Muốn nhảy vào làm = tới mép bản đồ.
-- **Một ticket một phiên** (trừ research). **Claim trước khi làm.**
-- **Gọi bằng TÊN**, không bằng id trần.
-- **Fog of war** — đừng vẽ cái chưa thấy. Câu hỏi đã sắc → ticket (kể cả bị chặn). Chưa phát biểu sắc được → để ở "Chưa xác định".
-- **Ngoài phạm vi** — việc vượt đích: đóng, ghi một dòng, không bao giờ tốt nghiệp.
-- **HITL không tự trả lời** — ticket cần người thì agent không đứng thay phía người.
+# Wayfinder — Find the route before charging at the goal
 
-## Bốn kiểu ticket
-- **research** (AFK) — tra tài liệu/API/web lấy một fact; giải bằng subagent hoặc `web-crawl`.
-- **prototype** (HITL) — bản thô (outline, stub, UI) để người phản ứng.
-- **grilling** (HITL, mặc định) — hỏi từng câu một, mỗi câu kèm phương án khuyến nghị.
-- **task** (HITL/AFK) — việc tay phải xong để mở khoá một quyết định (cấp quyền, đăng ký dịch vụ).
+A large idea, too big for one session, is wrapped in fog. Wayfinding finds the ROUTE; it does not implement the work. Each ticket is *a question whose answer is a decision*, not a build slice. The map is done when there are no decisions left → hand off to `/propose`.
 
-## Nơi lưu bản đồ
-1. **Repo có GitHub remote và `gh` đăng nhập** → GitHub issues:
-   - Bản đồ: issue nhãn `wayfinder:map`. Ticket: issue nhãn `wayfinder:ticket` + `wayfinder:<kiểu>`, body có dòng `Map: #<map>` và `Blocked by: #a, #b`.
-   - Frontier = ticket mở có mọi `Blocked by` đã đóng: `gh issue list -l wayfinder:ticket --state open --json number,title,body` rồi lọc.
-   - Claim = comment `đang làm — phiên <mô tả>`; ticket có claim trong 24 giờ thì không nhận. Repo có quy ước claim riêng → theo repo.
-   - Tạo nhãn khi chưa có: `gh label create wayfinder:map` (hỏi user trước lần đầu, vì là thao tác ra ngoài).
-2. **Không có GitHub** → `docs/wayfinder/<tên-map>.md`, mỗi ticket là một mục `### T-NN <tên>` có `Kiểu`, `Blocked by`, `Claim`, `Trạng thái`, `Lời giải`.
+## Principles
+- **Plan, do not implement** — produce decisions, not deliverables. Wanting to jump into implementation means you have reached the edge of the map.
+- **One ticket per session** (except research). **Claim it before working.**
+- **Refer by NAME**, never by bare ID.
+- **Fog of war** — do not draw what is not yet visible. A precise question becomes a ticket, even if blocked. If it cannot yet be stated precisely, keep it under "Unknowns."
+- **Out of scope** — close out-of-scope work with one line; never graduate it.
+- **HITL does not answer for humans** — when a ticket needs a human, the agent must not answer on that person's behalf.
 
-Thân bản đồ:
+## Four ticket types
+- **research** (AFK) — consult docs/API/web for a fact; resolve it with a subagent or `web-crawl`.
+- **prototype** (HITL) — a rough outline, stub, or UI for a person to react to.
+- **grilling** (HITL, default) — ask one question at a time, each with a recommended answer.
+- **task** (HITL/AFK) — a hands-on action required to unlock a decision (grant access, register for a service).
+
+## Where to store the map
+1. **The repository has a GitHub remote and `gh` is authenticated** → use GitHub issues:
+   - Map: an issue labeled `wayfinder:map`. Ticket: an issue labeled `wayfinder:ticket` and `wayfinder:<type>`, with `Map: #<map>` and `Blocked by: #a, #b` lines in its body.
+   - Frontier = open tickets whose every `Blocked by` issue is closed: run `gh issue list -l wayfinder:ticket --state open --json number,title,body` and filter the results.
+   - Claim by commenting `đang làm — phiên <mô tả>`; do not claim a ticket with a claim from the last 24 hours. Follow a repository-specific claim convention if one exists.
+   - If the label does not exist, ask the user before the first external action to create it with `gh label create wayfinder:map`.
+2. **No GitHub** → use `docs/wayfinder/<map-name>.md`; give each ticket a `### T-NN <name>` section with `Kiểu`, `Blocked by`, `Claim`, `Trạng thái`, and `Lời giải` fields.
+
+Map body:
 ```markdown
-## Đích
-<đi tới cuối bản đồ trông thế nào — 1–2 dòng>
-## Quyết định đã có
-- [<tên ticket>](link) — <gist một dòng>
-## Chưa xác định
-<sương trong phạm vi, chưa thành ticket>
-## Ngoài phạm vi
-<việc loại khỏi đích này>
+## Goal
+<what reaching the map's goal looks like — 1–2 lines>
+## Decisions made
+- [<ticket name>](link) — <one-line gist>
+## Unknowns
+<in-scope unknowns that are not yet precise enough to become tickets>
+## Out of scope
+<work excluded from this goal>
 ```
 
 ## HOW
-### Chart (dựng bản đồ) — user đưa ý tưởng
-1. Grill để chốt **Đích** một câu.
-2. Grill theo bề rộng để lộ frontier: quyết định mở + bước đầu làm được. Không có sương nào → không cần bản đồ, dừng và hỏi user đi tiếp thế nào.
-3. Tạo bản đồ + các ticket ghim được; nối `Blocked by` ở lượt hai (cần id trước).
-4. Ticket research → subagent song song, ghi phát hiện vào ticket.
-5. Dừng. Dựng bản đồ là việc của một phiên.
+### Chart (create a map) — user brings an idea
+1. Grill until the **Goal** is one clear sentence.
+2. Grill broadly to expose the frontier: open decisions and the first actionable step. If there is no fog, a map is unnecessary; stop and ask the user how to proceed.
+3. Create the map and pin-able tickets; connect `Blocked by` in a second pass (IDs are needed first).
+4. For research tickets, use a parallel subagent and record findings on the ticket.
+5. Stop. Creating the map is one session’s work.
 
-### Work (làm qua bản đồ) — user đưa bản đồ
-1. Nạp bản đồ (thân map, không nạp mọi ticket).
-2. Chọn ticket user nêu, hoặc ticket frontier đầu tiên. Claim trước.
-3. Giải; HITL thì hỏi người sống.
-4. Ghi lời giải vào ticket, đóng, thêm một dòng vào "Quyết định đã có".
-5. Thêm ticket mới lộ ra, tốt nghiệp sương đã ghim được, loại việc ngoài phạm vi, sửa ticket bị lời giải phủ định.
-6. Không còn gì phải quyết → bàn giao `/propose`.
+### Work (work through a map) — user brings a map
+1. Load the map body, not every ticket.
+2. Choose the ticket the user named, or the first frontier ticket. Claim it first.
+3. Resolve it; for HITL, ask a human.
+4. Record the resolution on the ticket, close it, and add one line under "Decisions made".
+5. Add newly exposed tickets, promote newly precise questions, remove out-of-scope work, and revise tickets disproved by the resolution.
+6. When no decisions remain, hand off to `/propose`.
 
-## Bước kế
+## Next step
 
-Bản đồ đã rõ đường → `/to-tickets` cho từng nhánh.
+Once the map has a clear route, use `/to-tickets` for each branch.

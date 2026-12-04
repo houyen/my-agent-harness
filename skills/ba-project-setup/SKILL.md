@@ -1,75 +1,79 @@
 ---
 name: ba-project-setup
-description: "Khai báo mô hình giao hàng của dự án (waterfall, agile hay lai), loại hợp đồng, cách nghiệm thu và kiểm soát thay đổi vào tệp .ba/project.md, kiểm mâu thuẫn giữa các lựa chọn, để các skill ba-* và po-prioritize tự điều chỉnh cho đúng mô hình. Gõ tay: /ba-project-setup"
+description: "Record a project's delivery model (waterfall, agile, or hybrid), contract type, acceptance approach, and change control in .ba/project.md; check for conflicting choices so ba-* skills and po-prioritize can adapt. Manual invocation: /ba-project-setup"
 disable-model-invocation: true
 metadata:
-  origin: "Tự viết (2026-11-29), đối chiếu Scrum Guide 2020 và Agile Manifesto (đọc trang gốc). scripts/project_profile.py là mã gốc, chỉ dùng thư viện chuẩn. Các lựa chọn về loại hợp đồng lấy từ tổng hợp thực hành (nguồn thứ cấp), xem docs/skill-sources-verification.md."
+  origin: "Self-authored (2026-11-29), checked against the Scrum Guide 2020 and Agile Manifesto (primary pages). scripts/project_profile.py is original and uses only the standard library. Contract options were gathered from secondary practice sources; see docs/skill-sources-verification.md."
 ---
 
 # ba-project-setup
 
-Các skill `ba-*` có quy trình mặc định thiên về **kế hoạch trước** (yêu cầu chốt, phiếu thay đổi, UAT một đợt cuối). Dự án agile hoặc lai cần cách khác. Skill này ghi lại **dự án của bạn đang chạy theo mô hình nào** để các skill kia đọc.
+The `ba-*` skills default to a **plan-first** approach (approved requirements, change forms, one final UAT round). Agile or hybrid projects may need a different approach. This skill records **the model your project follows** so other skills can adapt.
 
-**Skill này không chọn mô hình thay bạn.** Mô hình do hợp đồng và thỏa thuận với khách quyết định. Mọi khai báo ở đây là **giả định làm việc**, đối chiếu với hợp đồng thật; điều khoản hợp đồng luôn thắng.
+**This skill does not choose a model for you.** The contract and customer agreement determine it. Treat declarations here as **working assumptions** and compare them with the actual contract; contract terms always prevail.
 
-## Quy trình
+## Workflow
 
-1. **Tìm `.ba/project.md`** trong thư mục dự án. Có rồi thì đọc, hỏi user có đổi gì không, và chạy bước 4. Chưa có thì hỏi bước 2.
-2. **Hỏi lần lượt, không đoán** (phỏng vấn kiểu `grilling`; trường nào user chưa biết thì ghi `unknown` hoặc bỏ trống):
+1. **Find `.ba/project.md`** in the project directory. If it exists, read it, ask the user what has changed, and continue at step 4. If absent, ask the questions in step 2.
+2. **Ask each question in turn; do not guess** (use the `grilling` interview approach; if unknown to the user, record `unknown` or leave blank):
 
-   | Khoá | Câu hỏi | Lựa chọn |
+   | Key | Question | Options |
    |---|---|---|
-   | `project` | Tên dự án | tự do |
-   | `delivery_model` | Cách giao hàng chính | `waterfall` (các giai đoạn nối tiếp), `agile` (lặp ngắn, giao thường xuyên), `hybrid` (lai) |
-   | `contract` | Loại hợp đồng | `fixed_price`, `fixed_price_per_sprint`, `fixed_price_per_story_point`, `fixed_must_tm_rest` (trọn gói cho phần Must đã chốt, theo thời gian và vật liệu cho phần còn lại), `time_and_materials`, `target_price`, `outcome_based`, `unknown` |
-   | `acceptance` | Khách nghiệm thu khi nào. **Có thể nhiều tầng, ngăn bằng dấu phẩy** (dự án lai thường vừa nghiệm thu từng sprint vừa nghiệm thu theo hợp đồng ở cột mốc) | `end_of_project`, `per_milestone`, `per_sprint`, `per_release` |
-   | `change_control` | Đổi yêu cầu xử lý thế nào | `formal_cr` (phiếu và duyệt), `backlog_reorder` (PO sắp lại backlog), `hybrid` (trong ngân sách thì backlog, vượt thì phiếu) |
-   | `product_owner` | Ai là PO | `client`, `vendor_proxy`, `shared` |
-   | `requirements_style` | Dạng yêu cầu | `srs` (tài liệu đầy đủ), `user_stories`, `both` |
-   | `sprint_length_days` | Độ dài sprint (nếu có) | số ngày |
-   | `definition_of_done` | Khi nào một mục coi là xong | một đoạn ngắn hoặc đường dẫn |
+   | `project` | Project name | free text |
+   | `delivery_model` | Primary delivery model | `waterfall` (sequential phases), `agile` (short iterations, frequent delivery), `hybrid` |
+   | `contract` | Contract type | `fixed_price`, `fixed_price_per_sprint`, `fixed_price_per_story_point`, `fixed_must_tm_rest` (fixed price for agreed Must scope, T&M for the rest), `time_and_materials`, `target_price`, `outcome_based`, `unknown` |
+   | `acceptance` | When does the customer accept work? **May have multiple tiers, separated by commas** (a hybrid project may accept each sprint and contract milestone) | `end_of_project`, `per_milestone`, `per_sprint`, `per_release` |
+   | `change_control` | How are requirement changes handled? | `formal_cr` (form and approval), `backlog_reorder` (PO reorders backlog), `hybrid` (backlog within budget, form beyond it) |
+   | `product_owner` | Who is the PO? | `client`, `vendor_proxy`, `shared` |
+   | `requirements_style` | Requirements format | `srs` (full document), `user_stories`, `both` |
+   | `sprint_length_days` | Sprint length, if applicable | number of days |
+   | `definition_of_done` | When is an item considered done? | short text or path |
 
-3. **Ghi `.ba/project.md`**, mỗi dòng `khoá: giá trị`, dòng bắt đầu `#` là ghi chú. Ghi chú nguồn của từng khai báo nếu có ("theo điều 4 hợp đồng", "khách nói miệng").
-4. **Kiểm:** `python3 -I ~/.claude/skills/ba-project-setup/scripts/project_profile.py .ba/project.md --format md`
-   Script báo lỗi định dạng (khoá lạ, giá trị lạ, trùng khoá) và cảnh báo mâu thuẫn, ví dụ: agile mà chỉ nghiệm thu cuối dự án; waterfall mà nghiệm thu theo sprint; trọn gói mà chỉ sắp lại backlog; sprint dài hơn một tháng; thiếu Definition of Done; PO là người của vendor. Với mỗi cảnh báo, hỏi user đó là chủ ý hay là nhầm, và ghi lại câu trả lời bằng ghi chú.
-5. **Đưa cho user xem phần điều chỉnh** theo từng skill (`--skill ba-uat` v.v.) và xin xác nhận rằng nó khớp với cách họ đang làm.
+3. **Write `.ba/project.md`**, one `key: value` per line; lines beginning with `#` are comments. Note the source for each declaration when available (for example, "contract clause 4" or "customer said verbally").
+4. **Validate:** `python3 -I ~/.claude/skills/ba-project-setup/scripts/project_profile.py .ba/project.md --format md --lang en`
+   The CLI defaults to its legacy Vietnamese output; pass `--lang en` for English. The script reports format errors (unknown keys or values, duplicate keys) and conflicts, for example agile with only end-of-project acceptance, waterfall with sprint acceptance, fixed price with backlog-only change control, sprints longer than a month, missing Definition of Done, or a vendor-side PO. For each warning, ask the user whether it is intentional or mistaken and record their answer in a comment.
+5. **Show the user the adjustments** for each skill (for example, `--skill ba-uat`) and ask them to confirm the output matches their working practice.
 
-Xong khi tệp không còn lỗi, mỗi cảnh báo còn lại có ghi chú lý do, và user đã xác nhận điều chỉnh.
+Complete when the file has no errors, every remaining warning has a reason recorded, and the user has confirmed the adjustments.
 
-## Điều đã kiểm với nguồn gốc (để trả lời khi user hỏi)
+## Source notes (for user questions)
 
-- **Scrum Guide 2020:** Product Owner là **một người**, chịu trách nhiệm về giá trị và quản lý backlog; có thể ủy quyền công việc nhưng không ủy quyền trách nhiệm. Sprint cố định tối đa một tháng. Trong sprint không đổi điều gì làm hại Sprint Goal, và phạm vi có thể làm rõ, thương lượng lại với PO. Công việc chỉ được coi là một phần của Increment khi đạt Definition of Done. Sprint Review không phải cổng để phát hành giá trị. Người muốn đổi backlog thì thuyết phục PO.
-- **Agile Manifesto (nguyên tắc):** chào đón thay đổi yêu cầu kể cả muộn; giao phần mềm chạy được thường xuyên, từ vài tuần đến vài tháng, ưu tiên khoảng ngắn; người làm kinh doanh và lập trình viên làm việc cùng nhau hàng ngày.
-- **Waterfall:** thuật ngữ không có trong bài báo năm 1970 của Royce thường được trích; chính Royce cho rằng mô hình chỉ kiểm thử ở cuối là "mạo hiểm" và đề xuất thêm các bước giảm rủi ro (nguồn thứ cấp: trang Wikipedia, chưa đọc bài gốc).
-- **Hợp đồng cho dự án agile:** các bài của nhà tư vấn và hãng tư vấn (nguồn thứ cấp, góc nhìn thực hành, không phải nghiên cứu) cho thấy trọn gói phạm vi cố định khó chung sống với thay đổi, thời gian và vật liệu hợp với agile hơn nhưng dễ thiếu kiểm soát chi phí, và các mô hình lai (giá theo sprint, giá mục tiêu, theo kết quả) là thỏa hiệp thường gặp. Không có định nghĩa chuẩn duy nhất cho "hybrid".
+- **Scrum Guide 2020:** The Product Owner is one person, accountable for value and backlog management; work can be delegated, accountability cannot. A Sprint is fixed and at most one month. Do not make changes that endanger the Sprint Goal; scope can be clarified and renegotiated with the PO. Work is part of an Increment only when it meets the Definition of Done. Sprint Review is not a gate for releasing value. Anyone who wants to change the backlog must persuade the PO.
+- **Agile Manifesto (principles):** welcome changing requirements, even late; deliver working software frequently, from weeks to months, preferring shorter timescales; business people and developers work together daily.
+- **Waterfall:** the term does not appear in Royce's often-cited 1970 paper; Royce called a model that tests only at the end "risky" and proposed extra risk-reduction steps (secondary source: Wikipedia; the original paper has not been read).
+- **Contracts for agile projects:** consultant and consulting-firm articles (secondary sources, practice perspectives rather than research) suggest fixed-scope fixed-price is hard to combine with change, T&M suits agile better but can reduce cost control, and hybrid models (sprint pricing, target price, outcome based) are common compromises. There is no single standard definition of "hybrid."
 
-## Dự án lai
+## Hybrid projects
 
-"Lai" không có định nghĩa chuẩn. Dạng hay gặp trong outsource: phạm vi khung và phần Must được chốt trong hợp đồng, giao theo sprint, nghiệm thu hai tầng (từng sprint và theo cột mốc), đổi yêu cầu xử lý bằng backlog khi nằm trong ngân sách và bằng phiếu CR khi vượt. Khi khai `delivery_model: hybrid`, **ghi chú trong tệp** phần nào cố định theo hợp đồng và phần nào linh hoạt (ví dụ "Must: FR-1, FR-2, FR-4; phần T&M: FR-3, FR-5 và các mục mới") vì các skill khác cần biết ranh giới này để biết một thay đổi thuộc phần nào.
+"Hybrid" has no standard definition. A common outsourced form fixes a contract baseline and Must scope, delivers in sprints, accepts in two tiers (each sprint and contract milestones), and handles changes through backlog ordering within budget or a CR beyond it. When setting `delivery_model: hybrid`, **comment in the file on which scope is fixed by contract and which is flexible** (for example, "Must: FR-1, FR-2, FR-4; T&M: FR-3, FR-5 and new items"). Other skills need this boundary to classify changes.
 
-## Quy tắc
+## Rules
 
-- **Không đoán** loại hợp đồng, cách nghiệm thu hay ai là PO. Không biết thì ghi `unknown` và nhắc user hỏi khách.
-- **Không dùng khai báo để cãi lại hợp đồng.** Khi khác nhau, hợp đồng đúng.
-- Đừng coi các cảnh báo là lỗi bắt buộc sửa: chúng là quy ước thực hành, đội có lý do riêng thì ghi chú và giữ nguyên.
-- Script chỉ đọc file và in kết quả. Không mạng, không ghi file.
+- **Do not guess** contract type, acceptance approach, or PO identity. If unknown, record `unknown` and remind the user to ask the customer.
+- **Do not use declarations to overrule the contract.** If they conflict, the contract wins.
+- Warnings do not have to be "fixed": they are practice conventions. If the team has a reason, record it and keep the declaration.
+- The script reads the file and prints results only. No network access or file writes.
 
-## Mẫu `.ba/project.md`
+## `.ba/project.md` example
 
 ```text
-# Mô hình giao hàng (giả định làm việc, đối chiếu hợp đồng)
-project: Nhắc lịch hẹn
-delivery_model: hybrid          # theo điều 3 hợp đồng: giao theo sprint, phạm vi khung cố định
-contract: fixed_must_tm_rest   # trọn gói cho phần Must, T&M có trần cho phần còn lại
-# Must theo hợp đồng: FR-1, FR-2, FR-4. Phần T&M: FR-3, FR-5 và các mục mới (trần: <số>)
-acceptance: per_sprint, per_milestone   # nghiệm thu hai tầng
-change_control: hybrid          # trong ngân sách: sắp lại backlog; vượt: phiếu CR
+# Delivery model (working assumption; check against contract)
+project: Appointment reminders
+delivery_model: hybrid          # contract clause 3: sprint delivery, fixed baseline scope
+contract: fixed_must_tm_rest   # fixed price for Must, capped T&M for remaining scope
+# Contract Must: FR-1, FR-2, FR-4. T&M: FR-3, FR-5 and new items (cap: <amount>)
+acceptance: per_sprint, per_milestone   # two acceptance tiers
+change_control: hybrid          # within budget: reorder backlog; beyond it: CR
 product_owner: client
 requirements_style: both
 sprint_length_days: 14
-definition_of_done: "Review xong, test tự động xanh, demo được trên môi trường staging"
+definition_of_done: "Review complete, automated tests pass, demo works in staging"
 ```
 
-## Bước kế
+## Output language
 
-Có hồ sơ → các skill `ba-requirements`, `ba-change-request`, `ba-uat`, `ba-estimate-proposal`, `po-prioritize`, `ba-release-notes` tự đọc nó. Chưa rõ hợp đồng → `/to-questionnaire` gửi câu hỏi cho khách hoặc phụ trách kinh doanh.
+Use the requested language for human-facing output. If the user does not specify a language, follow the conversation, including when the user only enters the slash command. Use English when there is no language context. Preserve required IDs, machine-readable fields, and verbatim source quotations.
+
+## Next steps
+
+With a profile, `ba-requirements`, `ba-change-request`, `ba-uat`, `ba-estimate-proposal`, `po-prioritize`, and `ba-release-notes` read it. If contract terms are unclear, use `/to-questionnaire` to ask the customer or business owner.

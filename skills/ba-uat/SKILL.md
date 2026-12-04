@@ -1,78 +1,82 @@
 ---
 name: ba-uat
-description: "Chuẩn bị và điều phối UAT trong dự án outsource: sinh kịch bản từ tiêu chí chấp nhận (AC) của requirements.md, đặt tiêu chí vào và ra, ghi kết quả, phân loại lỗi (lỗi thật, hiểu sai, thay đổi phạm vi, môi trường/dữ liệu) và soạn biên bản nghiệm thu. Gõ tay: /ba-uat"
+description: "Prepare and coordinate UAT for an outsourced project: generate scenarios from acceptance criteria (AC) in requirements.md, set entry and exit criteria, record results, classify defects, and prepare an acceptance record. Manual invocation: /ba-uat"
 disable-model-invocation: true
 metadata:
-  origin: "Tự viết (2026-11-29) từ thực hành UAT thông dụng. scripts/uat_from_ac.py là mã gốc, chỉ dùng thư viện chuẩn. Đã tìm trên skills.sh và GitHub, không có skill UAT nào đủ tin cậy để dùng hay rút ý."
+  origin: "Self-authored (2026-11-29) from common UAT practice. scripts/uat_from_ac.py is original and uses only the standard library. A search of skills.sh and GitHub found no sufficiently reliable UAT skill to reuse or draw from."
 ---
 
 # ba-uat
 
-UAT là bước khách xác nhận sản phẩm đáp ứng nhu cầu nghiệp vụ (kiểm thử nghiệm thu: kiểm thử chính thức đối chiếu với nhu cầu người dùng, yêu cầu và quy trình nghiệp vụ để quyết định hệ thống có đạt tiêu chí chấp nhận không; theo định nghĩa ISTQB, đọc từ nguồn thứ cấp). **Người test là người dùng nghiệp vụ của khách, không phải dev.** BA chuẩn bị, hướng dẫn và phân loại kết quả; BA không tự chấm "đạt".
+UAT is the customer's confirmation that the product meets business needs (formal testing against user needs, requirements, and business processes to decide whether acceptance criteria are met; based on an ISTQB definition read in a secondary source). **Testers are the customer's business users, not developers.** The BA prepares, guides, and classifies results; the BA does not mark them "pass."
 
-## Quy trình
+## Workflow
 
-1. **Chốt mốc so sánh.** Cần `requirements.md` đã được khách duyệt (phiên bản nào, ngày nào). Chưa có bản đã duyệt thì dừng và hỏi.
-2. **Sinh khung kịch bản** từ các AC:
+1. **Set the comparison baseline.** Obtain `requirements.md` approved by the customer (version and approval date). If none exists, stop and ask.
+2. **Generate scenario skeletons** from ACs:
    `python3 -I ~/.claude/skills/ba-uat/scripts/uat_from_ac.py requirements.md --format md`
-   (`--format csv` để đưa vào bảng tính). Mỗi AC dạng `GIVEN … WHEN … THEN …` thành một kịch bản. Script báo riêng: FR chưa có AC, AC thiếu một trong ba phần, AC còn chỗ giữ chỗ hoặc câu hỏi mở. **Phần này phải được giải quyết với khách trước khi UAT**, không được bỏ qua.
-3. **Làm giàu bằng ngôn ngữ nghiệp vụ.** Với từng kịch bản: ai là người test (vai trò), dữ liệu test cụ thể, các bước bấm theo màn hình thật, kết quả mong đợi quan sát được. Thêm kịch bản âm và ca biên (từ `/ba-test-design` nếu đã có). Không bịa dữ liệu hay kết quả mong đợi; không có trong yêu cầu thì hỏi.
-4. **Tiêu chí vào UAT** (tất cả phải đạt):
-   - kiểm thử hệ thống đã xong, không còn lỗi mức Nghiêm trọng hoặc Cao
-   - môi trường UAT và dữ liệu test sẵn sàng, tài khoản theo vai trò đã cấp
-   - khách đã đọc và đồng ý bộ kịch bản
-   - người test đã được hướng dẫn cách ghi kết quả và báo lỗi
-5. **Chạy UAT.** Mỗi kịch bản có kết quả: Đạt, Không đạt, Bị chặn, Chưa chạy. Không đạt thì ghi mã lỗi và bằng chứng (ảnh chụp, dữ liệu dùng). Không sửa kịch bản giữa chừng; cần sửa thì ghi lại phiên bản và lý do.
-6. **Phân loại mỗi lỗi** bằng cách đối chiếu với AC trong bản đã duyệt:
+   Use `--format csv` for a spreadsheet. Each `GIVEN … WHEN … THEN …` AC becomes a scenario. The script separately reports FRs without ACs, ACs missing one of the three parts, placeholder text, and open questions. **Resolve these with the customer before UAT**; do not skip them.
+3. **Make scenarios usable by business testers.** For each, specify tester role, concrete test data, steps using the actual screens, and an observable expected result. Add negative and boundary scenarios (from `/ba-test-design` if available). Do not invent data or expected results; ask if requirements do not say.
+4. **UAT entry criteria** (all must be met):
+   - system testing is complete, with no Critical or High defects open;
+   - UAT environment and data are ready, and role-based accounts are provisioned;
+   - customer has reviewed and approved the scenario set;
+   - testers have been shown how to record results and report defects.
+5. **Run UAT.** Record each scenario as Pass, Fail, Blocked, or Not run. For failures, record a defect ID and evidence (screenshots, data used). Do not change scenarios mid-run; if a change is needed, record the new version and reason.
+6. **Classify each defect** against the approved AC:
 
-   | Đối chiếu | Loại | Việc tiếp theo |
+   | Comparison | Type | Next action |
    |---|---|---|
-   | AC nói X, hệ thống làm khác X | **Lỗi** | Sửa, chạy lại kịch bản |
-   | AC nói điều mơ hồ, hai bên hiểu khác | **Cần làm rõ** | Chốt cách hiểu bằng văn bản, ghi vào yêu cầu |
-   | AC không nói về điều này | **Thay đổi phạm vi** | Chuyển sang `/ba-change-request` |
-   | Sai do dữ liệu test hoặc môi trường | **Môi trường/dữ liệu** | Sửa môi trường, chạy lại |
-   | Trùng lỗi đã ghi | **Trùng** | Gộp |
+   | AC says X; system behaves differently | **Defect** | Fix and rerun the scenario |
+   | AC is ambiguous; parties interpret it differently | **Clarification needed** | Agree in writing and update requirements |
+   | AC does not cover this behavior | **Scope change** | Refer to `/ba-change-request` |
+   | Test data or environment caused the failure | **Environment/data** | Correct setup and rerun |
+   | Duplicate of an existing defect | **Duplicate** | Merge |
 
-   "Lỗi" ở đây theo nghĩa ISTQB: sản phẩm không đáp ứng yêu cầu hoặc đặc tả của nó. Độ nghiêm trọng: **Nghiêm trọng** (chặn nghiệp vụ chính, mất hay sai dữ liệu), **Cao** (chức năng chính sai, có cách tạm), **Trung bình** (chức năng phụ sai), **Thấp** (giao diện, câu chữ). Bốn mức này là **quy ước làm việc, chưa dẫn từ chuẩn nào** (tôi không tìm được định nghĩa gốc của độ nghiêm trọng và độ ưu tiên); dự án nên có bảng định nghĩa riêng được khách duyệt. Thời hạn sửa theo từng mức do hợp đồng quy định; hỏi thay vì đoán.
-7. **Tiêu chí ra UAT:** mọi kịch bản mức ưu tiên cao đã Đạt; không còn lỗi Nghiêm trọng hoặc Cao; mọi lỗi còn mở có danh sách và được khách chấp nhận bằng văn bản (ghi rõ lỗi nào, sửa khi nào).
-8. **Soạn biên bản nghiệm thu** theo mẫu dưới, khách ký.
+   A "defect" here means the product fails to meet a requirement or specification (ISTQB). Severity: **Critical** (blocks core business or loses/corrupts data), **High** (major function is wrong but has a workaround), **Medium** (minor function is wrong), **Low** (interface or wording). These four levels are **working conventions, not traced to a standard** (original severity and priority definitions were not found); the project should have customer-approved definitions. Fix deadlines per severity come from the contract; ask rather than guess.
+7. **UAT exit criteria:** all high-priority scenarios pass; no Critical or High defects remain open; every remaining open defect is listed and accepted by the customer in writing, including its ID and planned fix date.
+8. **Prepare the acceptance record** from the template below for customer signature.
 
-Xong khi mỗi kịch bản có kết quả, mỗi lỗi có loại và mức, và biên bản nêu rõ các lỗi còn mở khách đã chấp nhận.
+Complete when every scenario has a result, each defect has a type and severity, and the record lists open defects accepted by the customer.
 
-## Quy tắc
+## Rules
 
-- **Không chuyển lỗi thành "thay đổi phạm vi" để né trách nhiệm**, và không chuyển thay đổi thành "lỗi" để khách khỏi trả. Phân loại dựa trên trích dẫn AC, kèm số mục.
-- **Không nhận "đạt" thay người test.** Kết quả do người dùng nghiệp vụ của khách ghi.
-- Che tên người, số điện thoại, email, tài khoản thật trong báo cáo: dùng vai trò hoặc mã.
-- Ảnh chụp và dữ liệu lỗi có thể chứa thông tin khách: kiểm trước khi gửi ra ngoài.
-- Script chỉ đọc `requirements.md` và in kết quả. Không mạng, không ghi file.
+- **Do not reclassify a defect as a scope change to avoid responsibility**, or a scope change as a defect to avoid payment. Classify from the cited AC and its ID.
+- **Do not mark a scenario as passing on the tester's behalf.** The customer's business tester records the result.
+- Mask names, phone numbers, email addresses, and real accounts in reports; use roles or IDs.
+- Screenshots and defect data may contain customer information; review them before sharing externally.
+- The script reads `requirements.md` and prints results only. No network access or file writes.
 
-## Mẫu biên bản nghiệm thu
+## UAT acceptance record template
 
 ```markdown
-# Biên bản nghiệm thu UAT: <dự án> · bản <x>
-Bản yêu cầu đối chiếu: <phiên bản, ngày duyệt> · Môi trường: <tên, phiên bản build> · Giai đoạn: <ngày>
+# UAT acceptance record: <project> · version <x>
+Compared requirements baseline: <version, approval date> · Environment: <name, build version> · Period: <dates>
 
-## Kết quả
-| Mức ưu tiên | Tổng | Đạt | Không đạt | Bị chặn | Chưa chạy |
+## Results
+| Priority | Total | Pass | Fail | Blocked | Not run |
 
-## Lỗi
-| Mã | Kịch bản | Loại | Mức | Trạng thái | Ghi chú |
+## Defects
+| ID | Scenario | Type | Severity | Status | Notes |
 
-## Lỗi còn mở được khách chấp nhận
-| Mã | Mô tả | Sẽ sửa khi nào | Người chấp nhận |
+## Open defects accepted by the customer
+| ID | Description | Planned fix date | Approver |
 
-## Kết luận
-Đạt | Đạt có điều kiện (nêu điều kiện) | Chưa đạt
+## Conclusion
+Pass | Conditional pass (state conditions) | Fail
 
-## Ký nhận
-| Vai trò | Họ tên (hoặc mã) | Ngày |
+## Sign-off
+| Role | Name (or ID) | Date |
 ```
 
-## Theo mô hình giao hàng của dự án
+## Adapt to the project's delivery model
 
-Quy trình ở trên mặc định thiên về **nghiệm thu một đợt ở cuối dự án**. Nếu có `.ba/project.md` trong thư mục dự án, chạy `python3 -I ~/.claude/skills/ba-project-setup/scripts/project_profile.py .ba/project.md --skill ba-uat` và làm theo mục điều chỉnh in ra; khi mâu thuẫn với các bước ở trên thì điều chỉnh thắng. Chưa có tệp thì nói với user rằng đang dùng quy trình mặc định và gợi ý `/ba-project-setup`. Điều khoản hợp đồng thật luôn thắng tệp này.
+The default assumes **one acceptance round at the end of the project**. If `.ba/project.md` exists in the project directory, run `python3 -I ~/.claude/skills/ba-project-setup/scripts/project_profile.py .ba/project.md --lang en --skill ba-uat` and follow its adjustments; those override conflicting steps above. If the file is absent, tell the user this default is in use and suggest `/ba-project-setup`. Actual contract terms always prevail.
 
-## Bước kế
+## Output language
 
-Có lỗi loại "thay đổi phạm vi" → `/ba-change-request`. Cần làm rõ AC với khách → `/to-questionnaire`. UAT đạt → `/orca-handover` hoặc tài liệu bàn giao và hướng dẫn sử dụng.
+Use the requested language for human-facing output. If the user does not specify a language, follow the conversation, including when the user only enters the slash command. Use English when there is no language context. Preserve required IDs, machine-readable fields, and verbatim source quotations.
+
+## Next steps
+
+For a defect classified as a scope change, use `/ba-change-request`. For AC clarification with the customer, use `/to-questionnaire`. After UAT passes, use `/orca-handover` or prepare handover and user guidance.

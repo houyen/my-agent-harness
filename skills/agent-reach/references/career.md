@@ -1,79 +1,73 @@
-# 职场招聘
+# Jobs and careers
 
-LinkedIn、Boss直聘。
+LinkedIn、Boss Zhipin。
 
 ## LinkedIn
 
 ```bash
-# 获取个人资料
+# Get a profile
 mcporter call linkedin.get_person_profile linkedin_username="username" sections="experience,education"
 
-# 搜索人才
+# Search people
 mcporter call linkedin.search_people keywords="AI engineer" location="Shanghai"
 
-# 获取公司资料
+# Get a company profile
 mcporter call linkedin.get_company_profile company_name="openai" sections="posts,jobs"
 
-# 搜索职位
+# Search jobs
 mcporter call linkedin.search_jobs keywords="software engineer" location="Remote" max_pages=2
 ```
 
-> **需要登录**: 首次使用前运行 `uvx mcp-server-linkedin@latest --login`，保存有效登录态。
+> **Authentication required**: Before first use, run `uvx mcp-server-linkedin@latest --login` to save a valid session.
 
-### Fallback 方案
+### Fallback
 
-如果 MCP 不可用，可以用 Jina Reader：
+If MCP is unavailable, use Jina Reader:
 
 ```bash
 curl -s "https://r.jina.ai/https://linkedin.com/in/username"
 ```
 
-## Boss直聘
+## Boss Zhipin
 
-当用户说“帮我配 Boss直聘”时，按本节完成安装、启动专用 Chrome、等待用户手动
-登录和最终验证。不要把 9222 端口等实现细节先甩给用户，也不要替用户输入账号、
-扫码或处理滑块。
+When the user says “help me configure Boss Zhipin”, follow this section to install, launch dedicated Chrome, wait for the user to sign in manually, and perform final verification. Do not burden the user with port 9222 implementation details, and do not enter credentials, scan a QR code, or solve a slider for them.
 
-> **关键区分：登录门槛 ≠ 反爬安全校验。** zhipin.com 落地后可能停在三种页面：
-> 已登录的 `web/geek/job`、未登录的 `web/user/`（扫码登录/手机号登录）、以及
-> 反爬的**安全校验页**（URL 含 `security-check` / `zhipin-security` /
-> `_security_check`）。安全校验页与登录无关：**已登录也会出现**（带 CDP 调试
-> 端口的 Chrome 几乎必现）。绝不用当前页 URL 判断登录态。
+> **Important distinction: the login requirement is not the anti-bot security check.** zhipin.com may open one of three page types:
+> signed-in `web/geek/job`, signed-out `web/user/` (QR/phone sign-in), or
+> the anti-bot **security-check page** (URL contains `security-check` / `zhipin-security` /
+> `_security_check`). It is unrelated to login and **can appear even when signed in** (Chrome with CDP debugging
+> enabled commonly shows it). Never infer login state from the current page URL.
 
-> **双登录态存储（existing-browser 严格 CDP 模式下以浏览器为准）。** 存在两个凭据存储，
-> **都不能删**，但认证的是不同通道：
+> **Two separate login stores (the browser is authoritative in existing-browser strict CDP mode).** Two credential stores exist;
+> **do not delete either**, but they authenticate different channels:
 >
-> | 存储 | 角色 |
+> | Store | Role |
 > |---|---|
-> | `~/.boss-agent/auth/session.enc` | ① 硬性门槛：`_get_browser()` 无条件 `get_token()`，读不到直接 `AuthRequired`，CDP 搜索会在连浏览器前就失败；② **不是**搜索的认证凭据：CDP 复用真 Chrome 的 `contexts[0]` 时，它的 cookies 只在「无 context」分支注入，实际从未生效；③ httpx 通道（低危 op：`status`/`detail`/`cities`/`job_card_httpx`）真用它的 cookies + stoken，code 37 的 `force_refresh()` 也回写它 |
-> | 专用 Chrome profile 内的浏览器 cookie | CDP 模式下 search/greet 等高危 op 实际携带的凭据 |
+> | `~/.boss-agent/auth/session.enc` | 1. Hard prerequisite: `_get_browser()` unconditionally calls `get_token()`; if unavailable, it raises `AuthRequired` and CDP search fails before connecting to the browser. 2. **Not the search credential**: when CDP reuses real Chrome `contexts[0]`, these cookies are injected only in the “no context” branch and are never used. 3. The httpx channel (lower-risk operations `status`/`detail`/`cities`/`job_card_httpx`) does use these cookies + stoken, and code 37 `force_refresh()` writes back to this store.
+> | Browser cookies in the dedicated Chrome profile | Credentials actually sent by higher-risk operations such as search/greet in CDP mode |
 >
-> **`boss status` / `status --live` 只校验 session.enc**——即使报
-> `logged_in: true`，也不代表 CDP 浏览器已登录。所以：
-> 1. 拉起专用 Chrome 后，第一步必须**暂停并让用户肉眼确认**窗口内是已登录
->    状态（右上角有头像），确认后才允许执行搜索；
-> 2. doctor 的 boss 行会直接探测浏览器内有无 wt2 cookie，以它为准；
-> 3. **`AUTH_EXPIRED` 是 ground truth**：搜索报它就直接走登录 runbook
->    （用户在专用窗口登录 → `login --cdp`），禁止再往「安全校验」方向解释；
->    `_security_check` 页面只在 `AUTH_EXPIRED` 不存在时才按滑块处理。
-> 4. 不要为了「清理旧凭据」删除 session.enc；要刷新它就跑 `login --cdp`。
+> **`boss status` / `status --live` check only session.enc**. Even `logged_in: true` does not mean the CDP browser is signed in. Therefore:
+> 1. After launching dedicated Chrome, first **pause and ask the user to visually confirm** that the window is signed in (avatar at top right). Search only after confirmation.
+> 2. The doctor boss row directly probes for a wt2 cookie in the browser; use that result.
+> 3. **`AUTH_EXPIRED` is ground truth**: if a search returns it, follow the login runbook (user signs in in the dedicated window → `login --cdp`); do not explain it as a security-check issue. Treat `_security_check` as a slider challenge only when `AUTH_EXPIRED` is absent.
+> 4. Do not delete session.enc to “clean up old credentials”; run `login --cdp` to refresh it.
 
-> **依赖状态**：所需公开 strict-CDP API 来自 boss-agent-cli 后继拆分 PR #403–#407
-> （#402/#382 已按维护者意见拆分），已全部合并入上游 master。Agent Reach 的安装器锁定
-> 上游固定提交
-> `4c991b77086a203173bf08a4cb64a23af6514fe6`，而不是会移动的 branch；上游发布正式版后
-> 应把安装器切回版本约束。
+> **Dependency status**: The required public strict-CDP APIs came from follow-up boss-agent-cli split PRs #403–#407
+> (#402/#382 were split at maintainers’ request); all have merged upstream. The Agent Reach installer pins
+> a fixed upstream commit
+> `4c991b77086a203173bf08a4cb64a23af6514fe6`, not a moving branch; after upstream publishes a formal release
+> switch the installer back to a version constraint.
 
-体检（无副作用，不搜索）：
+Check status (no side effects; does not search):
 
 ```bash
-agent-reach doctor          # boss 行：off = 未装或 CDP 不通；warn = 链路就绪，
-                            # message 会注明浏览器内有无 wt2 登录 cookie（以浏览器为准）
+agent-reach doctor          # boss row: off = not installed or CDP unreachable; warn = route is ready,
+                            # message states whether the browser has a wt2 login cookie (browser is authoritative)
 ```
 
-搜索 + JD 使用公开 API（`browser_source` / `job_card_browser` / `JobItem.lid`）。
-因为 pipx/uv tool 是隔离环境，普通 `python` 不一定能 import 已安装工具；
-用 `uv run --with` 保证脚本和锁定依赖处于同一解释器环境：
+Search and job-description retrieval use the public API（`browser_source` / `job_card_browser` / `JobItem.lid`）。
+Because pipx/uv tools use isolated environments, plain `python` may not be able to import the installed tool;
+use `uv run --with` to keep the script and pinned dependencies in the same interpreter environment:
 
 ```bash
 uv run --isolated --no-project \
@@ -87,7 +81,7 @@ from boss_agent_cli.platforms.zhipin import BossPlatform
 
 auth = AuthManager(Path.home() / ".boss-agent")
 
-# 严格 CDP 模式：复用已登录浏览器、CDP 失败立即抛错、永不 headless
+# Strict CDP mode: reuse the signed-in browser, fail immediately if CDP fails, never use headless mode
 with BossClient(
     auth,
     cdp_url="http://localhost:9222",
@@ -105,21 +99,21 @@ with BossClient(
         )
         print(item.get("jobName"), post_desc)
 
-# AccountRiskError / EnvironmentRiskError → 立即停止，不自动重试；
-# 明确 token/stoken 过期的 code 37 由 BossClient 最多刷新并重试一次。
+# AccountRiskError / EnvironmentRiskError → stop immediately; do not retry automatically;
+# BossClient refreshes and retries at most once for code 37 explicitly indicating an expired token/stoken.
 PY
 ```
 
-### 环境体检与恢复（抓取前必查）
+### Environment check and recovery (required before fetching)
 
-搜索前若 `agent-reach doctor` 报 boss 为 `off` 或 `warn`，按下面 runbook 排查，不要读源码瞎猜：
+If `agent-reach doctor` reports boss as `off` or `warn` before a search, follow this runbook instead of guessing from source code:
 
-1. **CDP 端口通不通**：
+1. **Check whether the CDP port is reachable**：
    ```bash
-   curl -s http://localhost:9222/json/version   # 有 Browser 字段 = 端口通
+   curl -s http://localhost:9222/json/version   # A Browser field means the port is reachable
    ```
 
-2. **调试 Chrome 没开 / 已关**：按系统启动专用 Chrome（登录态独立，不污染日常浏览器）：
+2. **Debug Chrome is not running or has closed**: start dedicated Chrome for the OS (separate sign-in state; does not affect the everyday browser):
    ```bash
    # macOS
    open -na "Google Chrome" --args --remote-debugging-address=127.0.0.1 \
@@ -137,48 +131,51 @@ PY
    Start-Process chrome.exe -ArgumentList '--remote-debugging-address=127.0.0.1','--remote-debugging-port=9222',"--user-data-dir=$env:USERPROFILE\.boss-chrome-profile",'https://www.zhipin.com/web/geek/job'
    ```
 
-   只绑定回环地址。任何能访问 9222 的进程都能完全控制该 Chrome；不要监听公网。
-   这个专用 profile 要长期复用，以保留稳定登录态；不要每次运行时删除或新建，
-   也不要默认切换到日常主 Chrome。不使用时关闭这个专用窗口。
+   Bind to loopback only. Any process that can access port 9222 can fully control that Chrome; do not listen on a public interface.
+   Reuse this dedicated profile to preserve a stable login session. Do not delete or recreate it for each run,
+   and do not default to the everyday Chrome profile. Close this dedicated window when not in use.
 
-   **拉起后第一步：暂停并让用户肉眼确认窗口内是已登录状态（右上角有头像）。**
-   不要用 `boss status` 代替这一步——它只校验本地 session.enc，不代表浏览器。
+   **First after launch: pause and ask the user to visually confirm that the window is signed in (avatar at top right).**
+   Do not substitute `boss status` for this step: it checks only local session.enc, not the browser.
 
-3. **用户手动登录（浏览器未登录时）**：判定以 doctor 的浏览器 cookie 探测为准
-   （无 wt2 = 浏览器未登录），其次才是用户肉眼确认；`boss status` 只作参考。
-   让用户在这个专用窗口登录或扫码。用户确认完成后，保存 CDP 登录态：
+3. **User sign-in (when the browser is signed out)**: use Doctor’s browser cookie probe as the primary signal
+   (no wt2 means the browser is signed out), then ask the user to confirm visually; `boss status` is only a reference.
+   Ask the user to sign in or scan the QR code in this dedicated window. After the user confirms, save the CDP session:
    ```bash
    boss --cdp-url http://localhost:9222 login --cdp
    ```
 
-   若窗口停在安全校验页（`security-check` / `zhipin-security`），这是反爬挑战、
-   不是登录页：等它自动放行或让用户手动过一下滑块即可，不要当成“未登录”去
-   重新扫码登录。
+   If the window is on a security-check page (`security-check` / `zhipin-security`), it is an anti-bot challenge,
+   not a login page. Wait for it to clear or ask the user to complete the slider; do not treat it as "signed out" and
+   ask them to scan again.
 
-4. **登录态是否有效**（浏览器 cookie 探测 + stoken 是否过期）：
+4. **Check whether the login session is valid** (browser cookie probe and stoken expiry):
    ```bash
-   agent-reach doctor     # 看 boss 行 message 里的浏览器 wt2 cookie 探测结果
-   boss status            # 只反映本地 session.enc，仅作参考
+   agent-reach doctor     # Check the browser wt2 cookie probe in the boss row message
+   boss status            # Reports only local session.enc; reference only
    ```
 
-5. **错误码处置**（搜索/取 JD 时）：
-   - `AUTH_EXPIRED`（用户未登录）→ **ground truth**：CDP 浏览器未登录（不管
-     `boss status` 说什么），直接走第 3 步登录流程 + `login --cdp`，禁止往
-     「安全校验」方向解释；
-   - code 36（ACCOUNT_RISK）→ 立即停，手动到 BOSS 页面处理，不可自动重试；
-   - code 9（RATE_LIMITED）→ 冷却后重试；
-   - code 37 + `环境存在异常` → `ENVIRONMENT_RISK`，立即停止，不刷新 Token、不重新登录、不自动重试；
-   - 只有文案明确表示 token/stoken 过期的 code 37 才是 `TOKEN_REFRESH_FAILED`；客户端最多自动刷新并重试一次，仍失败再重新登录。
+5. **Handle error codes** (during search/job-description retrieval):
+   - `AUTH_EXPIRED` (user is signed out) → **ground truth**: the CDP browser is signed out regardless of what
+     `boss status` says. Follow step 3 and `login --cdp`; do not explain it as a
+     security-check issue.
+   - code 36 (ACCOUNT_RISK) → stop immediately; handle it manually on the BOSS page; no automatic retry.
+   - code 9 (RATE_LIMITED) → wait, then retry.
+   - code 37 with `环境存在异常` (environment anomaly) → `ENVIRONMENT_RISK`; stop immediately; do not refresh the token, sign in again, or retry automatically.
+   - Only code 37 whose message explicitly indicates an expired token/stoken is `TOKEN_REFRESH_FAILED`; the client may refresh and retry once, then require a new sign-in if it still fails.
 
-用户要求开始搜索时，Agent 必须指定严格 CDP 模式（全局选项放在子命令之前）：
+When the user asks to start searching, the agent must specify strict CDP mode（put global options before the subcommand）：
 
 ```bash
 boss --browser-source existing-browser --cdp-url http://localhost:9222 search "大模型" --city 广州 --page 1
 ```
 
-不要无提示连续翻页。boss-agent-cli PR #383 为跨 CLI 进程的普通搜索增加持久
-5–10 秒列表预算；该 PR 合并发布前，Agent 仍应主动串行、降频调用。
+Notify the user before fetching multiple pages in sequence. boss-agent-cli PR #383 adds a persistent 5–10 second listing budget across CLI processes for ordinary searches; until that PR is merged and released, the agent should issue requests serially at a reduced rate.
 
-> **等待属预期，不是卡死**：连续搜索命中节流时，boss-agent-cli 会静默等待 5–10 秒
-> （TTY 下会显示「节流等待 Ns…」提示；Agent Reach 以 `--json` 调用，看不到该提示）。
-> 等待窗口内不要重试、不要拉起新浏览器、不要切换 profile。
+> **Waiting is expected; the process is not stuck**: when consecutive searches hit rate limits, boss-agent-cli waits silently for 5–10 seconds
+> (TTY displays a "rate-limit wait Ns…" notice; Agent Reach calls with `--json`, so this notice is not visible).
+> During the wait, do not retry, launch another browser, or switch profiles.
+
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available. Preserve literal commands, identifiers, and source quotations.

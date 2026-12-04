@@ -1,8 +1,12 @@
 ---
 name: to-spec
-description: "Tổng hợp cuộc trò chuyện hiện tại thành spec rồi ghi ra tracker hoặc file .scratch/. Không phỏng vấn thêm. Gõ tay: /to-spec"
+description: "Synthesize the current conversation into a spec and publish it to a tracker or .scratch/. Do not interview further. Manually invoke with /to-spec. Vietnamese trigger: \"tổng hợp cuộc trò chuyện thành spec\"."
 disable-model-invocation: true
 ---
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
@@ -74,6 +78,6 @@ Any further notes about the feature.
 
 </spec-template>
 
-## Bước kế
+## Next step
 
-Spec xong → `/to-tickets`. Spec cần người duyệt trước khi làm → `/propose`.
+After the spec is ready, use `/to-tickets`. If the spec needs approval before implementation, use `/propose`.

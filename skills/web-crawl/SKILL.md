@@ -17,6 +17,10 @@ metadata:
     scripts: [~/.claude/skills/web-crawl/scripts/web-crawl.py]
 ---
 
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
+
 # Skill: web-crawl
 
 Fetch a web page and turn it into clean markdown for the wiki / an LLM. Backend is a quarantined
@@ -24,7 +28,7 @@ adapter (`harness/web-crawl.config.yaml`, `verified:false`) — the builtin work
 
 ## WHAT
 
-### Purpose và context
+### Purpose and context
 - **Purpose:** turn a URL (or a site) into clean markdown and land it in `raw/` or a wiki draft, never raw HTML.
 - **Trigger (when to use):**
   - User gives a URL and wants its content ("crawl this", "scrape", "fetch the page", "đọc trang này").
@@ -35,16 +39,16 @@ adapter (`harness/web-crawl.config.yaml`, `verified:false`) — the builtin work
 ### Mental model
 `URL → backend (Moli Rust headless default · WebFetch in-session · builtin urllib+regex fallback · premium adapter firecrawl/crawl4ai/jina) → markdown → raw/ or wiki draft → /propose or ingest → wiki`.
 
-### Input và output contract
-| | Field | Required? | Ý nghĩa |
+### Input and output contract
+| | Field | Required? | Meaning |
 |---|---|---|---|
-| In | URL | có | page or site to fetch; or a local `.html` file for `md` mode |
-| In | `--out` path | không | where to save; convention `raw/<slug>.md` |
-| In | premium backend config | không | `backend` + `api_key_env`/`endpoint` + `verified:true` in `harness/web-crawl.config.yaml` |
-| Out | markdown file | có | clean text in `raw/` or a wiki draft |
-| Out | backend disclosure | có | which backend produced it (`moli`, `builtin`, or premium) |
+| In | URL | yes | page or site to fetch; or a local `.html` file for `md` mode |
+| In | `--out` path | no | where to save; convention `raw/<slug>.md` |
+| In | premium backend config | no | `backend` + `api_key_env`/`endpoint` + `verified:true` in `harness/web-crawl.config.yaml` |
+| Out | markdown file | yes | clean text in `raw/` or a wiki draft |
+| Out | backend disclosure | yes | which backend produced it (`moli`, `builtin`, or premium) |
 
-### Rules và capabilities
+### Rules and capabilities
 - RULE-01 (MUST): Markdown, not raw HTML — that is the point (token savings + clean text).
 - RULE-02 (MUST): Respect robots.txt / site Terms; do not crawl auth-walled or disallowed content.
 - RULE-03 (MUST): Default to **Moli** (`moli fetch "<URL>" --dump markdown --wait domstable --timeout-ms 15000` or via `web-crawl.py fetch`) for fast, ~30MB RAM headless JS-rendered extraction. Fall back to `builtin` urllib only when `moli` is unavailable.
@@ -67,28 +71,28 @@ adapter (`harness/web-crawl.config.yaml`, `verified:false`) — the builtin work
 | W03 | effect | config | Recursive whole-site discovery → wire premium backend in `harness/web-crawl.config.yaml`, flip `verified:true` (B02) | premium output | not wired → report limit, do not claim |
 | W04 | effect | markdown | Land in `raw/` or wiki draft, then `/propose` / `ingest` | file saved | never into `wiki/` directly |
 
-Chi tiết từng bước (nguồn chân lý cho W01–W04):
+Detailed steps (authoritative procedure for W01–W04):
 
-1. **Mặc định (1 trang hoặc batch 10–100 URLs, có render JS, ~30MB RAM, không cần API key):**
-   Dùng `web-crawl.py fetch` (tự gọi `moli` dưới nền) hoặc gọi trực tiếp `moli`:
+1. **Default (one page or a batch of 10–100 URLs, JS rendering, ~30MB RAM, no API key):**
+   Use `web-crawl.py fetch` (it calls `moli` in the background) or call `moli` directly:
    ```bash
    python3 ~/.claude/skills/web-crawl/scripts/web-crawl.py fetch "<URL>" --out raw/<slug>.md
-   # hoặc gọi trực tiếp Moli CLI:
+   # Or call the Moli CLI directly:
    moli fetch "<URL>" --dump markdown --wait domstable --timeout-ms 15000 > raw/<slug>.md
    ```
-2. **Fallback offline / không có `moli`:**
-   Nếu máy chưa cài `moli`, `web-crawl.py` tự động rơi về `builtin` (`urllib` + regex HTML→markdown, không render JS) hoặc dùng tool **WebFetch** có sẵn trong phiên. Nếu đã có file HTML local: `web-crawl.py md <file.html>`.
-3. **Crawl đệ quy toàn site (auto-discover link):** cấu hình `backend: firecrawl|crawl4ai|jina` + `api_key_env`/`endpoint` trong `harness/web-crawl.config.yaml`, bật `verified:true`. Nếu đã có danh sách URL, chỉ cần vòng lặp gọi `moli fetch`.
-4. **Lưu kết quả:** ghi markdown vào `raw/` hoặc wiki draft, sau đó dùng `/propose` / `ingest` để đưa vào wiki.
+2. **Offline fallback or missing `moli`:**
+   If `moli` is not installed, `web-crawl.py` automatically falls back to `builtin` (`urllib` + regex HTML-to-Markdown conversion, with no JS rendering) or uses the session's **WebFetch** tool. If a local HTML file already exists, run `web-crawl.py md <file.html>`.
+3. **Recursive whole-site crawl (auto-discover links):** configure `backend: firecrawl|crawl4ai|jina` plus `api_key_env`/`endpoint` in `harness/web-crawl.config.yaml`, and set `verified:true`. If you already have a URL list, a loop that calls `moli fetch` is sufficient.
+4. **Save the result:** write Markdown to `raw/` or a wiki draft, then use `/propose` or `ingest` to add it to the wiki.
 
 ### Branches
-| ID | Kind | Guard | Hành vi | Skip / failure | Rejoin |
+| ID | Kind | Guard | Behavior | Skip / failure | Rejoin |
 |---|---|---|---|---|---|
 | B01 | capability_optional | running in an agent session with WebFetch, page is JS-heavy | use WebFetch instead of the builtin script | no WebFetch → W02 builtin (no JS render, partial) | W04 |
 | B02 | capability_optional | premium backend configured and `verified:true` | crawl via firecrawl/crawl4ai/jina adapter (JS, whole-site) | not wired → stay on builtin, state its limits (RULE-03) | W04 |
 | B03 | user_optional | local HTML already downloaded | `web-crawl.py md <file.html>` instead of fetch | — | W04 |
 
-### Validation và stopping
+### Validation and stopping
 Backend is healthy when `python3 ~/.claude/skills/web-crawl/scripts/web-crawl.py --self-test` passes. Done when the markdown file exists in `raw/` or a draft and the reply names the backend used. Quality of builtin output (extraction, JS content) is review-only, not claimed.
 
 ### Examples

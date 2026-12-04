@@ -1,15 +1,15 @@
 ---
 name: threejs-particle-morph
-description: Đám hạt Three.js (THREE.Points + BufferGeometry) hội tụ từ vị trí ngẫu nhiên thành ảnh hoặc logo theo tiến độ cuộn, lấy mẫu pixel từ canvas ẩn làm toạ độ đích. Gọi khi user nói "particle image", "hạt hội tụ thành logo", "three.js particle scroll", "particle morph", hoặc /threejs-particle-morph.
+description: Morph Three.js particles (THREE.Points + BufferGeometry) from random positions into an image or logo as the page scrolls, using pixels sampled from a hidden canvas as target coordinates. Trigger phrases include "particle image", "hạt hội tụ thành logo", "three.js particle scroll", "particle morph", or /threejs-particle-morph.
 ---
 
-# threejs-particle-morph — hạt hội tụ thành ảnh
+# threejs-particle-morph — morph particles into an image
 
-## Các bước
+## Steps
 
-1. **Lấy toạ độ đích từ ảnh**: vẽ ảnh lên canvas nhỏ (khoảng 160 px cạnh dài), đọc `getImageData`, giữ điểm có alpha và độ sáng đủ ngưỡng. Mỗi điểm cho một hạt: vị trí đích `(x, y, 0)` và màu.
-2. **Vị trí xuất phát**: ngẫu nhiên trong một khối lớn quanh cảnh.
-3. **Mỗi frame**: `pos = lerp(start, target, easeOut(progress))`, `progress` lấy từ tiến độ cuộn của phần tử chứa canvas.
+1. **Sample target coordinates from the image:** draw it to a small canvas (about 160 px on its longest side), read `getImageData`, and keep pixels with sufficient alpha and brightness. Each pixel gives a target position `(x, y, 0)` and a color.
+2. **Starting positions:** distribute particles randomly in a large volume around the scene.
+3. **Each frame:** interpolate `pos = lerp(start, target, easeOut(progress))`; derive `progress` from the containing canvas's scroll position.
 
 ```js
 function sample(img, W = 160, threshold = 40) {
@@ -48,19 +48,22 @@ function update(p) {
 }
 ```
 
-## Quy tắc
+## Rules
 
-- Ảnh cùng nguồn gốc (hoặc có CORS) để `getImageData` không bị chặn (canvas "tainted").
-- Giới hạn số hạt (khoảng 30 nghìn trở xuống); giảm `W` trên điện thoại.
-- Với số hạt lớn, chuyển phép lerp sang vertex shader với `uniform float uProgress` thay vì cập nhật mảng bằng CPU.
-- Giảm chuyển động: hiện ngay trạng thái đích.
-- Dọn dẹp `geometry.dispose()`, `material.dispose()`, `renderer.dispose()` khi gỡ.
+- Use same-origin images or CORS-enabled sources so `getImageData` is not blocked by a tainted canvas.
+- Keep particle count around 30,000 or fewer; lower `W` on phones.
+- For many particles, move the lerp to a vertex shader with `uniform float uProgress` instead of updating the array on the CPU.
+- With reduced motion, show the final target immediately.
+- Dispose of `geometry`, `material`, and `renderer` when removing the component.
 
-## Cạm bẫy
+## Pitfalls
 
-- Trục Y của canvas hướng xuống, của Three.js hướng lên: đã đảo trong `sample`.
-- Logo nền trong suốt cho kết quả sạch nhất; ảnh ảnh chụp cần ngưỡng sáng điều chỉnh.
+- Canvas Y points down while Three.js Y points up; `sample` flips the axis.
+- Transparent-background logos give the cleanest results; photographed images may need a tuned brightness threshold.
 
-## Bước kế
+## Next step
 
-`/playwright-verify`: chụp ở tiến độ 0, 0.5, 1 và kiểm số hạt hiển thị.
+Use `/playwright-verify`: capture at progress 0, 0.5, and 1, and check the visible particle count.
+## Output language
+
+Use an explicitly requested output language; otherwise follow the conversation language. If no preference is clear, use English.

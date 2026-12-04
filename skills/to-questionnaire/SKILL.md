@@ -1,8 +1,12 @@
 ---
 name: to-questionnaire
-description: "Biến một quyết định tôi không tự trả lời được thành bảng câu hỏi gửi cho đúng người (stakeholder, khách hàng). Gõ tay: /to-questionnaire"
+description: "Turn a decision the user cannot answer alone into a questionnaire for the right person (stakeholder or customer). Manually invoke with /to-questionnaire. Vietnamese trigger: \"tạo bảng câu hỏi cho khách hàng/stakeholder\"."
 disable-model-invocation: true
 ---
+
+## Output language
+Follow an explicit language request first, then the language of the conversation, and use English when no language context is available.
+
 
 Turn something the user can't answer alone into a **questionnaire**: a Markdown document they hand to one person to fill in async, or fill out together over a meeting. The recipient holds knowledge the user lacks; the questionnaire pulls it out of them.
 
@@ -53,6 +57,6 @@ A closing catch-all: anything we didn't ask that we should know?
 
 </questionnaire-template>
 
-## Bước kế
+## Next step
 
-Khi nhận được câu trả lời → `/grill-me` để chốt phần còn lại, rồi `/to-spec`.
+After receiving the answers, use `/grill-me` to resolve the remaining questions, then `/to-spec`.
