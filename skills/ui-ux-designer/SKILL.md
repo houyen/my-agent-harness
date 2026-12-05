@@ -20,6 +20,12 @@ Make an existing interface easier to use. Removing and deferring come before res
 | `intent` | `simplify` (keep the visual identity), `redesign` (replace it) | `simplify` |
 | `complaint` | the user's own words about what is wrong | ask |
 
+## Ground rules
+
+- `audit` and `plan` write only the plan, reports and scratch output. Code stays untouched.
+- Other uncommitted changes in the tree belong to someone else: leave them as they are.
+- A capability the tool lacks (a viewport, touch emulation, a real device) is reported as not captured. A workaround needs the owner's approval first.
+
 ## Step 1 — Load the project profile
 
 Read `docs/UI-PROFILE.md` at the project root. It holds users, screens, protected behavior, visual identity, browser tooling, gates and prior decisions. Project instructions and the profile override this skill and every vendored reference.
@@ -30,19 +36,23 @@ Done when every template section is filled or recorded as an open question.
 
 ## Step 2 — Observe
 
-Render each screen at each requested viewport with the tool the profile names. Record what is visible before any scroll, the number of choices at each decision point, and which blocks serve the screen's one main task.
+Render each screen at each requested viewport with the tool the profile names. Capture an image, then evaluate [scripts/measure.js](scripts/measure.js) in the page: controls on the first screen, page height, block positions, and where the main content starts. Note which blocks serve the screen's one main task.
 
-Done when every screen and viewport has a capture, or is listed as not captured with the reason.
+Run the profile's measuring gates on the unchanged build. A gate that is already red goes into the plan with its output and cause.
+
+Done when every screen and viewport has a capture and numbers, or is listed as not captured with the reason, and each gate has a before result.
 
 ## Step 3 — Critique
 
-Apply `references/vendor/impeccable/critique-rubric.md`: the 8-item cognitive load checklist, the heuristic scores, and two or three personas that match the profile's users. Read `operate.md` for task screens. Judge mobile and desktop separately.
+Apply `references/vendor/impeccable/critique-rubric.md`: the 8-item cognitive load checklist, the heuristic scores, and two or three personas that match the profile's users. Judge mobile and desktop separately. Mark a heuristic you could not observe as n/a and total only the scored ones.
+
+Severity: **P0** the main task is invisible or impossible on the first screen; **P1** blocks or misleads; **P2** annoys, a workaround exists; **P3** polish. A claim read from source and not seen on screen says so.
 
 Done when each screen has a load score and findings with location, evidence and severity (P0 to P3).
 
 ## Step 4 — Decide what each block does
 
-Read `distill.md`. Give every visible block one verdict: **keep**, **merge**, **defer** (behind one tap or click), or **remove**, with a one-line reason. Read `adapt.md` for what changes between viewports, `layout.md` for structure, `clarify.md` for labels and messages.
+Read `distill.md`. Give every visible block one verdict: **keep**, **move** (change reading order), **merge**, **defer** (behind one tap or click), or **remove**, with a one-line reason. Read others only when a finding needs them: `adapt.md` (mobile and desktop sections) for viewport differences, `layout.md` for structure, `operate.md` for dense task screens, `clarify.md` when wording may change.
 
 Removing information or a feature needs the user's approval. List those separately.
 
@@ -50,7 +60,7 @@ Done when no block lacks a verdict.
 
 ## Step 5 — Plan
 
-Write the plan where the profile says: screen order by user impact, the verdict table, layout per viewport, a measurable "done when" per screen, and what is out of scope. Stop for approval. `mode: audit` ends after step 4.
+Write the plan where the profile says: before numbers, findings, the verdict table, removals awaiting approval, layout per viewport, ordered steps with their files, tests and gate settings each step breaks, prior decisions it reverses, a measurable "done when" per screen (marked as estimates until built), what is out of scope, what was not checked, and questions for the owner. Stop for approval. `mode: audit` ends after step 4.
 
 ## Step 6 — Build (only an approved plan)
 
@@ -69,6 +79,7 @@ They come from other tools ([sources](references/vendor/SOURCES.md)). Use their 
 - Their commands (`/impeccable ...`, `scripts/impeccable`, `shot`, `detect`, `live`, hooks) are not installed. Use the profile's tools.
 - Links to files that are not in `vendor/` are dead; continue without them.
 - Greetings or fixed first replies in them do not apply.
+- "Ask the user and wait" becomes an open question in your report when you cannot ask. "Spawn assessors" is done inline.
 - `PRODUCT.md` and `DESIGN.md` mentions mean the project profile.
 - Rules about taste (casing, eyebrow labels, palettes) yield to the profile's visual identity when `intent` is `simplify`.
 - `web-interface-guidelines` is written for English copy; skip casing and punctuation rules that do not fit the project's language.
