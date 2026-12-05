@@ -20,7 +20,7 @@ Flags:
 - `--no-verify`: skip running demo.sh + test-broad.sh after install
 - `--clean`: remove a previous install first
 - `--with-wiki`: seed an `llmwiki/` skeleton (raw/, wiki/..., index.md, log.md). Directories only; no rule guards the wiki any more
-- `--with-skills`: install the 59 bundled skills in `skills/` into `~/.agents/skills` with symlinks from `~/.claude/skills`. Offline, verified against `skills/SHA256SUMS`, no network or external source. `SKILLS_LIST=a,b` to pick a subset
+- `--with-skills`: install the 60 bundled skills in `skills/` into `~/.agents/skills` with symlinks from `~/.claude/skills`. Offline, verified against `skills/SHA256SUMS`, no network or external source. `SKILLS_LIST=a,b` to pick a subset
 - `--with-knowledgelib`: register the KnowledgeLib MCP server globally (see below)
 - `--with-rtk`: install the global rtk hook if the machine does not have it (`rtk init -g --auto-patch`)
 - `--no-hooks`: install without session hooks (no `.claude/settings.json` or `.codex/hooks.json` wiring). CI and pre-commit still install; R20 and R22 then no longer block while an agent runs. Idea borrowed from the `minimal` profile of ECC (see `docs/EXTERNAL-HARNESSES.md`)
@@ -36,7 +36,7 @@ One harness, four layers. Each layer works without the ones below it.
 | Layer | What | Where | Needs |
 |---|---|---|---|
 | 1. Policy | One `policy.yaml` generates the wiring (hooks, CI, pre-commit) and the rules R4, R8, R20, R22 that actually guard | `policy.yaml`, `gen-converters.py`, `out/` | nothing else |
-| 2. Skills | 59 skills, offline install, checksummed, provenance in `skills/NOTICE.md` | `skills/` | layer 1 is not required |
+| 2. Skills | 60 skills, offline install, checksummed, provenance in `skills/NOTICE.md` | `skills/` | layer 1 is not required |
 | 3. Machine profile | `~/.claude` settings, skill symlinks, tool list; checked by `profile.py` and `harness-doctor.py` | `profiles/personal/` | layers 1 and 2 |
 | 4. Optional add-ons | KnowledgeLib (R19-R21), usage statusline, a private repo for project memory | `--with-knowledgelib`, `--with-statusline`, `--private` | nothing is forced |
 
@@ -44,7 +44,7 @@ How other open-source harnesses (superpowers, ECC, addyosmani/agent-skills, Trel
 
 ## Bundled skills (`skills/`)
 
-59 skills ship with the repo and install **offline, with no external source**. Origin and license of each are in `skills/NOTICE.md`.
+60 skills ship with the repo and install **offline, with no external source**. Origin and license of each are in `skills/NOTICE.md`.
 
 English is the primary language for public skill guides. Existing Vietnamese trigger phrases and slash commands work as before. For example, “Write the test first for this feature” and “Viết test trước cho tính năng này” both invoke the `tdd` workflow in clients that support automatic skill invocation. To request a different output language, say “Viết test trước cho tính năng này và giải thích bằng tiếng Anh.” When no output language is specified, the skill follows the conversation language, including when you enter a slash command on its own. With no language context, it defaults to English. Code identifiers, machine-readable fields and verbatim quotations keep their required form.
 
@@ -68,6 +68,7 @@ English is the primary language for public skill guides. Existing Vietnamese tri
 | `scroll-effects` | Seven vanilla scroll effects | Rheinmir/setup, MIT |
 | `next` | Suggests the next skill from the current situation (manual `/next`) | Original to this repo, MIT |
 | `blur`, `css-scroll-driven-native`, `dark-mode-maker`, `design-taste-frontend`, `gsap-scrolltrigger-pin`, `infinite-webgl-grid`, `lenis-smooth-scroll`, `mask-reveal-transition`, `redesign-existing-projects`, `svg-stroke-reveal`, `threejs-particle-morph`, `timeline`, `tour-guide` | 13 front-end / motion skills, rewritten from scratch | Original to this repo, MIT (2026-11-28) |
+| `ui-ux-designer` | Audit and simplify an existing UI; reads the project's `docs/UI-PROFILE.md`; agent in `agents/ui-ux-designer.md` (symlink into `~/.claude/agents/` by hand) | This repo, MIT; vendored references from impeccable (Apache-2.0), emilkowalski/skills (MIT), vercel-labs/web-interface-guidelines (MIT) |
 
 - `caveman*` is a personal preference: installed, but the harness does not switch the mode on (`CLAUDE.md.template` does not force it).
 - `orca-cli` ships with the Orca app; `failure-flywheel` is not bundled because it writes into `llmwiki/wiki/` (rules removed).
