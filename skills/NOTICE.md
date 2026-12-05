@@ -420,3 +420,9 @@ code was copied from those versions or from third-party sources:
 `svg-stroke-reveal`, `threejs-particle-morph`, `timeline`, `tour-guide`.
 `next` (added 2026-11-27) is also original to this repository.
 They name public libraries (Three.js, GSAP, Lenis) and web platform APIs only as things to use; those libraries are not vendored.
+
+## ui-ux-designer (added 2026-12-05)
+
+`ui-ux-designer`: `SKILL.md` and `references/profile-template.md` are original to this repository (MIT).
+`references/vendor/` holds unmodified copies, each with its upstream license: pbakaus/impeccable (Apache-2.0, with its NOTICE.md),
+emilkowalski/skills `mobile-native` (MIT), vercel-labs/web-interface-guidelines (MIT). Commits and paths: `references/vendor/SOURCES.md`.
