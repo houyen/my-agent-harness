@@ -67,7 +67,7 @@ English is the primary language for public skill guides. Existing Vietnamese tri
 | `teach-me` | Explain one thing in seven steps, proven by running it | Rheinmir/setup, MIT (rewritten) |
 | `scroll-effects` | Seven vanilla scroll effects | Rheinmir/setup, MIT |
 | `next` | Suggests the next skill from the current situation (manual `/next`) | Original to this repo, MIT |
-| `blur`, `css-scroll-driven-native`, `dark-mode-maker`, `design-taste-frontend`, `gsap-scrolltrigger-pin`, `infinite-webgl-grid`, `lenis-smooth-scroll`, `mask-reveal-transition`, `redesign-existing-projects`, `svg-stroke-reveal`, `threejs-particle-morph`, `timeline`, `tour-guide` | 13 front-end / motion skills, rewritten from scratch | Original to this repo, MIT (2026-11-28) |
+| `blur`, `css-scroll-driven-native`, `dark-mode-maker`, `design-taste-frontend`, `gsap-scrolltrigger-pin`, `infinite-webgl-grid`, `lenis-smooth-scroll`, `mask-reveal-transition`, `redesign-existing-projects`, `svg-stroke-reveal`, `threejs-particle-morph`, `timeline`, `tour-guide` | 13 front-end / motion skills, rewritten from scratch | Original to this repo, MIT (2026-11-28); `design-taste-frontend` also adapts ideas from google-gemini/demolab `gemini-frontend-design` (Apache-2.0, rewritten, 2026-12-09) |
 | `ui-ux-designer` | Audit and simplify an existing UI; reads the project's `docs/UI-PROFILE.md`; agent in `agents/ui-ux-designer.md` (symlink into `~/.claude/agents/` by hand) | This repo, MIT; vendored references from impeccable (Apache-2.0), emilkowalski/skills (MIT), vercel-labs/web-interface-guidelines (MIT) |
 
 - `caveman*` is a personal preference: installed, but the harness does not switch the mode on (`CLAUDE.md.template` does not force it).

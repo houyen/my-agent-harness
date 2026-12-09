@@ -64,7 +64,7 @@ Hướng dẫn các skill public dùng tiếng Anh làm ngôn ngữ chính. Các
 | `teach-me` | Giải thích một thứ theo 7 bước, chứng bằng chạy thật | Rheinmir/setup, MIT (viết lại) |
 | `scroll-effects` | 7 hiệu ứng cuộn vanilla | Rheinmir/setup, MIT |
 | `next` | Gợi ý skill kế tiếp theo tình hình (gõ tay `/next`) | Gốc của repo này, MIT |
-| `blur`, `css-scroll-driven-native`, `dark-mode-maker`, `design-taste-frontend`, `gsap-scrolltrigger-pin`, `infinite-webgl-grid`, `lenis-smooth-scroll`, `mask-reveal-transition`, `redesign-existing-projects`, `svg-stroke-reveal`, `threejs-particle-morph`, `timeline`, `tour-guide` | 13 skill giao diện / chuyển động, viết lại từ đầu | Gốc của repo này, MIT (2026-11-28) |
+| `blur`, `css-scroll-driven-native`, `dark-mode-maker`, `design-taste-frontend`, `gsap-scrolltrigger-pin`, `infinite-webgl-grid`, `lenis-smooth-scroll`, `mask-reveal-transition`, `redesign-existing-projects`, `svg-stroke-reveal`, `threejs-particle-morph`, `timeline`, `tour-guide` | 13 skill giao diện / chuyển động, viết lại từ đầu | Gốc của repo này, MIT (2026-11-28); `design-taste-frontend` còn lấy ý từ google-gemini/demolab `gemini-frontend-design` (Apache-2.0, viết lại, 2026-12-09) |
 | `ui-ux-designer` | Chấm và đơn giản hoá giao diện có sẵn; đọc `docs/UI-PROFILE.md` của dự án; agent ở `agents/ui-ux-designer.md` (tự symlink vào `~/.claude/agents/`) | Repo này, MIT; tài liệu chép từ impeccable (Apache-2.0), emilkowalski/skills (MIT), vercel-labs/web-interface-guidelines (MIT) |
 
 - `caveman*` chỉ là sở thích cá nhân: cài sẵn nhưng harness không bật mode (`CLAUDE.md.template` không ép).

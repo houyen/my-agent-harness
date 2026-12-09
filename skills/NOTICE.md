@@ -426,3 +426,10 @@ They name public libraries (Three.js, GSAP, Lenis) and web platform APIs only as
 `ui-ux-designer`: `SKILL.md` and `references/profile-template.md` are original to this repository (MIT).
 `references/vendor/` holds unmodified copies, each with its upstream license: pbakaus/impeccable (Apache-2.0, with its NOTICE.md),
 emilkowalski/skills `mobile-native` (MIT), vercel-labs/web-interface-guidelines (MIT). Commits and paths: `references/vendor/SOURCES.md`.
+
+## design-taste-frontend update (2026-12-09)
+
+`design-taste-frontend/references/format-and-clutter-rules.md` and the matching lines in its `SKILL.md` adapt design ideas from
+google-gemini/demolab `skills/gemini-frontend-design` (Apache-2.0, commit `482f4ef68d6faf4daca4443aca7a63d073f8f21d`,
+https://github.com/google-gemini/demolab). The text was rewritten for this repository; no text was copied. Rules that do not fit
+(image generation, em-dash ban, tight display line-height) were left out. The skill stays under this repository's MIT License.
