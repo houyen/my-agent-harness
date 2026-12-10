@@ -1,12 +1,12 @@
 # Format and clutter rules
 
-Read after step 2 of `SKILL.md`. These are taste rules, not measured results. The project's `docs/UI-PROFILE.md`, an existing design system, or an explicit user request overrides any rule here.
+These are taste rules, not measured results and not accessibility requirements. The precedence in `SKILL.md` applies. Real defects are in [defect-checks.md](defect-checks.md).
 
 ## 1. Pick the opening screen by page format
 
 - **Open straight into content** for news, blogs, dashboards, documentation, directories, utility tools and résumés. Put the masthead, story grid, workspace or document sheet in the first viewport. Never push the real content below a full-height banner.
 - **A hero is allowed** for brands, products, storefronts, events, portfolios and long-form stories. Even then:
-  - Do not split it into a half-width headline column beside a media box.
+  - Do not split it into a half-width headline column beside a media box. This does not apply when the box is the tool itself (an input form, a search field).
   - Let the headline or the lead visual use the full width, the centre, or depth.
   - Use at most one or two short supporting lines (about 25 words) and one primary action.
   - Do not end the hero with a row of three or four stats or specs.
@@ -14,18 +14,18 @@ Read after step 2 of `SKILL.md`. These are taste rules, not measured results. Th
 
 ## 2. Type details
 
-- Body text uses at most three sizes. Tell subheadings, buttons and labels apart by weight, family and colour, not by extra in-between sizes. Hero display type and the brand wordmark are exempt. A dense dashboard or data table may add a fourth size.
+- Body text uses at most three sizes. Tell subheadings, buttons and labels apart by weight, family and colour, not by extra in-between sizes. Hero display type and the brand wordmark are exempt. A dense dashboard or data table may add a fourth size, and a dense data grid on a phone a fifth.
 - Keep body paragraphs and lists at one size. No oversized lead paragraph above smaller ones.
 - Show numbers (prices, timers, counts) with `font-variant-numeric: tabular-nums` in the body font. Add a monospace family only for code, documentation or terminal tools.
 - Use sentence case for labels and table headers. No tracked-out ALL CAPS micro-labels.
-- Nothing under 13 px above the fold.
-- Text with stacked diacritics (Vietnamese) needs `line-height` of at least 1.1, even for display sizes. Check the rendered result for clipped marks.
+- Nothing under 13 px above the fold. Cells of a dense data grid on a phone may go lower, never under 11 px. Both numbers are conventions: accessibility standards set no minimum font size.
+- Text with stacked diacritics (Vietnamese) needs `line-height` of at least 1.1, even for display sizes.
 
 ## 3. Cut these
 
 - Eyebrow or kicker lines above a heading. Start the section with the heading.
-- Decorative chips, badges and category tags of any shape. Bordered or pill shapes belong to controls and real status cells in tables.
-- Numbered headings (`01`, `02`, Roman numerals) unless the steps are a real sequence. Fake "LIVE" dots, "scroll" cues and rotated edge text.
+- Decorative chips, badges and category tags of any shape. A label that carries data (a status, a category needed to read a table or list) is not decorative.
+- Numbered headings (`01`, `02`, Roman numerals) used as ornament. Real order keeps its numbers: legal clauses, instruction steps, ranked results. Fake "LIVE" dots, "scroll" cues and rotated edge text.
 - A second button next to every primary button. Give each content section at most one primary action.
 - Clusters of bordered buttons for choosing a mode, size or filter. Use a segmented toggle, tabs, radios, a switch or a `<select>`.
 - Cards inside cards. Group with spacing, a 1 px divider or a surface tint.
@@ -33,7 +33,7 @@ Read after step 2 of `SKILL.md`. These are taste rules, not measured results. Th
 
 ## 4. Colour defaults to question
 
-Models drift to cream or beige with terracotta, and to dark slate with a neon purple glow. Use them only when the brief calls for them. Otherwise look at the subject's real materials and audience, and consider bold colour blocking, deep dark tones (roast, forest, ink, marine), cool stone or silver, light pastels, or plain gallery white.
+Models drift to cream or beige with terracotta, and to dark slate with a neon purple glow. Seeing one is a question to ask (did the brief or the brand choose it?), not a violation on its own. If nothing chose it, look at the subject's real materials and audience, and consider bold colour blocking, deep dark tones (roast, forest, ink, marine), cool stone or silver, light pastels, or plain gallery white.
 
 ## 5. Copy and images
 

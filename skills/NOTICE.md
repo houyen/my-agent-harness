@@ -433,3 +433,5 @@ emilkowalski/skills `mobile-native` (MIT), vercel-labs/web-interface-guidelines 
 google-gemini/demolab `skills/gemini-frontend-design` (Apache-2.0, commit `482f4ef68d6faf4daca4443aca7a63d073f8f21d`,
 https://github.com/google-gemini/demolab). The text was rewritten for this repository; no text was copied. Rules that do not fit
 (image generation, em-dash ban, tight display line-height) were left out. The skill stays under this repository's MIT License.
+`design-taste-frontend/references/defect-checks.md`, `design-taste-frontend/scripts/check.js` and
+`ui-ux-designer/references/audit-report.md` are original to this repository (MIT).
