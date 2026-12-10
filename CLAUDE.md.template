@@ -4,6 +4,11 @@
 
 Prefix mọi lệnh bằng `rtk` (kể cả trong chain `&&`). Không có filter riêng thì rtk pass-through, luôn an toàn.
 
+## Đọc repo và giao việc sinh test/config
+
+- Dùng `rg` hoặc `rg --files` để tìm file, symbol và nơi gọi. Đọc đoạn nguồn liên quan trước, rồi mở rộng khi cần thêm ngữ cảnh. Dùng RTK cho đầu ra lệnh nếu đã cài.
+- Khi giao sinh test hoặc config, ghi hành vi cần kiểm hoặc giá trị cần đạt, đường dẫn đích, file mẫu gần nhất nếu có và lệnh xác minh. Lấy quy ước fixture, import hoặc cấu trúc từ file mẫu. Kiểm diff và chạy lệnh xác minh trước khi bàn giao.
+
 ## Git Security & Secret Protection
 
 - KHÔNG stage/commit `.env*`, `*.pem`, `*.key`, `*token*`, `*credential*`, `service-account*.json`.
