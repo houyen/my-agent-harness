@@ -1,6 +1,6 @@
 ---
 name: redesign-existing-projects
-description: Upgrade an existing website or app without breaking behavior. Audit the current design, identify generic patterns, and revise in layers. Trigger phrases include "redesign", "làm đẹp lại trang này", "nâng cấp giao diện", "audit UI", or /redesign-existing-projects. For a new page, use `design-taste-frontend`.
+description: Restyle an existing website or app without breaking behavior: find generic patterns and revise the presentation in layers. Trigger phrases include "redesign", "làm đẹp lại trang này", "nâng cấp giao diện", or /redesign-existing-projects. For a new page use `design-taste-frontend`; for an audit without code changes, or to decide what to remove, use `ui-ux-designer`.
 ---
 
 # redesign-existing-projects — controlled interface upgrades
@@ -9,7 +9,7 @@ Principle: **do not change behavior**. Each pass changes presentation only and h
 
 ## Workflow
 
-1. **Capture the current state** at 360, 768, and 1280 px (`/playwright-verify`). Save these as the baseline.
+1. **Capture the current state** at 360, 768, and 1280 px with the browser tool the project allows. Save these as the baseline. If the tool lacks a capability, stop and ask.
 2. **Audit** using the table below; record each issue on one line with location, problem, and severity (high/medium/low).
 3. **Lock tokens:** gather scattered colors, type sizes, and spacing values into CSS variables before changing the interface.
 4. **Revise in layers**, with one small commit per layer: typography → spacing → color → layout → motion.

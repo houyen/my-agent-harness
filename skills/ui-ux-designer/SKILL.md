@@ -46,6 +46,8 @@ Done when every screen and viewport has a capture and numbers, or is listed as n
 
 Apply `references/vendor/impeccable/critique-rubric.md`: the 8-item cognitive load checklist, the heuristic scores, and two or three personas that match the profile's users. Judge mobile and desktop separately. Mark a heuristic you could not observe as n/a and total only the scored ones.
 
+Then run `../design-taste-frontend/references/defect-checks.md` and, as taste questions, `../design-taste-frontend/references/format-and-clutter-rules.md` (skip either if that skill is not installed, and say so).
+
 Severity: **P0** the main task is invisible or impossible on the first screen; **P1** blocks or misleads; **P2** annoys, a workaround exists; **P3** polish. A claim read from source and not seen on screen says so.
 
 Done when each screen has a load score and findings with location, evidence and severity (P0 to P3).
@@ -56,11 +58,11 @@ Read `distill.md`. Give every visible block one verdict: **keep**, **move** (cha
 
 Removing information or a feature needs the user's approval. List those separately.
 
-Done when no block lacks a verdict.
+Done when no block lacks a verdict. With `mode: audit`, report in the shape of [references/audit-report.md](references/audit-report.md) and stop.
 
 ## Step 5 — Plan
 
-Write the plan where the profile says: before numbers, findings, the verdict table, removals awaiting approval, layout per viewport, ordered steps with their files, tests and gate settings each step breaks, prior decisions it reverses, a measurable "done when" per screen (marked as estimates until built), what is out of scope, what was not checked, and questions for the owner. Stop for approval. `mode: audit` ends after step 4.
+Write the plan where the profile says: before numbers, findings, the verdict table, removals awaiting approval, layout per viewport, ordered steps with their files, tests and gate settings each step breaks, prior decisions it reverses, a measurable "done when" per screen (marked as estimates until built), what is out of scope, what was not checked, and questions for the owner. Stop for approval.
 
 ## Step 6 — Build (only an approved plan)
 
