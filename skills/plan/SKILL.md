@@ -38,7 +38,7 @@ If something is not in the PLAN, the executing agent does not have it. A low-cos
    - [ ] Step 3: minimal implementation (actual code)
    - [ ] Step 4: rerun → PASS
    ```
-   Code-changing steps must include actual code; commands must be exact and include expected output. Follow existing patterns; do not opportunistically refactor.
+   Code-changing steps must include actual code; commands must be exact and include expected output. For new tests or config, state the expected behavior or values and cite the closest existing file when available. Use that reference for fixtures, imports, or structure. Review the diff and run the verification command before reporting completion. Follow existing patterns; do not opportunistically refactor.
 6. **Self-review and fix in place:** (a) every `FR-xxx` is assigned to a task; (b) no placeholders: `TBD`, "handle errors appropriately", "write tests for the above" without code, "same as Task N"; (c) function/type names match across tasks.
 7. **Task brief** (when assigning another agent) — one brief per task; copy the task and `Shared constraints` VERBATIM, do not summarize. Include: **what to do · completion condition (one measurable command) · prohibitions · budget · report**. Follow repo-specific dispatch rules (for example, `AGENTS.md` or worktrees).
 
