@@ -435,3 +435,9 @@ https://github.com/google-gemini/demolab). The text was rewritten for this repos
 (image generation, em-dash ban, tight display line-height) were left out. The skill stays under this repository's MIT License.
 `design-taste-frontend/references/defect-checks.md`, `design-taste-frontend/scripts/check.js` and
 `ui-ux-designer/references/audit-report.md` are original to this repository (MIT).
+
+## testing vocabulary update (2026-12-11)
+
+The oracle, property-test and test-purpose guidance added to `tdd` (`SKILL.md`, `tests.md`) and `ba-test-design` (`SKILL.md`)
+draws on ideas from Alperen Keles, "A Better Vocabulary for Testing" (2025-08-16,
+https://alperenkeles.com/posts/vocab-for-testing/). The text was written for this repository; no text was copied.
