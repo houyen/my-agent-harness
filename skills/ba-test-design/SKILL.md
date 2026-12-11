@@ -3,7 +3,7 @@ name: ba-test-design
 description: "Design a minimal pairwise/t-way combination test suite from requirements or a specification: identify parameters, values, and constraints, generate a test table, attach expected results, and trace tests to requirements. Manual invocation: /ba-test-design"
 disable-model-invocation: true
 metadata:
-  origin: "Process inspired by ideas in omkamal/pypict-claude-skill (MIT, 2026-11-28), rewritten in original wording; no code or text copied and no pypict package used. scripts/pairwise.py is original and uses only the standard library."
+  origin: "Process inspired by ideas in omkamal/pypict-claude-skill (MIT, 2026-11-28), rewritten in original wording; no code or text copied and no pypict package used. 2026-12-11: oracle and test-purpose guidance based on ideas in alperenkeles.com/posts/vocab-for-testing, rewritten in original wording. scripts/pairwise.py is original and uses only the standard library."
 ---
 
 # ba-test-design
@@ -19,8 +19,9 @@ Turn requirements into a small test set that still covers every pair of values (
 5. **Generate the test table:**
    `python3 -I ~/.claude/skills/ba-test-design/scripts/pairwise.py .scratch/<feature-slug>/pairwise-model.json --format md`
    Add `--strength 3` for high-risk areas. Output includes test count, required pair count, and pairs that constraints make impossible to cover.
-6. **Attach an expected result to every row**, based on requirements. If requirements do not specify it, write "Unclear" and ask.
+6. **Attach an expected result to every row**, based on requirements. This is the row's oracle. When requirements fix no exact value but do state something that must always hold (a total is conserved, a retry creates no duplicate), record that property as the expected result. If they state neither, write "Unclear" and ask.
 7. **Add negative and boundary cases outside the model:** invalid format, empty input, oversized input, and incorrect access rights. Parameter combinations do not cover these cases.
+   Then check which other claims the requirements make: performance (limit and load), security (attack the feature must resist), fault tolerance (network drop or delay, full or failing disk, process killed midway). Add a case for each claim, with its measurable oracle. A claim without a threshold goes to the unresolved list; one the requirements never mention is a question for the user, not an invented test.
 8. **Write `.scratch/<feature-slug>/test-cases.md`** with columns for test ID, parameter values, expected result, and related requirement ID (if any).
 
 Complete when every row has an expected result or is listed as unresolved, and every requirement has at least one test row.

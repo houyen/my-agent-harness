@@ -75,3 +75,33 @@ test("calculateTotal sums line items", () => {
   expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
 });
 ```
+
+## Property tests
+
+Use a property when you can state what must always be true, even without knowing each exact output.
+
+| Property | Shape |
+|---|---|
+| Roundtrip | `decode(encode(x))` equals `x` |
+| Idempotence | `normalize(normalize(x))` equals `normalize(x)` |
+| Invariant | a transfer never changes the sum of both balances |
+| Agreement | the optimized version returns what the simple, obviously correct version returns |
+| Relation between runs | adding a filter never returns more rows |
+
+```typescript
+// Generated inputs, property as oracle (fast-check)
+test("parsing a formatted amount returns the original amount", () => {
+  fc.assert(
+    fc.property(fc.integer({ min: 0, max: 1_000_000_000 }), (cents) => {
+      expect(parseAmount(formatAmount(cents))).toBe(cents);
+    }),
+  );
+});
+```
+
+Limits:
+
+- One property rarely pins down behavior. A sort that returns `[]` is idempotent. Pair the property with at least one exact example.
+- The property must be true of the real domain. Floating-point addition is not associative.
+- A second implementation that shares code or assumptions with the first shares its bugs.
+- Make failures reproducible: record the seed or the failing input.
