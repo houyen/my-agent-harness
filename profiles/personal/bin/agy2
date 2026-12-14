@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# agy2 — Antigravity CLI launcher for secondary isolated profile (worker2)
+# Isolates authentication, history, and config in ~/.gemini-profiles/worker2
+# ==============================================================================
+
+REAL_HOME="${REAL_HOME:-$HOME}"
+PROFILE_DIR="${AGY2_PROFILE_DIR:-$REAL_HOME/.gemini-profiles/worker2}"
+
+mkdir -p "$PROFILE_DIR"
+
+# Ensure essential user configs and tool paths are linked
+for item in .gitconfig .gitignore_global .ssh .local; do
+  if [ -e "$REAL_HOME/$item" ] && [ ! -e "$PROFILE_DIR/$item" ]; then
+    ln -sf "$REAL_HOME/$item" "$PROFILE_DIR/$item"
+  fi
+done
+
+# Ensure isolated macOS Keychain exists and is unlocked (prevents errSecNoDefaultKeychain -25307 popup on hourly OAuth refresh).
+# Note: Do not name this login.keychain-db because macOS securityd binds that filename to the OS login password.
+if [ "$(uname -s)" = "Darwin" ] && [ -x /usr/bin/security ]; then
+  KEYCHAIN_DB="$PROFILE_DIR/Library/Keychains/agy2.keychain-db"
+  if [ ! -f "$KEYCHAIN_DB" ]; then
+    mkdir -p "$PROFILE_DIR/Library/Keychains" "$PROFILE_DIR/Library/Preferences"
+    HOME="$PROFILE_DIR" /usr/bin/security create-keychain -p "" "$KEYCHAIN_DB" >/dev/null 2>&1
+    HOME="$PROFILE_DIR" /usr/bin/security set-keychain-settings "$KEYCHAIN_DB" >/dev/null 2>&1
+  fi
+  if ! HOME="$PROFILE_DIR" /usr/bin/security default-keychain >/dev/null 2>&1; then
+    HOME="$PROFILE_DIR" /usr/bin/security list-keychains -d user -s "$KEYCHAIN_DB" >/dev/null 2>&1
+    HOME="$PROFILE_DIR" /usr/bin/security default-keychain -d user -s "$KEYCHAIN_DB" >/dev/null 2>&1
+  fi
+  HOME="$PROFILE_DIR" /usr/bin/security unlock-keychain -p "" "$KEYCHAIN_DB" >/dev/null 2>&1
+fi
+
+# Ensure original PATH is retained
+export PATH="$REAL_HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+# Resolve real agy binary (prefer ~/.local/bin/agy, fallback to PATH)
+AGY_BIN="$REAL_HOME/.local/bin/agy"
+if [ ! -x "$AGY_BIN" ]; then
+  AGY_BIN="$(command -v agy || true)"
+fi
+if [ -z "$AGY_BIN" ] || [ ! -x "$AGY_BIN" ]; then
+  echo "agy2: agy binary not found (install Antigravity CLI first)" >&2
+  exit 127
+fi
+
+# Run agy with isolated profile HOME
+export HOME="$PROFILE_DIR"
+exec "$AGY_BIN" "$@"

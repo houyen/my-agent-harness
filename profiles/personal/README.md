@@ -11,12 +11,14 @@ Chỉ memory dự án còn ở repo riêng; `--private DIR` hoặc `MAH_PRIVATE_
 | `skills.json` | Skill riêng (hiện để trống), skill ngoài (Orca, knowledgelib) và công cụ CLI cần có. Skill công khai = mọi thư mục `skills/`. |
 | `skill-hints.json` | Cụm từ → skill gợi ý cho hook `bin/skill-hint.py` (UserPromptSubmit). Hook chỉ in tối đa 2 gợi ý, không chạy skill, tắt bằng `SKILL_HINT_OFF=1`. Log tên skill ở `~/.claude/skill-hint.log`. |
 | `Brewfile` | Công cụ cài qua Homebrew. |
+| `bin/agy2` | Launcher cho tài khoản Antigravity CLI thứ hai (`~/.gemini-profiles/worker2`), được symlink vào `~/.local/bin/agy2`. Tự khởi tạo và mở khóa keychain riêng `agy2.keychain-db` trên macOS để tránh lỗi `Keychain Not Found (-25307)` mỗi 1 giờ khi refresh OAuth token. |
 
 ## Máy mới
 
 1. Cài Homebrew, rồi `brew bundle --file profiles/personal/Brewfile`.
 2. Cài tay:
    - Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`.
+   - Antigravity CLI (`agy`) nếu dùng.
    - Orca (ứng dụng). Orca tự cài `orca-cli`, `orca-computer-use` và hook của nó.
    - Codex (tuỳ chọn).
 3. `bash install.sh --profile personal --with-moli` (thêm `--private <repo-riêng>/claude-profile` nếu có skill riêng)
@@ -28,7 +30,7 @@ Chỉ memory dự án còn ở repo riêng; `--private DIR` hoặc `MAH_PRIVATE_
    - `rtk init -g`
    - `python3 bin/usage/install.py install` (statusline)
 5. Khôi phục memory: `bash <repo-riêng>/claude-profile/restore-memory.sh`.
-6. Đăng nhập bằng tay: `claude`, `gh auth login`, opencode.
+6. Đăng nhập bằng tay: `claude`, `gh auth login`, opencode, `agy login`, `agy2 login` (nếu dùng tài khoản Antigravity thứ hai; đăng nhập `agy2` xong có thể chạy lại `python3 bin/usage/install.py install` để gắn statusline cho `worker2`).
 7. Kiểm: `python3 bin/harness-doctor.py --profile personal`.
 
 ## Lệnh

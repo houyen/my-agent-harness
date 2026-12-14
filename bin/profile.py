@@ -54,6 +54,14 @@ def wanted_links(spec, priv):
     return out
 
 
+def profile_bins(pdir):
+    """Các script thực thi đi kèm profile (profiles/<tên>/bin/*) → cài symlink vào ~/.local/bin/."""
+    bdir = pdir / "bin"
+    if not bdir.is_dir():
+        return []
+    return sorted(p for p in bdir.iterdir() if p.is_file() and not p.name.startswith("."))
+
+
 def legacy_hooks(settings):
     found = []
     for event, groups in (settings.get("hooks") or {}).items():
@@ -143,6 +151,10 @@ def evaluate(profile, priv_arg):
             issues.append(("error", f"thiếu ~/.claude/{doc}"))
         elif dst.read_bytes() != (pdir / doc).read_bytes():
             issues.append(("warn", f"~/.claude/{doc} khác bản profile"))
+    for src in profile_bins(pdir):
+        dst = home() / ".local/bin" / src.name
+        if not dst.is_symlink() or dst.resolve() != src.resolve():
+            issues.append(("error", f"bin {src.name}: chưa link tới {src}"))
     tools = spec.get("tools", {})
     for t in tools.get("required", []):
         if not shutil.which(t):
@@ -222,6 +234,17 @@ def install(args):
             if dst.exists():
                 backup(dst, stamp)
             shutil.copy2(src, dst)
+    for src in profile_bins(pdir):
+        dst = home() / ".local/bin" / src.name
+        if dst.is_symlink() and dst.resolve() == src.resolve():
+            continue
+        changes.append(f"link bin/{src.name} -> {src}")
+        if not args.dry_run:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            moved = backup(dst, stamp)
+            if moved:
+                changes.append(f"  bản cũ -> {moved}")
+            dst.symlink_to(src)
     if args.with_moli and not shutil.which("moli"):
         changes.append(f"cài Moli từ {MOLI_INSTALLER}")
         if not args.dry_run:

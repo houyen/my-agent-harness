@@ -40,6 +40,17 @@ ok "hết hook llmwiki" '! grep -q "harness-stamp" "$HOME/.claude/settings.json"
 ok "có sao lưu settings" 'ls "$HOME"/.claude/profile-backups/*/settings.json >/dev/null 2>&1'
 ok "cài hook gợi ý skill, giữ hook khác" 'grep -q "bin/skill-hint.py" "$HOME/.claude/settings.json" && grep -q "keep-me" "$HOME/.claude/settings.json"'
 ok "chép CLAUDE.md" 'cmp -s "$HOME/.claude/CLAUDE.md" profiles/personal/CLAUDE.md'
+ok "link bin/agy2 về profile" '[ "$(readlink "$HOME/.local/bin/agy2")" = "$REPO/profiles/personal/bin/agy2" ] && [ -x "$HOME/.local/bin/agy2" ]'
+
+# Kiểm agy2 chạy với agy giả trên HOME tạm (tự tạo keychain riêng trên macOS, dọn sạch securityd sau khi thử)
+printf '#!/usr/bin/env bash\nprintf "HOME=%%s ARGS=%%s\\n" "$HOME" "$*"\n' > "$HOME/.local/bin/agy"
+chmod +x "$HOME/.local/bin/agy"
+agy2_out="$("$HOME/.local/bin/agy2" login --status 2>&1)"
+ok "agy2 cô lập HOME sang worker2" '[[ "$agy2_out" == *"HOME=$HOME/.gemini-profiles/worker2 ARGS=login --status"* ]]'
+if [ "$(uname -s)" = "Darwin" ] && [ -x /usr/bin/security ]; then
+  ok "agy2 tự tạo và đăng ký agy2.keychain-db" 'HOME="$HOME/.gemini-profiles/worker2" /usr/bin/security default-keychain | grep -q "agy2.keychain-db"'
+  HOME="$HOME/.gemini-profiles/worker2" /usr/bin/security delete-keychain "$HOME/.gemini-profiles/worker2/Library/Keychains/agy2.keychain-db" >/dev/null 2>&1 || true
+fi
 
 ok "hook gợi ý chỉ một bản" '[ "$(grep -c "bin/skill-hint.py" "$HOME/.claude/settings.json")" -eq 1 ]'
 out2="$(python3 bin/profile.py install --private "$PRIV" 2>&1)"
