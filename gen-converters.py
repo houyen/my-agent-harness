@@ -11,11 +11,13 @@ Phân tầng:
   chỉ-nhắc (advisory text)      : cursor · kiro
   phủ MỌI vendor (sàn đảm bảo)  : pre-commit + CI (gọi CLI files mode)
 """
+import dataclasses
 import json
 import os
 import stat
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,6 +26,112 @@ OUT = os.path.join(HERE, "out")
 # Đường gọi CLI trong các config sinh ra (chỉnh theo vị trí harness thực tế của bạn).
 CLI = "harness/poc-vendor-neutral/bin/llmwiki-validate.py"
 GEN = "# ⚙️  GENERATED FROM policy.yaml — đừng sửa tay; sửa policy.yaml rồi chạy gen-converters.py"
+
+
+@dataclass(frozen=True)
+class SurfaceSpec:
+    """Static specification of one vendor surface (idea distilled from google-research/harness2)."""
+
+    name: str
+    enforcement: str
+    always_on_files: tuple[str, ...]
+    always_on_warn_chars: int | None
+    always_on_truncate_bytes: int | None
+    skill_dir: str | None
+    skill_name_rule: str
+    outputs: tuple[str, ...]
+    hook_events: tuple[str, ...] = ()
+    supports_decisions_log: bool = False
+
+
+VENDOR_SURFACES: dict[str, SurfaceSpec] = {
+    "claude": SurfaceSpec(
+        name="claude",
+        enforcement="hook+cli",
+        always_on_files=("~/.claude/CLAUDE.md", "CLAUDE.md", ".claude/CLAUDE.md"),
+        always_on_warn_chars=16_000,
+        always_on_truncate_bytes=None,
+        skill_dir="~/.claude/skills",
+        skill_name_rule="must_match",
+        outputs=("claude/settings.snippet.json",),
+        hook_events=("PreToolUse", "PostToolUse", "SessionStart", "UserPromptSubmit", "Stop"),
+        supports_decisions_log=True,
+    ),
+    "codex": SurfaceSpec(
+        name="codex",
+        enforcement="pretooluse",
+        always_on_files=("$CODEX_HOME/AGENTS.md", "AGENTS.md"),
+        always_on_warn_chars=8_000,
+        always_on_truncate_bytes=32_768,
+        skill_dir=".agents/skills",
+        skill_name_rule="overrides_dir",
+        outputs=("codex/hooks.json", "codex/AGENTS.snippet.md"),
+        hook_events=("PreToolUse",),
+        supports_decisions_log=False,
+    ),
+    "opencode": SurfaceSpec(
+        name="opencode",
+        enforcement="native+plugin",
+        always_on_files=("AGENTS.md",),
+        always_on_warn_chars=24_000,
+        always_on_truncate_bytes=None,
+        skill_dir=".opencode/skills",
+        skill_name_rule="must_match",
+        outputs=("opencode/opencode.json", "opencode/plugin/harness.js"),
+        hook_events=(),
+        supports_decisions_log=False,
+    ),
+    "antigravity": SurfaceSpec(
+        name="antigravity",
+        enforcement="deny-rule",
+        always_on_files=(),
+        always_on_warn_chars=None,
+        always_on_truncate_bytes=None,
+        skill_dir="~/.agents/skills",
+        skill_name_rule="must_match",
+        outputs=("antigravity/permissions.snippet.txt",),
+        hook_events=(),
+        supports_decisions_log=False,
+    ),
+    "cursor": SurfaceSpec(
+        name="cursor",
+        enforcement="advisory",
+        always_on_files=(".cursor/rules/harness.mdc",),
+        always_on_warn_chars=None,
+        always_on_truncate_bytes=None,
+        skill_dir=None,
+        skill_name_rule="none",
+        outputs=("cursor/.cursor/rules/harness.mdc",),
+        hook_events=(),
+        supports_decisions_log=False,
+    ),
+    "kiro": SurfaceSpec(
+        name="kiro",
+        enforcement="advisory",
+        always_on_files=(".kiro/steering/harness.md",),
+        always_on_warn_chars=None,
+        always_on_truncate_bytes=None,
+        skill_dir=None,
+        skill_name_rule="none",
+        outputs=("kiro/.kiro/steering/harness.md",),
+        hook_events=(),
+        supports_decisions_log=False,
+    ),
+}
+
+
+def print_surfaces(as_json=False):
+    if as_json:
+        payload = {k: dataclasses.asdict(v) for k, v in VENDOR_SURFACES.items()}
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+    print(f"{'VENDOR':<13} {'ENFORCE':<14} {'ALWAYS-ON CAP':<15} {'DECISIONS':<10} {'OUTPUTS'}")
+    for spec in VENDOR_SURFACES.values():
+        cap = f"{spec.always_on_warn_chars:,}" if spec.always_on_warn_chars else "-"
+        if spec.always_on_truncate_bytes:
+            cap += f" (cut {spec.always_on_truncate_bytes // 1024}KB)"
+        dec = "yes" if spec.supports_decisions_log else "no"
+        print(f"{spec.name:<13} {spec.enforcement:<14} {cap:<15} {dec:<10} {', '.join(spec.outputs)}")
 
 
 def write(rel, content):
@@ -105,6 +213,9 @@ def update_codex_hooks(path, snippet=None):
 
 
 def main():
+    if sys.argv[1:2] == ["--surfaces"]:
+        print_surfaces(as_json="--json" in sys.argv[2:])
+        return
     if sys.argv[1:2] == ["--merge-codex-hooks"]:
         update_codex_hooks(Path(sys.argv[2]), Path(sys.argv[3]))
         return
@@ -161,7 +272,7 @@ def main():
             **hook_events,   # Stop(R21)/PostToolUse(R4)/SessionStart(R8)/UserPromptSubmit(R19) ← policy
         },
     }
-    write("claude/settings.snippet.json", json.dumps(claude, ensure_ascii=False, indent=2) + "\n")
+    write(VENDOR_SURFACES["claude"].outputs[0], json.dumps(claude, ensure_ascii=False, indent=2) + "\n")
 
     # ---- 2. opencode (deny: permission.edit:deny NATIVE — không cần CLI lúc chạy) ----
     perm = {"*": "allow"}
@@ -172,7 +283,7 @@ def main():
         "_generated": GEN,
         "permission": {"edit": perm},
     }
-    write("opencode/opencode.json", json.dumps(opencode, ensure_ascii=False, indent=2) + "\n")
+    write(VENDOR_SURFACES["opencode"].outputs[0], json.dumps(opencode, ensure_ascii=False, indent=2) + "\n")
     # plugin gọi CLI (cho luật permission-glob không diễn tả được, vd require_origin)
     plugin = f"""// {GEN}
 // opencode plugin: gọi CÙNG CLI lõi cho các luật mà permission.edit không biểu diễn được.
@@ -185,18 +296,18 @@ export const HarnessPlugin = async ({{ $ }}) => ({{
   }},
 }});
 """
-    write("opencode/plugin/harness.js", plugin)
+    write(VENDOR_SURFACES["opencode"].outputs[1], plugin)
 
     # ---- 3. Antigravity (deny: Permission Deny-rule theo path) ----
     ag = [GEN.replace("# ", "# "), "# Antigravity — Permissions › Deny tier (Deny > Ask > Allow).",
           "# Dán vào cấu hình Permissions của project; chặn TRƯỚC khi ghi.", "Deny:"]
     for g in deny_globs:
         ag.append(f"  - write_file({g})")
-    write("antigravity/permissions.snippet.txt", "\n".join(ag) + "\n")
+    write(VENDOR_SURFACES["antigravity"].outputs[0], "\n".join(ag) + "\n")
 
     # ---- 4. Codex PreToolUse + advisory snippets ----
-    write("codex/hooks.json", json.dumps({"hooks": {"PreToolUse": codex_hooks()}},
-                                         ensure_ascii=False, indent=2) + "\n")
+    write(VENDOR_SURFACES["codex"].outputs[0], json.dumps({"hooks": {"PreToolUse": codex_hooks()}},
+                                                          ensure_ascii=False, indent=2) + "\n")
     body = "\n".join(statements)
     cursor = f"""---
 description: llmwiki harness rules (advisory — KHÔNG enforce; sàn đảm bảo là CI)
@@ -209,11 +320,11 @@ alwaysApply: true
 
 > ⚠️ Cursor không có hook chặn ghi-file trực tiếp → đây chỉ là NHẮC. Đảm bảo thật ở CI + pre-commit.
 """
-    write("cursor/.cursor/rules/harness.mdc", cursor)
-    write("codex/AGENTS.snippet.md",
+    write(VENDOR_SURFACES["cursor"].outputs[0], cursor)
+    write(VENDOR_SURFACES["codex"].outputs[1],
           f"<!-- {GEN} -->\n\n## Harness rules (advisory)\n{body}\n\n"
           f"> Codex: duyệt hook qua /hooks để bật R20 và R22 trong phiên.\n")
-    write("kiro/.kiro/steering/harness.md",
+    write(VENDOR_SURFACES["kiro"].outputs[0],
           f"<!-- {GEN} -->\n---\ninclusion: always\n---\n\n# Harness rules (advisory)\n{body}\n\n"
           f"> Kiro steering hay bị bỏ qua → NHẮC thôi. Đảm bảo thật ở CI.\n")
 

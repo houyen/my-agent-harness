@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# test-skills.sh — kiểm cấu trúc mọi skill trong skills/: name khớp thư mục, có description, có dòng NOTICE, SHA256SUMS khớp.
+# test-skills.sh — kiểm cấu trúc mọi skill trong skills/: name khớp thư mục, có description, có dòng NOTICE, SHA256SUMS khớp,
+# cộng static validator (py_compile, script_ref, agent frontmatter, hook JSON schema) và fixture âm tính.
 cd "$(dirname "$0")" || exit 1
 T=0; F=0
 ok(){ T=$((T+1)); printf '  \033[1;32mok\033[0m  %s\n' "$1"; }
@@ -14,5 +15,76 @@ for d in skills/*/; do
   grep -q "\`$n\`" skills/NOTICE.md && ok "$n: có trong NOTICE.md" || bad "$n: thiếu trong NOTICE.md (nguồn/giấy phép)"
 done
 ( cd skills && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1 ) && ok "SHA256SUMS khớp" || bad "SHA256SUMS lệch (chạy lại lệnh sinh trong README)"
+
+if vout=$(python3 bin/harness-validate.py 2>&1); then
+  ok "$vout"
+else
+  bad "harness-validate: $vout"
+fi
+
+# Fixture âm tính cho bin/harness-validate.py (kiểm các lỗi bị bắt thật, không chỉ đi qua repo sạch).
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+python3 - "$TMP" <<'PY'
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+tmp = Path(sys.argv[1])
+validator = Path("bin/harness-validate.py").resolve()
+
+
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+# 1. Skill có script lỗi cú pháp + tham chiếu script không tồn tại + name lệch thư mục
+write(
+    tmp / "skills/bad-skill/SKILL.md",
+    "---\nname: wrong-name\ndescription: \"test\"\n---\nRun `python3 ~/.claude/skills/bad-skill/scripts/missing.py`\n",
+)
+write(tmp / "skills/bad-skill/scripts/broken.py", "def oops(:\n    pass\n")
+# 2. Agent sai tên
+write(tmp / "agents/reviewer.md", "---\nname: other\ndescription: \"x\"\n---\nbody\n")
+# 3. Hook JSON sai event PascalCase và sai type
+bad_hooks = tmp / "bad-hooks.json"
+write(
+    bad_hooks,
+    json.dumps(
+        {
+            "hooks": {
+                "preToolUse": [{"hooks": [{"type": "command", "command": "echo hi"}]}],
+                "PostToolUse": [{"hooks": [{"type": "prompt", "command": ""}]}],
+            }
+        }
+    ),
+)
+
+res = subprocess.run(
+    [
+        sys.executable,
+        str(validator),
+        "--root",
+        str(tmp),
+        "--skip-bin",
+        "--no-default-hooks",
+        "--hooks-file",
+        str(bad_hooks),
+        "--json",
+    ],
+    capture_output=True,
+    text=True,
+)
+assert res.returncode == 1, f"expected rc 1, got {res.returncode}"
+data = json.loads(res.stdout)
+checks = {e["check"] for e in data["errors"]}
+expected = {"py-compile", "script-ref", "skill-frontmatter", "agent-frontmatter", "hooks-schema"}
+missing = expected - checks
+assert not missing, f"missing expected checks: {missing} (got {data['errors']})"
+PY
+[ $? -eq 0 ] && ok "harness-validate: bắt đủ 5 nhóm lỗi trên fixture âm tính" || bad "harness-validate: fixture âm tính thất bại"
+
 echo; printf 'TỔNG: %d test · %d PASS · %d FAIL\n' "$T" "$((T-F))" "$F"
 [ "$F" = 0 ]

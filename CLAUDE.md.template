@@ -25,6 +25,7 @@ Prefix mọi lệnh bằng `rtk` (kể cả trong chain `&&`). Không có filter
 ## Context Architecture & Memory Boundary
 
 - **Working Memory (Project-Scope)**: Context của agent chỉ nạp memory riêng của dự án này (`CLAUDE.md`, tasks hiện tại, local `self-docs/`). Tuyệt đối KHÔNG nạp toàn bộ dữ liệu hoặc mục lục của kho tri thức khác vào context để tránh ô nhiễm context và cạn token budget.
+- **Tách INV vs DOM (Always-On Hygiene)**: `CLAUDE.md` chỉ giữ quy trình vận hành chung cho mọi tác vụ (**INV**: tìm đọc repo, git security, browser, rtk) và dòng trigger ngắn; tri thức chuyên ngành theo tình huống (**DOM**) đặt trong Skill hoặc KnowledgeLib. Sự thật riêng của repo đặt ở `rules.local.md` / `CLAUDE.md` dự án; chỉ quy trình tái sử dụng toàn domain mới đưa vào `self-docs/` hoặc `rules-propose`.
 - **KnowledgeLib = External Store (On-Demand RAG, R19)**: Tri thức dùng chung nằm ngoài repo tại ChromaDB. Agent chỉ gọi MCP tool `knowledgelib_search(query)` khi câu hỏi cần domain-knowledge đã được index. Dữ liệu trả về chỉ dùng làm **nền tảng & tham khảo**; AI chủ động kết hợp kiến thức hiện đại của mình để giải quyết.
 - **Chuẩn hóa Self-Docs (R20)**: File trong `self-docs/*.md` phải có YAML frontmatter chuẩn Canonical (6 trường: `id`, `canonical_question`, `aliases`, `entity_type`, `domain`, `last_verified`) và body không rỗng.
 - **Tự động đồng bộ (R21)**: File `self-docs/` tự động được sanitize (khử PII/tên công ty) và đồng bộ vào KnowledgeLib tập trung khi kết thúc phiên (`Stop`) hoặc chạy `python3 bin/sync-to-knowledgelib.py`.

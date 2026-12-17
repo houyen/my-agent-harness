@@ -121,7 +121,32 @@ $RPP merge --lang go --id GO-ERR-06 --approve-by "Claude" --patch --root "$R" --
 grep -q "rule_set_version:\*\* \`0.2.1\`" "$KL/software/coding-rules/go-code-rules.md" && g=1 || g=0
 assert 1 "--patch tăng đúng version patch (0.2.1)" $g
 
-echo "── 14. merge làm parse lỗi → KU giữ nguyên byte (cmp) + exit 2 ──"
+echo "── 14. cue + verdict confounded (chống đầu độc KU) ──"
+$RPP add --lang go --id GO-ERR-08 --severity warn --kind review \
+  --statement "Bọc lỗi kèm ngữ cảnh" --evidence "diff PR #42" --origin "repo test" \
+  --cue "Khi gọi I/O xuyên tầng mà bỏ quên context" \
+  --root "$R" --kl "$KL" >/dev/null 2>&1; assert 0 "add với --cue thành công" $?
+$RPP add --lang go --id GO-ERR-09 --severity warn --kind review \
+  --statement "Test cue chứa PII" --evidence "abc" --origin "repo test" \
+  --cue "Khi gửi tới dev@example.com" \
+  --root "$R" --kl "$KL" >/dev/null 2>&1; assert 2 "--cue chứa email bị từ chối" $?
+$RPP merge --lang go --id GO-ERR-08 --approve-by "Claude" --patch --root "$R" --kl "$KL" >/dev/null 2>&1
+assert 0 "merge đề xuất có --cue thành công" $?
+grep -q 'cue: "Khi gọi I/O xuyên tầng mà bỏ quên context"' "$KL/software/coding-rules/go-code-rules.md" && g=1 || g=0
+assert 1 "trường cue được đưa vào KU" $g
+
+$RPP add --lang go --id GO-ERR-10 --severity warn --kind review \
+  --statement "Rule chưa cô lập" --evidence "đổi 3 thứ cùng lúc" --origin "repo test" \
+  --verdict confounded --root "$R" --kl "$KL" >/dev/null 2>&1; assert 0 "add với --verdict confounded thành công" $?
+out_conf=$($RPP list --root "$R" 2>&1)
+echo "$out_conf" | grep -q "GO-ERR-10" && echo "$out_conf" | grep -q "pending (confounded)" && g=1 || g=0
+assert 1 "list đánh dấu pending (confounded)" $g
+$RPP merge --lang go --id GO-ERR-10 --approve-by "Claude" --root "$R" --kl "$KL" >/dev/null 2>&1
+assert 2 "merge bị chặn khi verdict=confounded" $?
+$RPP merge --lang go --id GO-ERR-10 --approve-by "Claude" --allow-confounded --patch --root "$R" --kl "$KL" >/dev/null 2>&1
+assert 0 "merge với --allow-confounded thành công" $?
+
+echo "── 15. merge làm parse lỗi → KU giữ nguyên byte (cmp) + exit 2 ──"
 # Tạo KU giả bị hỏng cú pháp khi chèn
 cat > "$KL/software/coding-rules/go-code-rules.md" <<'BADKU'
 ---

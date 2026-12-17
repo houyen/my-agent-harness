@@ -3,9 +3,10 @@
 
 Lệnh:
   rules-propose.py add   --lang go --id GO-ERR-05 --severity warn --kind review \\
-                         --statement "..." --evidence "..." --origin "..." [--check "..."] [--scope prod,tests] [--root .] [--kl PATH]
+                         --statement "..." --evidence "..." --origin "..." \\
+                         [--cue "..."] [--verdict helped|confounded] [--check "..."] [--scope prod,tests] [--root .] [--kl PATH]
   rules-propose.py list  [--lang go] [--root .]
-  rules-propose.py merge --lang go --id GO-ERR-05 --approve-by "<tên>" [--patch] [--root .] [--kl PATH]
+  rules-propose.py merge --lang go --id GO-ERR-05 --approve-by "<tên>" [--allow-confounded] [--patch] [--root .] [--kl PATH]
 
 Exit: 0 ok · 2 lỗi đầu vào/xác thực/parse
 """
@@ -23,6 +24,7 @@ OUT_NAME = {"js-ts": "js", "go": "go"}
 ID_PREFIX = {"js-ts": "JS", "go": "GO"}
 VALID_SEVERITIES = {"error", "warn"}
 VALID_KINDS = {"machine", "review", "refactor"}
+VALID_VERDICTS = {"helped", "confounded"}
 
 
 class Fail(Exception):
@@ -100,6 +102,10 @@ def cmd_add(a):
         raise Fail("--origin không được để trống")
 
     check = str(a.check or "").strip() if a.check else None
+    cue = str(a.cue or "").strip() if a.cue else None
+    verdict = str(a.verdict or "helped").strip()
+    if verdict not in VALID_VERDICTS:
+        raise Fail(f"verdict '{verdict}' không hợp lệ (phải là {', '.join(sorted(VALID_VERDICTS))})")
 
     # Kiểm tra PII / secrets
     for val, name in [
@@ -108,6 +114,7 @@ def cmd_add(a):
         (evidence, "evidence"),
         (origin, "origin"),
         (check or "", "check"),
+        (cue or "", "cue"),
     ]:
         validate_clean_content(val, name)
 
@@ -133,16 +140,21 @@ def cmd_add(a):
     ]
     if check:
         lines.append(f"check: {json.dumps(check, ensure_ascii=False)}")
+    if cue:
+        lines.append(f"cue: {json.dumps(cue, ensure_ascii=False)}")
     lines.append(f"statement: {json.dumps(statement, ensure_ascii=False)}")
     lines.append(f"scope: [{', '.join(scope_list)}]")
     lines.append(f"origin: {json.dumps(origin, ensure_ascii=False)}")
     lines.append(f"evidence: {json.dumps(evidence, ensure_ascii=False)}")
+    lines.append(f"verdict: {json.dumps(verdict, ensure_ascii=False)}")
     lines.append(f"proposed_at: {json.dumps(today, ensure_ascii=False)}")
 
     with open(proposal_file, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
     print(f"Đã tạo đề xuất: {proposal_file}")
+    if verdict == "confounded":
+        print("Lưu ý: verdict=confounded — đề xuất bị chặn khi merge vào KU chung nếu không cô lập lại hoặc truyền --allow-confounded.")
     return 0
 
 
@@ -167,12 +179,13 @@ def cmd_list(a):
             if fname.endswith(".yaml") and os.path.isfile(os.path.join(ldir, fname)):
                 try:
                     data = yaml.safe_load(open(os.path.join(ldir, fname), encoding="utf-8")) or {}
+                    status = "pending (confounded)" if data.get("verdict") == "confounded" else "pending"
                     rows.append({
                         "id": data.get("id", fname[:-5]),
                         "lang": lang,
                         "severity": data.get("severity", "-"),
                         "proposed_at": data.get("proposed_at", "-"),
-                        "status": "pending"
+                        "status": status
                     })
                 except Exception:
                     pass
@@ -236,9 +249,14 @@ def cmd_merge(a):
     for k in ("id", "severity", "kind", "statement", "evidence", "origin"):
         if not prop.get(k):
             raise Fail(f"Đề xuất thiếu trường '{k}'")
-    for k in ("id", "statement", "evidence", "origin", "check"):
+    for k in ("id", "statement", "evidence", "origin", "check", "cue"):
         if prop.get(k):
             validate_clean_content(str(prop[k]), k)
+    if prop.get("verdict") == "confounded" and not a.allow_confounded:
+        raise Fail(
+            f"Đề xuất '{rule_id}' có verdict='confounded' (bằng chứng chưa cô lập nguyên nhân) — "
+            "không merge vào KU chung. Hãy xác minh lại hoặc truyền --allow-confounded nếu chắc chắn."
+        )
 
     # Đọc KU
     rel = f"software/coding-rules/{lang}-code-rules.md"
@@ -287,6 +305,8 @@ def cmd_merge(a):
     ]
     if prop.get("check"):
         rule_lines.append(f"    check: {json.dumps(prop['check'], ensure_ascii=False)}")
+    if prop.get("cue"):
+        rule_lines.append(f"    cue: {json.dumps(prop['cue'], ensure_ascii=False)}")
     rule_lines.append(f"    statement: {json.dumps(prop['statement'], ensure_ascii=False)}")
     scope = prop.get("scope") or ["prod"]
     if isinstance(scope, list):
@@ -374,6 +394,8 @@ def main():
     p_add.add_argument("--evidence", required=True)
     p_add.add_argument("--origin", required=True)
     p_add.add_argument("--check")
+    p_add.add_argument("--cue", help="hình dạng tình huống kích hoạt rule (tái sử dụng toàn domain)")
+    p_add.add_argument("--verdict", default="helped", help="helped | confounded (confounded bị chặn khi merge)")
     p_add.add_argument("--scope", default="prod")
     p_add.add_argument("--root", default=".")
     p_add.add_argument("--kl")
@@ -388,6 +410,7 @@ def main():
     p_merge.add_argument("--lang", required=True)
     p_merge.add_argument("--id", required=True)
     p_merge.add_argument("--approve-by", required=True)
+    p_merge.add_argument("--allow-confounded", action="store_true", help="cho phép merge đề xuất có verdict=confounded")
     p_merge.add_argument("--patch", action="store_true")
     p_merge.add_argument("--root", default=".")
     p_merge.add_argument("--kl")

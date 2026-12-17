@@ -30,6 +30,22 @@ Every document and pointer you add spends one of two budgets:
 
 Material reached only through a pointer escapes context load at the price of the pointer's own line; material with no pointer at all rides entirely on cognitive load.
 
+## Choosing the component
+
+Always-on prose (`CLAUDE.md`, `AGENTS.md`, always-loaded memory) is the most expensive option: every token sits in every turn, competes with the agent's output budget, and hits silent client limits (for example, Codex truncates `AGENTS.md` past 32 KB). Before writing prose, pick the cheapest mechanism that solves the observed failure:
+
+1. **Skill (on-demand)** — the default home for any workflow, format, or domain check with a recognisable trigger; costs only its pointer until invoked.
+2. **Script (deterministic)** — for repeated parsing, calculation, formatting, or verification that runs otherwise improvise or get wrong.
+3. **Subagent (isolated context)** — only for bounded sub-tasks whose *input is large and answer is small* (for example, scanning many files to return one concise table); a poor trade when the answer rivals the input.
+4. **Hook / plugin (tool-loop guardrail)** — only when evidence shows clear prose is repeatedly skipped, or for mechanical checks inside the tool loop; costs zero always-on prose and cannot be ignored.
+5. **Always-on prose (last resort)** — short standing rules that genuinely apply to every run. When you add a line here, cut something else to pay for it.
+
+Keep **how** separate from **what**: a harness shapes how the agent works, never the shape of the deliverable when the user's request names exact fields, columns, sections, or file formats.
+
+Keep **invariant machinery (INV)** separate from **domain practice (DOM)**, and **workspace facts** separate from **reusable procedures**:
+- **INV** (tool discipline, verification order, hooks, scripts) stays short and subject-agnostic; **DOM** (industry checks, document anatomy, language rules) belongs in triggered skills or external knowledge, not always-on prose.
+- Label **workspace facts** ("in this repo, table X maps to Y") as repo-local; promote only **reusable procedures** to shared skills or cross-repo rule sets.
+
 ## Information hierarchy
 
 A document is built from two content types: **steps** (the ordered actions the agent performs) and **reference** (definitions, rules, facts consulted on demand). The two mix freely: all steps (a recipe), all reference (a review's rules, this skill), or both. The core decision is where each piece sits on the **information hierarchy**, a ladder ranked by how immediately the agent needs the material:

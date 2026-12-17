@@ -22,6 +22,15 @@ USAGE_FILES = ("claude.py", "codex_mcp.py", "core.py", "rates.json")
 BINARIES = ("moli", "orca", "browser-use", "trivy", "gh", "rtk", "codex", "claude", "opencode")
 HOOK_PATH = "harness/poc-vendor-neutral/bin/codex-hook.py"
 HOOK_STATUS = "my-agent-harness PreToolUse"
+KNOWN_HOOK_EVENTS = frozenset({
+    "PreToolUse", "PostToolUse", "PermissionRequest", "PreCompact", "PostCompact",
+    "SessionStart", "SubagentStart", "SubagentStop", "UserPromptSubmit", "Stop",
+    "SessionEnd", "Notification",
+})
+CLAUDE_ALWAYS_ON_WARN = 16_000
+CODEX_ALWAYS_ON_WARN = 8_000
+CODEX_TRUNCATE_BYTES = 32_768
+AT_INCLUDE = re.compile(r"^\s*@([^\s`\"'<>]+)\s*$")
 
 
 def children(directory):
@@ -227,6 +236,22 @@ def project_hook(report, project):
     path = project / ".codex" / "hooks.json"
     data = read_config(report, path, json.loads)
     events = mapping(data.get("hooks", {}), "hooks")
+    for event_name, event_groups in events.items():
+        if event_name not in KNOWN_HOOK_EVENTS:
+            report("WARN", f"{path}: event không hợp lệ {event_name!r} (runtime bỏ qua im lặng; cần PascalCase)")
+            continue
+        if not isinstance(event_groups, list):
+            report("WARN", f"{path}: {event_name} cần một danh sách")
+            continue
+        for idx, group in enumerate(event_groups):
+            if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
+                report("WARN", f"{path}: {event_name}[{idx}] thiếu danh sách hooks")
+                continue
+            for hook in group["hooks"]:
+                if not isinstance(hook, dict) or hook.get("type") != "command":
+                    report("WARN", f'{path}: {event_name}[{idx}] có hook không phải type="command"')
+                elif not isinstance(hook.get("command"), str) or not hook["command"].strip():
+                    report("WARN", f"{path}: {event_name}[{idx}] có command rỗng")
     groups = events.get("PreToolUse", [])
     if not isinstance(groups, list):
         raise ValueError(f"{path}: PreToolUse cần một danh sách")
@@ -245,6 +270,110 @@ def project_hook(report, project):
         report("OK", f"{path}: cấu hình có mặt; trust: chưa xác minh (xem /hooks trong Codex)")
     else:
         report("WARN", f"{path}: thiếu entry của harness")
+
+
+def _at_includes(text):
+    """Extract @path include lines outside fenced code blocks."""
+    in_fence = False
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if stripped.startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        match = AT_INCLUDE.match(line)
+        if match:
+            target = match.group(1)
+            if "/" in target or "." in target:
+                yield target
+
+
+def _collect_always_on(roots, expand_includes=False):
+    """Collect (label, chars, bytes) and missing include paths without following cycles."""
+    seen = set()
+    entries = []
+    missing = []
+
+    def visit(path, label):
+        try:
+            resolved = path.resolve(strict=True)
+            info = resolved.stat()
+        except OSError:
+            return False
+        if not stat.S_ISREG(info.st_mode):
+            return False
+        key = (info.st_dev, info.st_ino)
+        if key in seen:
+            return True
+        seen.add(key)
+        raw = resolved.read_bytes()
+        text = raw.decode("utf-8", errors="replace")
+        entries.append((label, len(text), len(raw)))
+        if expand_includes:
+            for ref in _at_includes(text):
+                inc = Path(ref).expanduser() if ref.startswith("~") else (resolved.parent / ref)
+                if not visit(inc, f"@{ref}"):
+                    missing.append(f"{label} → @{ref}")
+        return True
+
+    for path, label in roots:
+        visit(path, label)
+    return entries, missing
+
+
+def _budget_limit(env_name, default):
+    raw = os.environ.get(env_name)
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+        return value if value > 0 else default
+    except ValueError:
+        return default
+
+
+def always_on_budget(report, home, codex_home, project):
+    """Measure always-on instruction files for Claude and Codex against recommended caps."""
+    claude_limit = _budget_limit("HARNESS_CLAUDE_ALWAYS_ON_MAX", CLAUDE_ALWAYS_ON_WARN)
+    codex_limit = _budget_limit("HARNESS_CODEX_ALWAYS_ON_MAX", CODEX_ALWAYS_ON_WARN)
+
+    claude_roots = [
+        (home / ".claude" / "CLAUDE.md", "~/.claude/CLAUDE.md"),
+        (project / "CLAUDE.md", "CLAUDE.md"),
+        (project / ".claude" / "CLAUDE.md", ".claude/CLAUDE.md"),
+    ]
+    c_entries, c_missing = _collect_always_on(claude_roots, expand_includes=True)
+    for item in c_missing:
+        report("WARN", f"Claude always-on include thiếu: {item}")
+    if not c_entries:
+        report("OK", "Claude always-on: 0 chars (không có file)")
+    else:
+        c_chars = sum(c for _, c, _ in c_entries)
+        c_files = ", ".join(label for label, _, _ in c_entries)
+        status = "WARN" if c_chars > claude_limit else "OK"
+        report(
+            status,
+            f"Claude always-on: {c_chars:,} chars (~{c_chars // 4:,} tok, ngưỡng {claude_limit:,}) [{c_files}]",
+        )
+
+    codex_roots = [
+        (codex_home / "AGENTS.md", "$CODEX_HOME/AGENTS.md"),
+        (project / "AGENTS.md", "AGENTS.md"),
+    ]
+    x_entries, _ = _collect_always_on(codex_roots, expand_includes=False)
+    if not x_entries:
+        report("OK", "Codex always-on: 0 chars (không có file)")
+    else:
+        x_chars = sum(c for _, c, _ in x_entries)
+        x_bytes = sum(b for _, _, b in x_entries)
+        x_files = ", ".join(label for label, _, _ in x_entries)
+        status = "WARN" if (x_chars > codex_limit or x_bytes > CODEX_TRUNCATE_BYTES) else "OK"
+        extra = f"; vượt trần cắt ngầm {CODEX_TRUNCATE_BYTES:,} byte của Codex" if x_bytes > CODEX_TRUNCATE_BYTES else ""
+        report(
+            status,
+            f"Codex always-on: {x_chars:,} chars / {x_bytes:,} bytes (~{x_chars // 4:,} tok, ngưỡng {codex_limit:,}){extra} [{x_files}]",
+        )
 
 
 def usage(report, source, destination):
@@ -281,8 +410,8 @@ def main():
     codex_home = Path(os.environ.get("CODEX_HOME") or home / ".codex")
     usage_home = Path(os.environ.get("AGENT_USAGE_HOME") or home / ".agent-usage")
     sections = {name: [] for name in (
-        "Repo harness", "Skill vendored", "Skill đã cài", "Lock", "Hiển thị ở Claude",
-        "Alias và symlink", "Dependency", "Codex", "Thanh usage",
+        "Repo harness", "Ngữ cảnh always-on", "Skill vendored", "Skill đã cài", "Lock",
+        "Hiển thị ở Claude", "Alias và symlink", "Dependency", "Codex", "Thanh usage",
     ) + (("Hồ sơ",) if args.profile else ())}
 
     def reporter(section):
@@ -298,6 +427,7 @@ def main():
             report("FAIL", str(error))
 
     check("Repo harness", repository, source)
+    check("Ngữ cảnh always-on", always_on_budget, home, codex_home, args.project.absolute())
     directory = source / "skills"
 
     def scan_vendored(_report):
