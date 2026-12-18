@@ -74,6 +74,7 @@ English is the primary language for public skill guides. Existing Vietnamese tri
 - `orca-cli` ships with the Orca app; `failure-flywheel` is not bundled because it writes into `llmwiki/wiki/` (rules removed).
 - An existing copy under `~/.agents/skills` is **never overwritten**, only reported as different.
 - Maintenance: after editing files in `skills/`, regenerate checksums with `cd skills && find . -type f ! -name SHA256SUMS ! -path '*/__pycache__/*' ! -name .DS_Store | LC_ALL=C sort | sed 's#^\./##' | xargs shasum -a 256 > SHA256SUMS`.
+- **Skill promotion gate** (`bin/skill-promote.py`): `check` / `promote` / `history` / `rollback` pipeline running static validation, red-team checks, and untested-script checks, with versioned snapshots in `.claude/skill-snapshots/` and atomic `skills/SHA256SUMS` updates.
 
 ## Global profile (`profiles/`)
 
@@ -213,6 +214,7 @@ KNOWLEDGELIB_HOME=/path/to/knowledgelib_data bash install.sh /path/to/project --
 `--with-knowledgelib` also installs the **`knowledgelib` skill** from `$KNOWLEDGELIB_HOME/SKILL.md` (real copy in `~/.agents/skills/knowledgelib`, symlinked from `~/.claude/skills/`). An existing skill is not overwritten; a version mismatch is only reported so you can update it yourself.
 
 - **R19 knowledgelib-nudge**: `UserPromptSubmit` hook reminding the agent to consult KnowledgeLib for domain knowledge.
+- **memory-preload** (`bin/memory-preload.py`): local 0-token verbatim preload from `self-docs/` integrated into `R19` before falling back to the MCP nudge (opt-out: `HARNESS_MEMORY_PRELOAD=off`), plus `--check-fidelity` storage audit.
 - **R20 self-docs-canonical**: gates writes to `self-docs/*.md`, requiring 6 YAML frontmatter fields (`id`, `canonical_question`, `aliases`, `entity_type`, `domain`, `last_verified`) and a non-empty body.
 - **R21 self-docs-sync**: `Stop` hook that sanitizes (strips PII / company names) and pushes `self-docs/` to the central KnowledgeLib, and rebuilds its memory index. Can be run by hand: `python3 bin/sync-to-knowledgelib.py`.
 
@@ -241,6 +243,8 @@ bash test-reflect.sh   # read-only passive reflection over audit, decisions, and
 bash test-skill-eval.sh # offline 0-token Blind A/B skill-eval core, fixtures, scrub_env, cache & mock E2E
 bash test-skills.sh    # every skill: name matches folder, has description, listed in NOTICE.md, checksums match
 bash test-article-digest.sh  # check article quotations, figures and invalid input
+bash test-memory-preload.sh  # local 0-token verbatim preload from self-docs/ and --check-fidelity audit
+bash test-skill-promote.sh   # skill promotion gate (check / promote / history / rollback), snapshots & SHA256SUMS
 ```
 
 ## Not included (specific to the original project, not vendor-neutral)

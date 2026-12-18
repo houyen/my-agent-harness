@@ -61,6 +61,15 @@ Mục "Chưa xác minh" ở cuối liệt kê những gì tôi chưa đọc, đ�
 5. **Plugin marketplace** cho Claude Code: nâng độ phủ nhưng tốn bảo trì, chưa cần khi chỉ dùng cá nhân.
 6. **Agent con và bộ nhớ trong repo**: chỉ làm khi có nhu cầu thật; hiện `orca-handover` đủ dùng.
 
+## Khảo sát bổ sung: jigjoy-ai/ai-patterns (2026-12-18)
+
+- **Thông tin cơ bản:** `jigjoy-ai/ai-patterns` (37 sao, 1 fork, website `aipatterns.io`, Next.js/TypeScript; ngoại lệ ngoài ngưỡng 5.000 sao để tham khảo thiết kế). **Không có tệp `LICENSE` ở cấp repo → tuyệt đối không sao chép mã hay văn bản vào repo MIT này**, chỉ đọc để rút bài học ý tưởng.
+- **Phạm vi đã đọc:** 4 design patterns (`loop-checkpoints`, `behavior-policy`, `loop-breakpoint`, `multi-provider-llm-gateway`), 4 bài blog kỹ thuật (`memory-benchmark`, `agents-build-their-own-tools`, `applying-domain-driven-design-to-agent-collaboration`, `domain-distillation`), 3 trang glossary mẫu và `data/*`.
+- **Vì sao đa số không dùng trực tiếp:** 4 pattern và hệ Mozaik/Hronika nhắm vào người tự viết *custom agent runtime loop*, lệch tầng so với `my-agent-harness` (wrapper tĩnh/policy bao quanh Claude Code, Codex, OpenCode, AGY); glossary chỉ ở mức nhập môn 101.
+- **2 bài học thực nghiệm đã áp dụng độc lập trong repo:**
+  1. Từ `memory-benchmark` (preload tại harness giảm độ trễ cộng thêm so với MCP tool call; lưu nguyên văn giữ độ chính xác cao hơn auto-extract): xây `bin/memory-preload.py` (nạp sẵn đoạn trích nguyên văn từ `self-docs/` theo prompt + `--check-fidelity`) và tích hợp vào `R19` trong `bin/harness-events.py` trước khi fallback sang `knowledgelib-nudge`.
+  2. Từ `agents-build-their-own-tools` (tool tự tạo chỉ được tái sử dụng xuyên session khi vào startup skill catalog, nhưng *"A saved tool saves its bugs too"*): xây `bin/skill-promote.py` (`check` / `promote` / `history` / `rollback`) gác cổng tĩnh + red-team + chống script không có kiểm chứng, kèm snapshot phiên bản và rollback tức thì cùng cập nhật `SHA256SUMS`.
+
 ## Chưa xác minh
 
 - `langchain-ai/deepagents` (31.648 sao, MIT), `ruvnet/ruflo` (82.579 sao), `HKUDS/OpenHarness` (16.250 sao), `agentsmd/agents.md` (25.743 sao), `anthropics/skills` (201.747 sao, GitHub không ghi giấy phép ở cấp repo): mới đọc thông tin repo, **chưa đọc README hay mã**. Chưa so sánh được.

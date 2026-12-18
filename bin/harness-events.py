@@ -189,10 +189,49 @@ def _knowledgelib_available():
         return False
 
 
+def _load_memory_preload():
+    """Import bin/memory-preload.py cùng thư mục mà không tạo subprocess hay .pyc. Fail-open → None."""
+    try:
+        import importlib.util
+        mod_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "memory-preload.py")
+        if not os.path.isfile(mod_path):
+            return None
+        spec = importlib.util.spec_from_file_location("memory_preload", mod_path)
+        if spec is None or spec.loader is None:
+            return None
+        mod = importlib.util.module_from_spec(spec)
+        prev_no_pyc = sys.dont_write_bytecode
+        sys.dont_write_bytecode = True
+        try:
+            spec.loader.exec_module(mod)
+        finally:
+            sys.dont_write_bytecode = prev_no_pyc
+        return mod
+    except Exception:
+        return None
+
+
 def m_knowledgelib():
-    """R19 knowledgelib-nudge: mỗi N prompt, nhắc agent tra KnowledgeLib (MCP global,
-    dùng chung mọi repo) trước khi tự bịa cho câu hỏi domain-knowledge. Không chặn.
-    Nguyên tắc: KnowledgeLib là dữ liệu tham khảo/nền tảng, AI chủ động bổ sung kiến thức."""
+    """R19 memory-preload + knowledgelib-nudge:
+    1) Nếu prompt khớp tri thức cục bộ trong self-docs/ → bơm verbatim block (0 MCP round-trip) và dừng.
+    2) Ngược lại (không khớp / stdin rỗng / không có self-docs / HARNESS_MEMORY_PRELOAD=off) → rơi về
+       nhắc tra KnowledgeLib MCP mỗi N prompt như cũ. Không chặn."""
+    data = _stdin()
+    if not isinstance(data, dict):
+        data = {}
+    prompt = (data.get("prompt") or "").strip() if isinstance(data.get("prompt"), str) else ""
+    sid = str(data.get("session_id") or "none")
+    if prompt and (os.environ.get("HARNESS_MEMORY_PRELOAD") or "").strip().lower() not in ("off", "0", "false"):
+        try:
+            mp = _load_memory_preload()
+            if mp is not None:
+                block = mp.hook_preload(root(), prompt, sid)
+                if block:
+                    print(block)
+                    return 0
+        except Exception:
+            pass
+
     every = int(os.environ.get("LLMWIKI_KNOWLEDGELIB_GATE_EVERY", "5") or 5)
     if not _knowledgelib_available():
         return 0  # KnowledgeLib là tuỳ chọn: chưa cài thì im lặng, không nhắc gọi tool không tồn tại

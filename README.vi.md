@@ -71,6 +71,7 @@ Hướng dẫn các skill public dùng tiếng Anh làm ngôn ngữ chính. Các
 - `orca-cli` đi kèm ứng dụng Orca; `failure-flywheel` không đi kèm vì đầu ra ghi vào `llmwiki/wiki/` (rule đã bỏ).
 - Đã có bản khác trong `~/.agents/skills` thì **không đè**, chỉ báo lệch.
 - Bảo trì: sửa file trong `skills/` thì chạy lại `cd skills && find . -type f ! -name SHA256SUMS ! -path '*/__pycache__/*' ! -name .DS_Store | LC_ALL=C sort | sed 's#^\./##' | xargs shasum -a 256 > SHA256SUMS`.
+- **Cổng promote skill** (`bin/skill-promote.py`): quy trình `check` / `promote` / `history` / `rollback` chạy kiểm tra tĩnh, red-team và chống script không có kiểm chứng, kèm snapshot phiên bản trong `.claude/skill-snapshots/` và cập nhật atomic `skills/SHA256SUMS`.
 
 ## Hồ sơ toàn cục (`profiles/`)
 
@@ -213,6 +214,7 @@ Mặc định `KNOWLEDGELIB_HOME=~/Documents/Repo/knowledgelib_data`. Idempotent
 `--with-knowledgelib` còn cài **skill `knowledgelib`** từ `$KNOWLEDGELIB_HOME/SKILL.md` (bản thật ở `~/.agents/skills/knowledgelib`, symlink từ `~/.claude/skills/`). Đã có thì không đè; lệch bản chỉ báo để bạn tự cập nhật.
 
 - **R19 knowledgelib-nudge**: hook `UserPromptSubmit` nhắc agent tra KnowledgeLib khi cần kiến thức domain.
+- **memory-preload** (`bin/memory-preload.py`): nạp sẵn đoạn trích nguyên văn 0 token từ `self-docs/` tích hợp vào `R19` trước khi fallback sang nhắc MCP (tắt bằng `HARNESS_MEMORY_PRELOAD=off`), kèm `--check-fidelity` kiểm tra độ trung thực lưu trữ.
 - **R20 self-docs-canonical**: gác cổng ghi file `self-docs/*.md` bắt buộc tuân thủ 6 trường YAML Frontmatter chuẩn (`id`, `canonical_question`, `aliases`, `entity_type`, `domain`, `last_verified`) và body không rỗng.
 - **R21 self-docs-sync**: hook `Stop` tự động sanitize (khử PII/tên công ty) và đẩy tài liệu `self-docs/` về kho KnowledgeLib tập trung, đồng thời rebuild Memory Index. Có thể chạy tay bằng `python3 bin/sync-to-knowledgelib.py`.
 
@@ -242,6 +244,8 @@ bash test-reflect.sh   # phản hồi bị động chỉ đọc trên audit, dec
 bash test-skill-eval.sh # kiểm offline 0 token lõi Blind A/B skill-eval, 4 fixture, scrub_env, cache & mock E2E
 bash test-skills.sh    # mọi skill: name khớp thư mục, có description, có trong NOTICE.md, checksum khớp
 bash test-article-digest.sh  # kiểm trích dẫn, số liệu và đầu vào lỗi của article-digest
+bash test-memory-preload.sh  # nạp sẵn nguyên văn 0 token từ self-docs/ và kiểm tra --check-fidelity
+bash test-skill-promote.sh   # cổng promote skill (check / promote / history / rollback), snapshot & SHA256SUMS
 ```
 
 ## Không mang theo (đặc thù dự án gốc, không vendor-neutral)
