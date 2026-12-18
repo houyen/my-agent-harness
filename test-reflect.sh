@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 import shutil
+import site
 import subprocess
 import sys
 import time
@@ -89,7 +90,11 @@ def mkproj(name, audit=None, decisions=None, installed=False):
 
 def run(*args, env=None, expect=0, pre=None):
     e = {"PATH": os.environ["PATH"], "HOME": str(home), "SKILL_HINT_LOG": str(root / "no-such-skill-hint.log"),
-         "CLAUDE_PROJECT_DIR": str(root / "no-such-project")}
+         "CLAUDE_PROJECT_DIR": str(root / "no-such-project"),
+         # giữ user-site của tiến trình cha khi HOME tạm để tiến trình con thấy cùng PyYAML
+         "PYTHONUSERBASE": site.getuserbase()}
+    if "PYTHONNOUSERSITE" in os.environ:
+        e["PYTHONNOUSERSITE"] = os.environ["PYTHONNOUSERSITE"]
     e.update(env or {})
     before = snapshot()
     pol = [] if ("--policy" in args or expect != 0) else ["--policy", str(policy)]
