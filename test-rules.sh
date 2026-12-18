@@ -115,7 +115,7 @@ $RP --lang go --root "$R" --kl "$KL" --wire-claude >/dev/null 2>&1
 n=$(grep -c "@docs/rules/go.md" "$R/CLAUDE.md");                  assert 1 "thêm @import đúng một lần (idempotent)" $n
 
 echo "── F. smoke trên KU thật (bỏ qua nếu chưa có) ──"
-REAL="${KNOWLEDGELIB_HOME:-$HOME/Documents/Repo/knowledgelib_data}"
+REAL="${KNOWLEDGELIB_HOME:-$HOME/.local/share/knowledgelib_data}"
 if [ -f "$REAL/software/coding-rules/go-code-rules.md" ] && [ -f "$REAL/software/coding-rules/js-ts-code-rules.md" ]; then
   R2="$TMP/real"; mkdir -p "$R2"
   $RP --lang js-ts,go --root "$R2" --kl "$REAL" >/dev/null 2>&1;    assert 0 "parse + render KU thật (js-ts, go)" $?

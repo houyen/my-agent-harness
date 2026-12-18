@@ -4,7 +4,7 @@ The skills in this directory are vendored, with path adjustments, from
 <https://github.com/rheinmir/setup> at commit `5c5cca9b0ebdd560a99809f740d48eaf127792ca`
 (branch `orca`), where they were authored by Rheinmir and published under the MIT License:
 
-- `impact-check`, `safe-change`, `playwright-verify`, `skill-provenance`, `web-crawl` (`impact-check`, `safe-change`: Output Report bỏ 2026-11-27, không ghi `llmwiki/`; `skill-provenance`: 2026-11-27 bỏ nhắc tới `orca-sec-scans`)
+- `impact-check`, `safe-change`, `playwright-verify`, `skill-provenance`, `web-crawl` (`impact-check`, `safe-change`: Output Report bỏ 2026-11-27, không ghi `llmwiki/`; `skill-provenance`: 2026-11-27 dùng mô tả scanner bảo mật chung thay cho tên công cụ nội bộ cũ)
 - `web-crawl/scripts/web-crawl.py`, `web-crawl/scripts/bnal_config.py`
 - `skill-provenance/scripts/skill-provenance.py`
 

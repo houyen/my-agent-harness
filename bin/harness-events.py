@@ -394,7 +394,7 @@ def m_knowledgelib_sync():
     if not os.path.isdir(self_docs_dir):
         return 0
 
-    kl_home = os.environ.get("KNOWLEDGELIB_HOME") or os.path.expanduser("~/Documents/Repo/knowledgelib_data")
+    kl_home = os.environ.get("KNOWLEDGELIB_HOME") or os.path.expanduser("~/.local/share/knowledgelib_data")
     extractor_script = os.path.join(kl_home, "src", "extract_tech_notes.py")
     if not os.path.isfile(extractor_script):
         return 0

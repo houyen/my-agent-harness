@@ -147,7 +147,7 @@ python3 bin/harness-replay.py --engine /tmp/cand/bin --project P --fail-on-new-b
 - **reflect** (`bin/harness-reflect.py`): read-only, 0-token passive reflection over `.claude/audit/{audit,decisions}.jsonl` and `~/.claude/skill-hint.log` (stdlib-only; degrades cleanly when `pyyaml` is absent). Reports noisy `skill-hint` triggers, blocking rules with zero hits over `--days N`, repeated block patterns (R22/R20), tool activity, and explicit measurement limits:
   ```bash
   python3 bin/harness-reflect.py --project /path/to/proj --days 30
-  python3 bin/harness-reflect.py --discover ~/Documents/Repo --days 30 --json
+  python3 bin/harness-reflect.py --discover ~/projects --days 30 --json
   ```
 - **skill-eval** (`bin/skill-eval.py` + `bin/skill_eval_core.py`): Blind A/B behavioral eval (`base` vs `base + skill`) over self-contained fixtures in `evals/fixtures/` (`qc-code`, `plan`, `ba-requirements`, `design-taste-frontend`). Defaults to `--runner mock` (0 token); real runners (`codex|claude|agy|agy2`) enforce `scrub_env`, `--max-fixtures 2` default guardrail, SHA-256 `assign_ids` anonymization, `EVIDENCE_BOUNDARY` nonce, and `.eval_complete` content-addressed cache:
   ```bash
@@ -169,7 +169,7 @@ python3 bin/harness-replay.py --engine /tmp/cand/bin --project P --fail-on-new-b
 Code rules per language (Go, JS/TS, ...) live in KnowledgeLib as KUs at `software/coding-rules/<lang>-code-rules.md`. The harness pulls them into each repo:
 
 ```bash
-python3 bin/rules-pull.py --lang js-ts,go --root /path/to/repo [--kl ~/Documents/Repo/knowledgelib_data]
+python3 bin/rules-pull.py --lang js-ts,go --root /path/to/repo [--kl ~/.local/share/knowledgelib_data]
 python3 bin/rules-pull.py --lang go --diff          # show what changed vs rules.lock, no write
 python3 bin/rules-pull.py --lang go --check         # exit 1 if the repo drifted from the KU (for CI)
 python3 bin/rules-pull.py --lang go --wire-claude   # add @docs/rules/go.md to CLAUDE.md
@@ -209,7 +209,7 @@ KnowledgeLib is **one shared knowledge store for all your repos**, registered gl
 KNOWLEDGELIB_HOME=/path/to/knowledgelib_data bash install.sh /path/to/project --with-knowledgelib
 ```
 
-`KNOWLEDGELIB_HOME` defaults to `~/Documents/Repo/knowledgelib_data`. Idempotent: an existing entry is left alone.
+`KNOWLEDGELIB_HOME` defaults to `~/.local/share/knowledgelib_data`. Idempotent: an existing entry is left alone.
 
 `--with-knowledgelib` also installs the **`knowledgelib` skill** from `$KNOWLEDGELIB_HOME/SKILL.md` (real copy in `~/.agents/skills/knowledgelib`, symlinked from `~/.claude/skills/`). An existing skill is not overwritten; a version mismatch is only reported so you can update it yourself.
 

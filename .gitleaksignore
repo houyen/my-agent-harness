@@ -1,0 +1,2 @@
+# False positive: empty shell variable assignment KEYCHAIN_DB="" in commit ec06b2fb
+ec06b2fb09ceb33e5c89db303a99bc6fd86da353:profiles/personal/bin/agy-profile:generic-api-key:464

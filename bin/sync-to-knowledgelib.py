@@ -32,7 +32,7 @@ def main():
         print(f"Error: self-docs directory not found at {src_dir}")
         sys.exit(1)
 
-    kl_home = os.environ.get("KNOWLEDGELIB_HOME") or os.path.expanduser("~/Documents/Repo/knowledgelib_data")
+    kl_home = os.environ.get("KNOWLEDGELIB_HOME") or os.path.expanduser("~/.local/share/knowledgelib_data")
     dest_dir = args.dest or os.path.join(kl_home, "self-docs")
     extractor = os.path.join(kl_home, "src", "extract_tech_notes.py")
 

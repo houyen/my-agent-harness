@@ -21,7 +21,7 @@ Chỉ memory dự án còn ở repo riêng; `--private DIR` hoặc `MAH_PRIVATE_
    - Antigravity CLI (`agy`) nếu dùng.
    - Orca (ứng dụng). Orca tự cài `orca-cli`, `orca-computer-use` và hook của nó.
    - Codex (tuỳ chọn).
-3. `bash install.sh --profile personal --with-moli` (thêm `--private <repo-riêng>/claude-profile` nếu có skill riêng)
+3. `bash install.sh --profile personal --with-moli` (thêm `--private <private-repo>` nếu có skill riêng)
    - Skill được symlink về checkout, nên về sau `git pull` là cập nhật xong.
    - Hook llmwiki cũ bị gỡ. Mọi thay đổi đều sao lưu vào `~/.claude/profile-backups/<giờ>/`.
    - `--with-moli` tải và chạy script cài chính thức của Moli (lexmount/moli). Bỏ cờ này thì `web-crawl` tự lùi về backend `builtin`.
@@ -29,7 +29,7 @@ Chỉ memory dự án còn ở repo riêng; `--private DIR` hoặc `MAH_PRIVATE_
    - `bash install.sh --with-knowledgelib`
    - `rtk init -g`
    - `python3 bin/usage/install.py install` (statusline)
-5. Khôi phục memory: `bash <repo-riêng>/claude-profile/restore-memory.sh`.
+5. Khôi phục memory: `bash <private-repo>/restore-memory.sh`.
 6. Đăng nhập bằng tay: `claude`, `gh auth login`, opencode, `agy login`.
 7. Nếu dùng thêm tài khoản Antigravity (ví dụ `agy2`, `agy3`), làm đúng thứ tự:
    1. Chép tay `~/.config/agy-profiles.conf` từ máy cũ. File này không nằm trong repo và là danh sách tài khoản duy nhất. Mỗi dòng `<lệnh> [profile]`, vd. `agy2 worker2`; mỗi profile chỉ một lệnh.

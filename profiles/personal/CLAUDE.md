@@ -5,10 +5,11 @@
 Caveman mode ALWAYS ON. Every session, every response. Invoke `/caveman` skill at session start automatically. Never revert unless user says "stop caveman" or "normal mode".
 
 # Git Security & Secret Protection Protocol
-- NEVER stage or commit `.env*`, `*.pem`, `*.key`, `*token*`, `*credential*`, `service-account*.json`, or API keys/bot tokens.
+- NEVER stage or commit `.env*`, `*.pem`, `*.key`, `*token*`, `*credential*`, `service-account*.json`, `agy-profiles.conf`, `agents.json`, `service.json`, `*.sqlite3`, or API keys/bot tokens.
 - NEVER run `git add .`, `git add -A`, or `git commit -a`. Always stage specific files explicitly: `git add <file>`.
-- NEVER bypass git hooks with `git commit --no-verify`.
-- Check `git status` and `git diff --cached --stat` before committing.
+- NEVER bypass git hooks with `git commit --no-verify` or `git push --no-verify`.
+- Public-repo hygiene (3 rules): (1) no hardcoded `/Users/<name>`, `/home/<name>`, `C:\Users\<name>` paths, real emails, or company/internal project names (use `$HOME`, `/Users/example/...`, noreply/placeholder); (2) no local config/state/audit files committed; (3) keep internal company skills/rules out of public repos (`--private DIR`).
+- Check `git status` and `git diff --cached --stat` before committing; run `python3 bin/public-hygiene-check.py --mode staged` (pre-commit) and `--mode push` + `gitleaks detect --no-banner --redact` (pre-push) when available.
 
 # Browser Policy (personal repos by default)
 - Scope: this policy applies to personal repos, which is the default. A repo is a WORK repo only when its own `CLAUDE.md` or `AGENTS.md` contains the line `Browser policy: work`. Never infer this from the repo name, path or contents; when unsure, treat it as personal.

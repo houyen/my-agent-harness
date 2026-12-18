@@ -11,10 +11,11 @@ Prefix mọi lệnh bằng `rtk` (kể cả trong chain `&&`). Không có filter
 
 ## Git Security & Secret Protection
 
-- KHÔNG stage/commit `.env*`, `*.pem`, `*.key`, `*token*`, `*credential*`, `service-account*.json`.
+- KHÔNG stage/commit `.env*`, `*.pem`, `*.key`, `*token*`, `*credential*`, `service-account*.json`, `agy-profiles.conf`, `agents.json`, `service.json`, `*.sqlite3`.
 - KHÔNG `git add .` / `git add -A` / `git commit -a`. Luôn stage file cụ thể.
 - KHÔNG bypass hook bằng `--no-verify`.
-- Check `git status` + `git diff --cached --stat` trước khi commit.
+- Vệ sinh repo public (3 nguyên tắc): (1) không hardcode `/Users/<name>`, `/home/<name>`, `C:\Users\<name>`, email thật hay tên công ty/mã nội bộ (dùng `$HOME`, `/Users/example/...`, email noreply/placeholder); (2) không commit file config/state/audit local; (3) tách rule/skill nội bộ công ty sang `--private DIR`, không gộp vào repo public.
+- Check `git status` + `git diff --cached --stat` trước khi commit; nếu repo public có `bin/public-hygiene-check.py`, chạy `--mode staged` trước commit và `--mode push` (+ `gitleaks detect --no-banner --redact`) trước push.
 
 ## Harness (bộ này)
 

@@ -10,7 +10,7 @@
 #   --with-wiki        seed khung llmwiki/
 #   --with-skills      cài skill đi kèm trong skills/ (offline, SHA256SUMS; SKILLS_LIST=a,b để chọn)
 #   --with-knowledgelib  đăng ký MCP KnowledgeLib GLOBAL (~/.claude.json) — 1 kho dùng chung mọi repo.
-#                        Path lấy từ env KNOWLEDGELIB_HOME (default ~/Documents/Repo/knowledgelib_data).
+#                        Path lấy từ env KNOWLEDGELIB_HOME (default ~/.local/share/knowledgelib_data).
 #   --with-rtk         bật hook rtk GLOBAL nếu chưa có (rtk init -g --auto-patch; hook là của máy, không per-repo)
 #   --no-hooks         không cắm hook phiên (Claude settings, Codex hooks); R20/R22 không chặn lúc agent chạy, CI và pre-commit vẫn gác
 #   --full             bật --with-wiki --with-skills --with-rtk (KnowledgeLib tuỳ chọn, thêm --with-knowledgelib nếu cần)
@@ -154,7 +154,7 @@ fi
 # KnowledgeLib (R19) — đăng ký MCP server GLOBAL (~/.claude.json), dùng chung MỌI repo,
 # không phải per-project. Idempotent: đã có thì bỏ qua, không đè.
 if [ "$WITH_KNOWLEDGELIB" = 1 ] && has claude; then
-  KL_HOME="${KNOWLEDGELIB_HOME:-$HOME/Documents/Repo/knowledgelib_data}"
+  KL_HOME="${KNOWLEDGELIB_HOME:-$HOME/.local/share/knowledgelib_data}"
   if [ -f "$KL_HOME/src/mcp_server.py" ]; then
     python3 - "$KL_HOME" <<'PY'
 import json,os,sys,shutil

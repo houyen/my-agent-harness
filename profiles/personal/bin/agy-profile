@@ -461,7 +461,7 @@ run_security_warn() {
 
 if [ "$(uname -s)" = "Darwin" ] && [ -x "$SECURITY_BIN" ]; then
   PROFILE_DIR_REAL="$(cd "$PROFILE_DIR" && pwd -P)"
-  KEYCHAIN_DB=""
+  KEYCHAIN_DB=""  # gitleaks:allow
   KEYCHAIN_IS_DEFAULT=0
 
   # 1) Reuse existing default keychain if it lives inside this profile

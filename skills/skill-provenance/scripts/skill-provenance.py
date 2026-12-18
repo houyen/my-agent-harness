@@ -2,7 +2,7 @@
 """skill-provenance — sổ nguồn gốc + toàn vẹn (sha256) cho từng skill (GH#13).
 
 VÌ SAO: overstack cài/chưng cất skill từ nhiều nguồn (tự viết, kéo từ marketplace
-ngoài, distill trong phiên dự án khác). `orca-sec-scans` quét vuln/secret NỘI DUNG,
+ngoài, distill trong phiên dự án khác). Công cụ quét bảo mật (như `gitleaks`) quét vuln/secret NỘI DUNG,
 nhưng không trả lời "skill này TỪ ĐÂU tới" và "có bị sửa lén sau khi cài không".
 Script này là lớp provenance bổ trợ: ghi nguồn + checksum lúc cài, rồi verify
 checksum bất cứ lúc nào để phát hiện skill bị sửa ngoài luồng (supply-chain drift).

@@ -152,7 +152,7 @@ python3 bin/harness-replay.py --engine /tmp/cand/bin --project P --fail-on-new-b
 - **reflect** (`bin/harness-reflect.py`): phản hồi bị động 0 token, chỉ đọc (stdlib-only; hạ cấp an toàn khi thiếu `pyyaml`) trên `.claude/audit/{audit,decisions}.jsonl` và `~/.claude/skill-hint.log`. Báo trigger `skill-hint` nhiễu, rule blocking 0 lần khớp trong `--days N`, mẫu lệnh bị chặn lặp (R22/R20), hoạt động tool-call và luôn in rõ giới hạn phép đo:
   ```bash
   python3 bin/harness-reflect.py --project /path/to/proj --days 30
-  python3 bin/harness-reflect.py --discover ~/Documents/Repo --days 30 --json
+  python3 bin/harness-reflect.py --discover ~/projects --days 30 --json
   ```
 - **skill-eval** (`bin/skill-eval.py` + `bin/skill_eval_core.py`): đánh giá hành vi Blind A/B (`base` vs `base + skill`) trên bộ fixture tự chứa tại `evals/fixtures/` (`qc-code`, `plan`, `ba-requirements`, `design-taste-frontend`). Mặc định `--runner mock` (0 token); runner thật (`codex|claude|agy|agy2`) áp `scrub_env`, chốt ngân sách `--max-fixtures 2`, ẩn danh `assign_ids` theo SHA-256, hàng rào `EVIDENCE_BOUNDARY` có nonce và cache `.eval_complete`:
   ```bash
@@ -169,7 +169,7 @@ python3 bin/harness-replay.py --engine /tmp/cand/bin --project P --fail-on-new-b
 Bộ rule code (Go, JS/TS...) lưu trong knowledgelib dạng KU `software/coding-rules/<lang>-code-rules.md`; harness kéo về từng repo:
 
 ```bash
-python3 bin/rules-pull.py --lang js-ts,go --root /path/to/repo [--kl ~/Documents/Repo/knowledgelib_data]
+python3 bin/rules-pull.py --lang js-ts,go --root /path/to/repo [--kl ~/.local/share/knowledgelib_data]
 python3 bin/rules-pull.py --lang go --diff     # xem KU đã đổi gì so với rules.lock, không ghi
 python3 bin/rules-pull.py --lang go --check    # exit 1 nếu repo lệch KU (dùng cho CI)
 python3 bin/rules-pull.py --lang go --wire-claude   # thêm @docs/rules/go.md vào CLAUDE.md
@@ -209,7 +209,7 @@ KnowledgeLib KHÔNG phải add-on riêng từng repo — là **1 kho tri thức 
 KNOWLEDGELIB_HOME=/path/to/knowledgelib_data bash install.sh /path/to/project --with-knowledgelib
 ```
 
-Mặc định `KNOWLEDGELIB_HOME=~/Documents/Repo/knowledgelib_data`. Idempotent — đã có entry thì bỏ qua, không đè.
+Mặc định `KNOWLEDGELIB_HOME=~/.local/share/knowledgelib_data`. Idempotent — đã có entry thì bỏ qua, không đè.
 
 `--with-knowledgelib` còn cài **skill `knowledgelib`** từ `$KNOWLEDGELIB_HOME/SKILL.md` (bản thật ở `~/.agents/skills/knowledgelib`, symlink từ `~/.claude/skills/`). Đã có thì không đè; lệch bản chỉ báo để bạn tự cập nhật.
 

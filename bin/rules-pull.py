@@ -40,7 +40,7 @@ def sha(text):
 
 
 def kl_home(arg):
-    return os.path.expanduser(arg or os.environ.get("KNOWLEDGELIB_HOME") or "~/Documents/Repo/knowledgelib_data")
+    return os.path.expanduser(arg or os.environ.get("KNOWLEDGELIB_HOME") or "~/.local/share/knowledgelib_data")
 
 
 def load_ku(kl, lang):
