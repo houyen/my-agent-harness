@@ -245,6 +245,20 @@ def install(args):
             if moved:
                 changes.append(f"  bản cũ -> {moved}")
             dst.symlink_to(src)
+    agy_profile_src = pdir / "bin" / "agy-profile"
+    agy_conf = home() / ".config/agy-profiles.conf"
+    if agy_profile_src.is_file() and agy_conf.is_file():
+        env = dict(os.environ)
+        env["HOME"] = str(home())
+        env["REAL_HOME"] = str(home())
+        cmd = [str(agy_profile_src), "sync"] + (["--dry-run"] if args.dry_run else [])
+        res = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
+        for line in res.stdout.splitlines():
+            s = line.strip()
+            if s and not s.endswith("agy-profile: up to date"):
+                changes.append(s.removeprefix("[dry-run] "))
+        if res.returncode != 0 and res.stderr.strip():
+            print(res.stderr.strip(), file=sys.stderr)
     if args.with_moli and not shutil.which("moli"):
         changes.append(f"cài Moli từ {MOLI_INSTALLER}")
         if not args.dry_run:

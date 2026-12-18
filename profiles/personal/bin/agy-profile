@@ -1,0 +1,602 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# agy-profile — Shared Antigravity CLI multi-profile launcher & symlink manager
+#
+# Management mode (invoked as `agy-profile`):
+#   agy-profile sync [--dry-run]   Sync ~/.local/bin/<cmd> symlinks from config
+#   agy-profile list               List configured profiles and their status
+#   agy-profile board-sync [--dry-run]
+#                                  Add missing profiles to agent-board through its CLI
+#                                  (AGENT_HANDOFF_CMD overrides `agent-handoff`)
+#
+# Launcher mode (invoked via symlink, e.g. `agy2`, `agy3`, `agy-work`):
+#   Isolates HOME under ~/.gemini-profiles/<profile> with its own macOS Keychain
+#   (<profile>.keychain-db, reusing existing profile default keychain if present),
+#   bridges shared configs/skills/tools from REAL_HOME, wraps `gh` + git HTTPS
+#   github.com credentials so macOS Keychain OAuth works, and seeds settings.json once.
+#
+# Local config file (never committed to public repo):
+#   ${AGY_PROFILES_CONF:-$REAL_HOME/.config/agy-profiles.conf}
+#   Format (one entry per line; `#` comments and blank lines ignored):
+#     <cmd> [profile_name]
+#   Default profile_name: `agy<N>` -> `worker<N>`, otherwise `<cmd>`.
+#   One profile = one account, so two commands may not share a profile.
+# ==============================================================================
+
+set -euo pipefail
+
+# Preserve REAL_HOME across nested invocations to prevent ~/.gemini-profiles/X/.gemini-profiles/X
+if [ -z "${REAL_HOME:-}" ]; then
+  case "${HOME:-}" in
+    */.gemini-profiles/*) REAL_HOME="${HOME%%/.gemini-profiles/*}" ;;
+    *) REAL_HOME="${HOME:-}" ;;
+  esac
+fi
+export REAL_HOME
+
+CONF="${AGY_PROFILES_CONF:-$REAL_HOME/.config/agy-profiles.conf}"
+BIN_DIR="${AGY_BIN_DIR:-$REAL_HOME/.local/bin}"
+PROFILES_ROOT="${AGY_PROFILES_ROOT:-$REAL_HOME/.gemini-profiles}"
+CMD_NAME="$(basename "$0")"
+
+valid_name() {
+  [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]
+}
+
+default_profile_for_cmd() {
+  local cmd="$1"
+  if [[ "$cmd" =~ ^agy([0-9]+)$ ]]; then
+    printf 'worker%s\n' "${BASH_REMATCH[1]}"
+  else
+    printf '%s\n' "$cmd"
+  fi
+}
+
+# Parse $CONF and emit "<cmd>\t<profile>" lines; returns non-zero on invalid syntax.
+parse_conf() {
+  local line raw cmd prof prof_key lineno=0
+  local seen=" " seen_profiles=" "
+  while IFS= read -r raw || [ -n "$raw" ]; do
+    lineno=$((lineno + 1))
+    line="${raw%%#*}"
+    # Trim leading/trailing whitespace
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [ -z "$line" ] && continue
+
+    # Split into words (expect 1 or 2)
+    set -- $line
+    if [ "$#" -gt 2 ]; then
+      echo "agy-profile: $CONF:$lineno: expected '<cmd> [profile]', got '$line'" >&2
+      return 1
+    fi
+    cmd="$1"
+    prof="${2:-$(default_profile_for_cmd "$cmd")}"
+    if ! valid_name "$cmd" || [ "$cmd" = "agy" ] || [ "$cmd" = "agy-profile" ]; then
+      echo "agy-profile: $CONF:$lineno: invalid command name '$cmd'" >&2
+      return 1
+    fi
+    if ! valid_name "$prof"; then
+      echo "agy-profile: $CONF:$lineno: invalid profile name '$prof'" >&2
+      return 1
+    fi
+    case "$seen" in
+      *" $cmd "*)
+        echo "agy-profile: $CONF:$lineno: duplicate command '$cmd'" >&2
+        return 1
+        ;;
+    esac
+    seen="${seen}${cmd} "
+    # Same profile = same account. Case-insensitive, like the default macOS filesystem.
+    prof_key="$(printf '%s' "$prof" | tr '[:upper:]' '[:lower:]')"
+    case "$seen_profiles" in
+      *" $prof_key "*)
+        echo "agy-profile: $CONF:$lineno: profile '$prof' is already used by another command (one command per account)" >&2
+        return 1
+        ;;
+    esac
+    seen_profiles="${seen_profiles}${prof_key} "
+    printf '%s\t%s\n' "$cmd" "$prof"
+  done < "$CONF"
+}
+
+is_managed_symlink_target() {
+  local target="$1"
+  case "$target" in
+    agy-profile|*/agy-profile|*/profiles/*/bin/agy2) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+cmd_sync() {
+  local dry_run=0
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --dry-run) dry_run=1 ;;
+      -h|--help)
+        echo "Usage: agy-profile sync [--dry-run]"
+        return 0
+        ;;
+      *)
+        echo "agy-profile sync: unknown option '$1'" >&2
+        return 2
+        ;;
+    esac
+    shift
+  done
+
+  if [ ! -f "$CONF" ]; then
+    echo "agy-profile: config not found: $CONF (nothing to sync)"
+    return 0
+  fi
+
+  local entries
+  entries="$(parse_conf)" || return 1
+
+  local link_target
+  if [ -e "$BIN_DIR/agy-profile" ] || [ -L "$BIN_DIR/agy-profile" ]; then
+    link_target="agy-profile"
+  else
+    local self_dir
+    self_dir="$(cd "$(dirname "$0")" && pwd -P)"
+    link_target="$self_dir/$(basename "$0")"
+  fi
+
+  local tag=""
+  [ "$dry_run" -eq 1 ] && tag="[dry-run] "
+
+  local wanted=" "
+  local changed=0
+  local cmd prof dst cur
+  while IFS=$'\t' read -r cmd prof; do
+    [ -z "$cmd" ] && continue
+    wanted="${wanted}${cmd} "
+    dst="$BIN_DIR/$cmd"
+    if [ -L "$dst" ]; then
+      cur="$(readlink "$dst" || true)"
+      if [ "$cur" = "$link_target" ]; then
+        continue
+      fi
+      # Always remove old symlink (e.g. legacy profiles/personal/bin/agy2) before creating new one
+      echo "${tag}relink $dst -> $link_target (profile: $prof)"
+      if [ "$dry_run" -eq 0 ]; then
+        mkdir -p "$BIN_DIR"
+        rm -f "$dst"
+        ln -s "$link_target" "$dst"
+      fi
+      changed=1
+    elif [ -e "$dst" ]; then
+      echo "agy-profile: refusing to overwrite non-symlink file: $dst" >&2
+      return 1
+    else
+      echo "${tag}link $dst -> $link_target (profile: $prof)"
+      if [ "$dry_run" -eq 0 ]; then
+        mkdir -p "$BIN_DIR"
+        ln -s "$link_target" "$dst"
+      fi
+      changed=1
+    fi
+  done <<< "$entries"
+
+  # Prune managed symlinks removed from $CONF — NEVER delete ~/.gemini-profiles/* or keychains
+  if [ -d "$BIN_DIR" ]; then
+    local entry base target
+    for entry in "$BIN_DIR"/*; do
+      [ -L "$entry" ] || continue
+      base="$(basename "$entry")"
+      [ "$base" = "agy" ] || [ "$base" = "agy-profile" ] && continue
+      target="$(readlink "$entry" || true)"
+      is_managed_symlink_target "$target" || continue
+      case "$wanted" in
+        *" $base "*) continue ;;
+      esac
+      echo "${tag}unlink $entry (removed from $CONF; profile data kept)"
+      if [ "$dry_run" -eq 0 ]; then
+        rm -f "$entry"
+      fi
+      changed=1
+    done
+  fi
+
+  if [ "$changed" -eq 0 ]; then
+    echo "${tag}agy-profile: up to date"
+  fi
+}
+
+cmd_list() {
+  if [ ! -f "$CONF" ]; then
+    echo "agy-profile: config not found: $CONF"
+    return 0
+  fi
+  local entries
+  entries="$(parse_conf)" || return 1
+  local cmd prof dst pdir link_state dir_state
+  while IFS=$'\t' read -r cmd prof; do
+    [ -z "$cmd" ] && continue
+    dst="$BIN_DIR/$cmd"
+    pdir="$PROFILES_ROOT/$prof"
+    if [ -L "$dst" ]; then
+      link_state="linked($(readlink "$dst"))"
+    elif [ -e "$dst" ]; then
+      link_state="non-symlink"
+    else
+      link_state="missing"
+    fi
+    [ -d "$pdir" ] && dir_state="exists" || dir_state="not-initialized"
+    printf '%-14s profile=%-14s bin=%-24s dir=%s\n' "$cmd" "$prof" "$link_state" "$dir_state"
+  done <<< "$entries"
+}
+
+# Print "<name>\t<pool>\t<enabled>" per profile from `agent-handoff agent list` JSON on stdin.
+parse_board_list() {
+  python3 -I -c '
+import json, sys
+data = json.load(sys.stdin)
+if data.get("ok") is not True:
+    sys.exit("ok is not true")
+for a in data["result"]["agents"]:
+    print(a["name"], a.get("pool") or "-", 0 if a.get("enabled") is False else 1, sep="\t")
+'
+}
+
+# Register `agy` + every <cmd> in $CONF as agent-board profiles. Only adds what is missing: never
+# --replace (it would clear a quota pause), never disables or removes.
+cmd_board_sync() {
+  local dry_run=0
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --dry-run) dry_run=1 ;;
+      -h|--help)
+        echo "Usage: agy-profile board-sync [--dry-run]"
+        return 0
+        ;;
+      *)
+        echo "agy-profile board-sync: unknown option '$1'" >&2
+        return 2
+        ;;
+    esac
+    shift
+  done
+
+  local entries="" have_conf=0
+  if [ -f "$CONF" ]; then
+    have_conf=1
+    entries="$(parse_conf)" || return 1
+  fi
+
+  local handoff
+  read -ra handoff <<< "${AGENT_HANDOFF_CMD:-agent-handoff}"
+  [ "${#handoff[@]}" -gt 0 ] || handoff=(agent-handoff)
+  local not_found="agy-profile: '${handoff[*]}' not found; board-sync skipped (set AGENT_HANDOFF_CMD, e.g. \"python3 -m agent_handoff\")"
+  if ! command -v "${handoff[0]}" >/dev/null 2>&1; then
+    echo "$not_found"
+    return 0
+  fi
+
+  # HOME=$REAL_HOME: the board data lives in the real home, also when called from inside an agy2 session.
+  local errfile out err board
+  errfile="$(mktemp "${TMPDIR:-/tmp}/agy-board.XXXXXX")" || return 1
+  if ! out="$(HOME="$REAL_HOME" "${handoff[@]}" agent list </dev/null 2>"$errfile")"; then
+    err="$(cat "$errfile")"
+    rm -f "$errfile"
+    case "$err" in
+      *"No module named"*agent_handoff*)
+        echo "$not_found"
+        return 0
+        ;;
+    esac
+    echo "agy-profile: '${handoff[*]} agent list' failed${err:+: $err}" >&2
+    return 1
+  fi
+  rm -f "$errfile"
+  if ! board="$(printf '%s' "$out" | parse_board_list 2>/dev/null)"; then
+    echo "agy-profile: cannot read the JSON from '${handoff[*]} agent list'; nothing added" >&2
+    return 1
+  fi
+
+  local tag=""
+  [ "$dry_run" -eq 1 ] && tag="[dry-run] "
+
+  local existing=" " name pool enabled
+  while IFS=$'\t' read -r name pool enabled; do
+    [ -z "$name" ] && continue
+    existing="${existing}${name} "
+  done <<< "$board"
+
+  local wanted=" " changed=0 rc=0 cmd prof
+  while IFS=$'\t' read -r cmd prof; do
+    [ -z "$cmd" ] && continue
+    wanted="${wanted}${cmd} "
+    # Explicit letters: [a-z] also matches uppercase in some locales.
+    if [ "${#cmd}" -gt 40 ] || [[ "$cmd" == *[!abcdefghijklmnopqrstuvwxyz0123456789_-]* ]]; then
+      echo "agy-profile: skip '$cmd': board profile names only allow a-z, 0-9, '_', '-' (max 40 chars); rename the command in $CONF" >&2
+      continue
+    fi
+    case "$existing" in
+      *" $cmd "*) continue ;;
+    esac
+    changed=1
+    if [ "$dry_run" -eq 0 ]; then
+      # Without all three launch flags the board would start this profile on the default `agy` account.
+      if ! out="$(HOME="$REAL_HOME" "${handoff[@]}" agent add --name "$cmd" --agent-cli antigravity \
+        --launch terminal --terminal-title "$cmd" --launch-command "$cmd" \
+        --preset antigravity --pool antigravity </dev/null 2>&1)"; then
+        echo "agy-profile: could not add board profile '$cmd'${out:+: $out}" >&2
+        rc=1
+        continue
+      fi
+    fi
+    echo "${tag}add board profile $cmd (pool: antigravity)"
+  done <<< "agy"$'\t'"-"$'\n'"$entries"
+
+  if [ "$have_conf" -eq 1 ]; then
+    while IFS=$'\t' read -r name pool enabled; do
+      [ "$pool" = "antigravity" ] && [ "$enabled" = "1" ] || continue
+      case "$wanted" in
+        *" $name "*) continue ;;
+      esac
+      echo "hint: board profile '$name' is not in $CONF; to stop using it: ${handoff[*]} agent disable --name $name"
+    done <<< "$board"
+  else
+    echo "agy-profile: config not found: $CONF (only 'agy' considered)"
+  fi
+
+  if [ "$changed" -eq 0 ]; then
+    echo "${tag}agy-profile: board up to date"
+  fi
+  return "$rc"
+}
+
+if [ "$CMD_NAME" = "agy-profile" ]; then
+  sub="${1:-}"
+  case "$sub" in
+    sync) shift; cmd_sync "$@" ;;
+    list) shift; cmd_list "$@" ;;
+    board-sync) shift; cmd_board_sync "$@" ;;
+    -h|--help|"")
+      cat <<EOF
+Usage:
+  agy-profile sync [--dry-run]   Sync ~/.local/bin/<cmd> symlinks from $CONF
+  agy-profile list               List configured profiles
+  agy-profile board-sync [--dry-run]
+                                 Add missing profiles to agent-board (never replaces or disables;
+                                 AGENT_HANDOFF_CMD overrides \`agent-handoff\`)
+
+Config format ($CONF):
+  # <command> [profile_name]
+  agy2 worker2
+  agy3 worker3
+EOF
+      ;;
+    *)
+      echo "agy-profile: unknown subcommand '$sub' (try: sync, list, board-sync)" >&2
+      exit 2
+      ;;
+  esac
+  exit 0
+fi
+
+# ── Launcher mode ─────────────────────────────────────────────────────────────
+
+PROFILE_NAME=""
+if [ -f "$CONF" ]; then
+  CONF_ENTRIES="$(parse_conf)" || exit 1
+  while IFS=$'\t' read -r _c _p; do
+    if [ "$_c" = "$CMD_NAME" ]; then
+      PROFILE_NAME="$_p"
+      break
+    fi
+  done <<< "$CONF_ENTRIES"
+fi
+if [ -z "$PROFILE_NAME" ]; then
+  PROFILE_NAME="$(default_profile_for_cmd "$CMD_NAME")"
+fi
+
+if [ -n "${AGY_PROFILE_DIR:-}" ]; then
+  PROFILE_DIR="$AGY_PROFILE_DIR"
+elif [ "$CMD_NAME" = "agy2" ] && [ -n "${AGY2_PROFILE_DIR:-}" ]; then
+  PROFILE_DIR="$AGY2_PROFILE_DIR"
+else
+  PROFILE_DIR="$PROFILES_ROOT/$PROFILE_NAME"
+fi
+
+mkdir -p "$PROFILE_DIR"
+
+# Link top-level shared items from REAL_HOME (skip if already present in PROFILE_DIR)
+for item in .gitconfig .gitignore_global .ssh .local .agents .config; do
+  if [ -e "$REAL_HOME/$item" ] && [ ! -e "$PROFILE_DIR/$item" ] && [ ! -L "$PROFILE_DIR/$item" ]; then
+    ln -s "$REAL_HOME/$item" "$PROFILE_DIR/$item"
+  fi
+done
+
+# Link shared Antigravity config files/dirs from REAL_HOME; back up existing non-symlink files first
+link_with_backup() {
+  local src="$1"
+  local dst="$2"
+  [ -e "$src" ] || return 0
+  if [ -L "$dst" ] && [ "$dst" -ef "$src" ]; then
+    return 0
+  fi
+  mkdir -p "$(dirname "$dst")"
+  if [ -e "$dst" ] || [ -L "$dst" ]; then
+    if [ -L "$dst" ] && [ ! -e "$dst" ]; then
+      rm -f "$dst"
+    else
+      local bak="${dst}.bak.$(date +%Y%m%d-%H%M%S)"
+      while [ -e "$bak" ] || [ -L "$bak" ]; do
+        bak="${bak}.$RANDOM"
+      done
+      mv "$dst" "$bak"
+    fi
+  fi
+  ln -s "$src" "$dst"
+}
+
+link_with_backup "$REAL_HOME/.gemini/GEMINI.md" "$PROFILE_DIR/.gemini/GEMINI.md"
+link_with_backup "$REAL_HOME/.gemini/config/hooks.json" "$PROFILE_DIR/.gemini/config/hooks.json"
+link_with_backup "$REAL_HOME/.gemini/config/mcp_config.json" "$PROFILE_DIR/.gemini/config/mcp_config.json"
+link_with_backup "$REAL_HOME/.gemini/antigravity-cli/skills" "$PROFILE_DIR/.gemini/antigravity-cli/skills"
+
+# Seed per-profile settings.json once from REAL_HOME (option 1B: separate file per worker)
+MAIN_SETTINGS="$REAL_HOME/.gemini/antigravity-cli/settings.json"
+PROFILE_SETTINGS="$PROFILE_DIR/.gemini/antigravity-cli/settings.json"
+if [ ! -e "$PROFILE_SETTINGS" ] && [ ! -L "$PROFILE_SETTINGS" ] && [ -f "$MAIN_SETTINGS" ]; then
+  mkdir -p "$(dirname "$PROFILE_SETTINGS")"
+  cp "$MAIN_SETTINGS" "$PROFILE_SETTINGS"
+fi
+
+# Ensure isolated macOS Keychain exists and is unlocked (prevents errSecNoDefaultKeychain -25307 popup on hourly OAuth refresh).
+# Keyed by profile (not command name), reusing an existing default keychain inside this profile (e.g. worker2/agy2.keychain-db).
+# Note: Do not name this login.keychain-db because macOS securityd binds that filename to the OS login password.
+SECURITY_BIN="${AGY_SECURITY_BIN:-/usr/bin/security}"
+run_security_warn() {
+  local desc="$1"; shift
+  local err=""
+  if ! err="$(HOME="$PROFILE_DIR" "$SECURITY_BIN" "$@" 2>&1)"; then
+    echo "$CMD_NAME: warning: keychain $desc failed${err:+: $err}" >&2
+    return 1
+  fi
+  return 0
+}
+
+if [ "$(uname -s)" = "Darwin" ] && [ -x "$SECURITY_BIN" ]; then
+  PROFILE_DIR_REAL="$(cd "$PROFILE_DIR" && pwd -P)"
+  KEYCHAIN_DB=""
+  KEYCHAIN_IS_DEFAULT=0
+
+  # 1) Reuse existing default keychain if it lives inside this profile
+  _cur_kc_raw=""
+  if _cur_kc_raw="$(HOME="$PROFILE_DIR" "$SECURITY_BIN" default-keychain -d user 2>/dev/null)"; then
+    _cur_kc="$(printf '%s' "$_cur_kc_raw" | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//')"
+    if [ -n "$_cur_kc" ] && [ -f "$_cur_kc" ]; then
+      _kc_dir="$(cd "$(dirname "$_cur_kc")" 2>/dev/null && pwd -P || true)"
+      _kc_real="${_kc_dir:+$_kc_dir/$(basename "$_cur_kc")}"
+      case "$_kc_real" in
+        "$PROFILE_DIR_REAL"/*)
+          KEYCHAIN_DB="$_kc_real"
+          KEYCHAIN_IS_DEFAULT=1
+          ;;
+      esac
+    fi
+  fi
+
+  # 2) Otherwise select by profile name (prefer existing profile or legacy <cmd> keychain if already on disk)
+  if [ -z "$KEYCHAIN_DB" ]; then
+    if [ "$PROFILE_NAME" = "login" ]; then
+      _prof_kc="$PROFILE_DIR/Library/Keychains/agy-login.keychain-db"
+    else
+      _prof_kc="$PROFILE_DIR/Library/Keychains/${PROFILE_NAME}.keychain-db"
+    fi
+    _legacy_kc="$PROFILE_DIR/Library/Keychains/${CMD_NAME}.keychain-db"
+    if [ -f "$_prof_kc" ]; then
+      KEYCHAIN_DB="$_prof_kc"
+    elif [ -f "$_legacy_kc" ]; then
+      KEYCHAIN_DB="$_legacy_kc"
+    else
+      KEYCHAIN_DB="$_prof_kc"
+    fi
+  fi
+
+  if [ ! -f "$KEYCHAIN_DB" ]; then
+    mkdir -p "$PROFILE_DIR/Library/Keychains" "$PROFILE_DIR/Library/Preferences"
+    run_security_warn "create ($KEYCHAIN_DB)" create-keychain -p "" "$KEYCHAIN_DB" || true
+    run_security_warn "set-settings ($KEYCHAIN_DB)" set-keychain-settings "$KEYCHAIN_DB" || true
+  fi
+  if [ "$KEYCHAIN_IS_DEFAULT" -eq 0 ]; then
+    run_security_warn "list-keychains ($KEYCHAIN_DB)" list-keychains -d user -s "$KEYCHAIN_DB" || true
+    run_security_warn "default-keychain ($KEYCHAIN_DB)" default-keychain -d user -s "$KEYCHAIN_DB" || true
+  fi
+  run_security_warn "unlock ($KEYCHAIN_DB)" unlock-keychain -p "" "$KEYCHAIN_DB" || true
+fi
+
+# Build clean base PATH (strip any prior .agy-shims entries to keep nested calls tidy)
+SHIM_DIR="$PROFILE_DIR/.agy-shims"
+STRIPPED_PATH=""
+IFS=':' read -ra _path_parts <<< "${PATH:-}"
+for _p in "${_path_parts[@]}"; do
+  [ -z "$_p" ] && continue
+  case "$_p" in
+    */.agy-shims) continue ;;
+  esac
+  STRIPPED_PATH="${STRIPPED_PATH:+$STRIPPED_PATH:}$_p"
+done
+BASE_PATH="$REAL_HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin${STRIPPED_PATH:+:$STRIPPED_PATH}"
+
+# Provide a `gh` wrapper that runs with HOME=$REAL_HOME so macOS login Keychain token lookup succeeds
+if PATH="$BASE_PATH" command -v gh >/dev/null 2>&1; then
+  mkdir -p "$SHIM_DIR"
+  _gh_tmp="$SHIM_DIR/.gh.tmp.$$"
+  cat > "$_gh_tmp" <<'SHIM'
+#!/usr/bin/env bash
+set -euo pipefail
+SHIM_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+CLEAN_PATH=""
+IFS=':' read -ra _parts <<< "${PATH:-}"
+for _p in "${_parts[@]}"; do
+  [ -z "$_p" ] && continue
+  _rp="$(cd "$_p" 2>/dev/null && pwd -P || printf '%s' "$_p")"
+  [ "$_rp" = "$SHIM_DIR" ] && continue
+  CLEAN_PATH="${CLEAN_PATH:+$CLEAN_PATH:}$_p"
+done
+REAL_GH="$(PATH="$CLEAN_PATH" command -v gh || true)"
+if [ -z "$REAL_GH" ]; then
+  echo "gh wrapper: real gh binary not found in PATH" >&2
+  exit 127
+fi
+HOME="${REAL_HOME:-$HOME}" PATH="$CLEAN_PATH" exec "$REAL_GH" "$@"
+SHIM
+  chmod +x "$_gh_tmp"
+  if [ -x "$SHIM_DIR/gh" ] && cmp -s "$_gh_tmp" "$SHIM_DIR/gh"; then
+    rm -f "$_gh_tmp"
+  else
+    mv -f "$_gh_tmp" "$SHIM_DIR/gh"
+  fi
+  export PATH="$SHIM_DIR:$BASE_PATH"
+
+  # Route git HTTPS credentials for github.com through the `gh` wrapper (uses REAL_HOME Keychain).
+  # Append to existing GIT_CONFIG_COUNT without clobbering; skip if already present (nested calls).
+  _gc_key="credential.https://github.com.helper"
+  _gc_val="!gh auth git-credential"
+  _gc_count="${GIT_CONFIG_COUNT:-0}"
+  if ! [[ "$_gc_count" =~ ^[0-9]+$ ]]; then
+    _gc_count=0
+  fi
+  _gc_has_pair=0
+  _gc_i=0
+  while [ $((_gc_i + 1)) -lt "$_gc_count" ]; do
+    _k1_var="GIT_CONFIG_KEY_${_gc_i}"
+    _v1_var="GIT_CONFIG_VALUE_${_gc_i}"
+    _k2_var="GIT_CONFIG_KEY_$((_gc_i + 1))"
+    _v2_var="GIT_CONFIG_VALUE_$((_gc_i + 1))"
+    if [ "${!_k1_var-}" = "$_gc_key" ] && [ -z "${!_v1_var-}" ] \
+      && [ "${!_k2_var-}" = "$_gc_key" ] && [ "${!_v2_var-}" = "$_gc_val" ]; then
+      _gc_has_pair=1
+      break
+    fi
+    _gc_i=$((_gc_i + 1))
+  done
+  if [ "$_gc_has_pair" -eq 0 ]; then
+    export "GIT_CONFIG_KEY_${_gc_count}=${_gc_key}"
+    export "GIT_CONFIG_VALUE_${_gc_count}="
+    export "GIT_CONFIG_KEY_$((_gc_count + 1))=${_gc_key}"
+    export "GIT_CONFIG_VALUE_$((_gc_count + 1))=${_gc_val}"
+    export "GIT_CONFIG_COUNT=$((_gc_count + 2))"
+  fi
+else
+  rm -f "$SHIM_DIR/gh" 2>/dev/null || true
+  export PATH="$BASE_PATH"
+fi
+
+# Resolve real agy binary (prefer $REAL_HOME/.local/bin/agy, fallback to PATH)
+AGY_BIN="$REAL_HOME/.local/bin/agy"
+if [ ! -x "$AGY_BIN" ]; then
+  AGY_BIN="$(PATH="$BASE_PATH" command -v agy || true)"
+fi
+if [ -z "$AGY_BIN" ] || [ ! -x "$AGY_BIN" ]; then
+  echo "$CMD_NAME: agy binary not found (install Antigravity CLI first)" >&2
+  exit 127
+fi
+
+# Run agy with isolated profile HOME (REAL_HOME stays exported)
+export HOME="$PROFILE_DIR"
+exec "$AGY_BIN" "$@"

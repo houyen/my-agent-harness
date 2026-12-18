@@ -210,6 +210,25 @@ def uninstall_codex(prev):
 
 # ── Antigravity ───────────────────────────────────────────────────────────
 
+def antigravity_profiles_dir():
+    return Path(os.environ.get("ANTIGRAVITY_PROFILES_DIR") or Path.home() / ".gemini-profiles")
+
+
+def antigravity_profile_targets(for_install=False):
+    root = antigravity_profiles_dir()
+    if not root.is_dir():
+        return []
+    targets = []
+    for p in sorted(root.iterdir()):
+        if not p.is_dir() or p.is_symlink() or p.name.startswith("."):
+            continue
+        cli_dir = p / ".gemini" / "antigravity-cli"
+        settings = cli_dir / "settings.json"
+        if settings.exists() or (for_install and cli_dir.is_dir()):
+            targets.append((p.name, settings))
+    return targets
+
+
 def ours_antigravity(sl):
     if not isinstance(sl, dict):
         return False
@@ -217,50 +236,65 @@ def ours_antigravity(sl):
     return str(home() / "antigravity.py") in cmd or "/.agent-usage/antigravity.py" in cmd
 
 
-def install_antigravity(replace, prev):
-    path = antigravity_settings()
+def _install_antigravity_one(label, path, prev_key, want, replace, prev):
     data = read_json(path)
-    want = {"type": "command", "command": f'"{PY}" "{home() / "antigravity.py"}"', "enabled": True}
     cur = data.get("statusLine")
     if cur == want:
-        log("Antigravity: statusLine đã trỏ agent-usage — không đổi")
-    elif cur and not ours_antigravity(cur):
+        log(f"{label}: statusLine đã trỏ agent-usage — không đổi")
+        return
+    if cur and not ours_antigravity(cur):
         if not replace:
-            log(f"Antigravity: đã có statusLine khác ({cur.get('command', cur)}) — GIỮ NGUYÊN; chạy lại với --replace để thay")
-        else:
-            prev.setdefault("antigravity_statusLine", cur)
-            data["statusLine"] = want
-            write_json(path, data)
-            log(f"Antigravity: statusLine → {want['command']}")
-    else:
-        data["statusLine"] = want
-        write_json(path, data)
-        log(f"Antigravity: statusLine → {want['command']}")
+            log(f"{label}: đã có statusLine khác ({cur.get('command', cur)}) — GIỮ NGUYÊN; chạy lại với --replace để thay")
+            return
+        prev.setdefault(prev_key, cur)
+    data["statusLine"] = want
+    write_json(path, data)
+    log(f"{label}: statusLine → {want['command']}")
 
-    p2 = Path.home() / ".gemini-profiles" / "worker2" / ".gemini" / "antigravity-cli" / "settings.json"
-    if p2.exists():
+
+def _uninstall_antigravity_one(label, path, prev_key, prev):
+    data = read_json(path)
+    if not ours_antigravity(data.get("statusLine")):
+        log(f"{label}: statusLine không phải của agent-usage — bỏ qua")
+        return
+    if prev_key in prev:
+        data["statusLine"] = prev.pop(prev_key)
+        log(f"{label}: trả lại statusLine cũ")
+    else:
+        data.pop("statusLine", None)
+        log(f"{label}: gỡ statusLine")
+    write_json(path, data)
+
+
+def install_antigravity(replace, prev):
+    want = {"type": "command", "command": f'"{PY}" "{home() / "antigravity.py"}"', "enabled": True}
+    targets = [("Antigravity", antigravity_settings(), "antigravity_statusLine")] + [
+        (f"Antigravity ({name})", path, f"antigravity_profile_statusLine:{name}")
+        for name, path in antigravity_profile_targets(for_install=True)
+    ]
+    had_error = False
+    for label, path, prev_key in targets:
         try:
-            d2 = read_json(p2)
-            d2["statusLine"] = want
-            write_json(p2, d2)
-            log(f"Antigravity (worker2): statusLine → {want['command']}")
-        except (OSError, ValueError):
-            pass
+            _install_antigravity_one(label, path, prev_key, want, replace, prev)
+        except (OSError, ValueError) as e:
+            print(f"[agent-usage] CẢNH BÁO ({label}): không xử lý được {path}: {e}", file=sys.stderr)
+            had_error = True
+    return had_error
 
 
 def uninstall_antigravity(prev):
-    path = antigravity_settings()
-    data = read_json(path)
-    if not ours_antigravity(data.get("statusLine")):
-        log("Antigravity: statusLine không phải của agent-usage — bỏ qua")
-        return
-    if "antigravity_statusLine" in prev:
-        data["statusLine"] = prev.pop("antigravity_statusLine")
-        log("Antigravity: trả lại statusLine cũ")
-    else:
-        data.pop("statusLine", None)
-        log("Antigravity: gỡ statusLine")
-    write_json(path, data)
+    targets = [("Antigravity", antigravity_settings(), "antigravity_statusLine")] + [
+        (f"Antigravity ({name})", path, f"antigravity_profile_statusLine:{name}")
+        for name, path in antigravity_profile_targets(for_install=False)
+    ]
+    had_error = False
+    for label, path, prev_key in targets:
+        try:
+            _uninstall_antigravity_one(label, path, prev_key, prev)
+        except (OSError, ValueError) as e:
+            print(f"[agent-usage] CẢNH BÁO ({label}): không xử lý được {path}: {e}", file=sys.stderr)
+            had_error = True
+    return had_error
 
 
 # ── lệnh ──────────────────────────────────────────────────────────────────
@@ -287,6 +321,12 @@ def status():
     except ValueError as e:
         asl = f"lỗi đọc: {e}"
     print(f"antigravity: {'agent-usage' if ours_antigravity(asl) else (asl or 'chưa có')}")
+    for name, path in antigravity_profile_targets(for_install=False):
+        try:
+            psl = read_json(path).get("statusLine")
+        except ValueError as e:
+            psl = f"lỗi đọc: {e}"
+        print(f"antigravity ({name}): {'agent-usage' if ours_antigravity(psl) else (psl or 'chưa có')}")
 
 
 def main(argv):
@@ -299,6 +339,7 @@ def main(argv):
     if cmd == "status":
         status()
         return 0
+    had_error = False
     try:
         prev = load_prev()
         if cmd == "install":
@@ -308,20 +349,20 @@ def main(argv):
             if only in (None, "codex"):
                 install_codex(replace, prev)
             if only in (None, "antigravity", "agy", "gemini"):
-                install_antigravity(replace, prev)
+                had_error = install_antigravity(replace, prev) or had_error
         else:
             if only in (None, "claude"):
                 uninstall_claude(prev)
             if only in (None, "codex"):
                 uninstall_codex(prev)
             if only in (None, "antigravity", "agy", "gemini"):
-                uninstall_antigravity(prev)
+                had_error = uninstall_antigravity(prev) or had_error
         if home().exists():
             save_prev(prev)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
         print(f"[agent-usage] LỖI: {e}", file=sys.stderr)
         return 1
-    return 0
+    return 1 if had_error else 0
 
 
 if __name__ == "__main__":

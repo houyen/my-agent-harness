@@ -103,9 +103,14 @@ assert 1 "dòng rác → -32700" "$(has "$out" '-32700')"
 
 echo "── D. installer ──"
 I="python3 $U/install.py"
-mkdir -p "$HOME/.claude" "$CODEX_HOME" "$HOME/.gemini/antigravity-cli"
+mkdir -p "$HOME/.claude" "$CODEX_HOME" "$HOME/.gemini/antigravity-cli" \
+  "$HOME/.gemini-profiles/worker2/.gemini/antigravity-cli" \
+  "$HOME/.gemini-profiles/worker3/.gemini/antigravity-cli" \
+  "$HOME/.gemini-profiles/agy-extra/.gemini/antigravity-cli"
 echo '{"model":"x","statusLine":{"type":"command","command":"/old/line.sh"}}' > "$HOME/.claude/settings.json"
 echo '{"model":"Gemini 3.8 Flash","statusLine":{"type":"command","command":"/old/agy.sh"}}' > "$HOME/.gemini/antigravity-cli/settings.json"
+echo '{"model":"Gemini 3.8 Flash","statusLine":{"type":"command","command":"/old/w2.sh"}}' > "$HOME/.gemini-profiles/worker2/.gemini/antigravity-cli/settings.json"
+echo '{"model":"Gemini 3.8 Flash"}' > "$HOME/.gemini-profiles/worker3/.gemini/antigravity-cli/settings.json"
 cat > "$CODEX_HOME/config.toml" <<'TOML'
 model = "gpt-6.2-sol"
 
@@ -120,26 +125,36 @@ cp "$CODEX_HOME/config.toml" "$TMP/codex-orig.toml"
 out=$($I install 2>&1);                                               assert 0 "install (không --replace) exit 0" $?
 assert 1 "giữ statusLine Claude có sẵn" "$(has "$out" "GIỮ NGUYÊN; chạy lại với --replace")"
 assert 1 "giữ statusLine Antigravity có sẵn" "$(has "$out" "Antigravity: đã có statusLine khác")"
+assert 1 "giữ statusLine Antigravity (worker2) có sẵn" "$(has "$out" "Antigravity (worker2): đã có statusLine khác")"
 assert "/old/line.sh" "settings.json không bị đổi" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.claude/settings.json"))["statusLine"]["command"])')"
 assert "/old/agy.sh" "Antigravity settings.json không bị đổi" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.gemini/antigravity-cli/settings.json"))["statusLine"]["command"])')"
+assert "/old/w2.sh" "worker2 settings.json không bị đổi khi thiếu --replace" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.gemini-profiles/worker2/.gemini/antigravity-cli/settings.json"))["statusLine"]["command"])')"
+assert 1 "worker3 chưa có statusLine → được cài ngay" "$(has "$(cat "$HOME/.gemini-profiles/worker3/.gemini/antigravity-cli/settings.json")" "/.agent-usage/antigravity.py")"
+assert 1 "agy-extra (profile mới) → được cài ngay" "$(has "$(cat "$HOME/.gemini-profiles/agy-extra/.gemini/antigravity-cli/settings.json")" "/.agent-usage/antigravity.py")"
 cmp -s "$CODEX_HOME/config.toml" "$TMP/codex-orig.toml"; assert 0 "config.toml không bị đổi khi đã có provider khác" $?
 assert 1 "đã chép 5 file vào ~/.agent-usage" "$(ls "$HOME/.agent-usage" | grep -c -e core.py -e claude.py -e codex_mcp.py -e antigravity.py -e rates.json | grep -q 5 && echo 1 || echo 0)"
 out=$($I install --replace 2>&1);                                     assert 0 "install --replace exit 0" $?
 assert 1 "Claude statusLine trỏ ~/.agent-usage/claude.py" "$(has "$(cat "$HOME/.claude/settings.json")" "/.agent-usage/claude.py")"
 assert 1 "Antigravity statusLine trỏ ~/.agent-usage/antigravity.py" "$(has "$(cat "$HOME/.gemini/antigravity-cli/settings.json")" "/.agent-usage/antigravity.py")"
+assert 1 "worker2 statusLine trỏ ~/.agent-usage/antigravity.py sau --replace" "$(has "$(cat "$HOME/.gemini-profiles/worker2/.gemini/antigravity-cli/settings.json")" "/.agent-usage/antigravity.py")"
 assert "x" "giữ các khoá khác của settings.json" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.claude/settings.json"))["model"])')"
 python3 -c 'import tomllib,os;tomllib.load(open(os.environ["CODEX_HOME"]+"/config.toml","rb"))'; assert 0 "config.toml sau cài vẫn đúng TOML" $?
 v=$(python3 -c 'import tomllib,os;d=tomllib.load(open(os.environ["CODEX_HOME"]+"/config.toml","rb"));print(d["tui"]["status_line_provider"]["server"], "agent-usage" in d["mcp_servers"], d["tui"]["model_availability_nux"]["gpt-6.1-sol"], d["tui"]["status_line"][0])')
 assert "agent-usage True 4 model-with-reasoning" "provider + mcp_servers đúng, bảng con và khoá khác còn nguyên" "$v"
-cp "$CODEX_HOME/config.toml" "$TMP/after1.toml"; cp "$HOME/.claude/settings.json" "$TMP/after1.json"; cp "$HOME/.gemini/antigravity-cli/settings.json" "$TMP/after1.gemini.json"
+cp "$CODEX_HOME/config.toml" "$TMP/after1.toml"; cp "$HOME/.claude/settings.json" "$TMP/after1.json"; cp "$HOME/.gemini/antigravity-cli/settings.json" "$TMP/after1.gemini.json"; cp "$HOME/.gemini-profiles/worker2/.gemini/antigravity-cli/settings.json" "$TMP/after1.w2.json"
 $I install --replace >/dev/null 2>&1
-cmp -s "$CODEX_HOME/config.toml" "$TMP/after1.toml" && cmp -s "$HOME/.claude/settings.json" "$TMP/after1.json" && cmp -s "$HOME/.gemini/antigravity-cli/settings.json" "$TMP/after1.gemini.json"; assert 0 "cài lại lần 2 không đổi gì (idempotent)" $?
-assert 1 "status báo đã cài cả ba" "$(has "$($I status)" "antigravity: agent-usage")"
+cmp -s "$CODEX_HOME/config.toml" "$TMP/after1.toml" && cmp -s "$HOME/.claude/settings.json" "$TMP/after1.json" && cmp -s "$HOME/.gemini/antigravity-cli/settings.json" "$TMP/after1.gemini.json" && cmp -s "$HOME/.gemini-profiles/worker2/.gemini/antigravity-cli/settings.json" "$TMP/after1.w2.json"; assert 0 "cài lại lần 2 không đổi gì (idempotent)" $?
+st="$($I status)"
+assert 1 "status báo đã cài cả ba + profile phụ" "$(has "$st" "antigravity: agent-usage")"
+assert 1 "status báo worker2 và worker3" "$( [ "$(has "$st" "antigravity (worker2): agent-usage")" = 1 ] && [ "$(has "$st" "antigravity (worker3): agent-usage")" = 1 ] && echo 1 || echo 0 )"
 $I uninstall >/dev/null 2>&1;                                         assert 0 "uninstall exit 0" $?
 assert "/old/line.sh" "uninstall trả lại statusLine Claude cũ" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.claude/settings.json"))["statusLine"]["command"])')"
 assert "/old/agy.sh" "uninstall trả lại statusLine Antigravity cũ" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.gemini/antigravity-cli/settings.json"))["statusLine"]["command"])')"
+assert "/old/w2.sh" "uninstall trả lại statusLine worker2 cũ" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.gemini-profiles/worker2/.gemini/antigravity-cli/settings.json"))["statusLine"]["command"])')"
+assert "None" "uninstall gỡ statusLine worker3" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.gemini-profiles/worker3/.gemini/antigravity-cli/settings.json")).get("statusLine"))')"
+assert "None" "uninstall gỡ statusLine agy-extra" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.gemini-profiles/agy-extra/.gemini/antigravity-cli/settings.json")).get("statusLine"))')"
 cmp -s "$CODEX_HOME/config.toml" "$TMP/codex-orig.toml"; assert 0 "uninstall trả config.toml về đúng bản gốc" $?
-rm -rf "$HOME/.agent-usage" "$HOME/.claude/settings.json" "$HOME/.gemini/antigravity-cli/settings.json"; : > "$CODEX_HOME/config.toml"
+rm -rf "$HOME/.agent-usage" "$HOME/.claude/settings.json" "$HOME/.gemini/antigravity-cli/settings.json" "$HOME/.gemini-profiles"; : > "$CODEX_HOME/config.toml"
 $I install >/dev/null 2>&1;                                           assert 0 "máy trống: install exit 0" $?
 v=$(python3 -c 'import tomllib,os;d=tomllib.load(open(os.environ["CODEX_HOME"]+"/config.toml","rb"));print(d["tui"]["status_line_provider"]["server"])')
 assert "agent-usage" "máy trống: tạo [tui] + provider" "$v"
@@ -148,6 +163,23 @@ assert 1 "máy trống: tạo statusLine Antigravity" "$(has "$(cat "$HOME/.gemi
 printf 'model = "x"\n[tui\n' > "$CODEX_HOME/config.toml"; cp "$CODEX_HOME/config.toml" "$TMP/broken.toml"
 $I install --only codex >/dev/null 2>&1;                              assert 1 "config.toml hỏng sẵn → exit 1" $?
 cmp -s "$CODEX_HOME/config.toml" "$TMP/broken.toml"; assert 0 "config.toml hỏng sẵn → không ghi đè" $?
+
+# Hồi quy lỗi 5: settings của một profile Antigravity hỏng → cảnh báo, làm tiếp profile khác, vẫn save_prev, trả rc != 0 (cả install lẫn uninstall)
+mkdir -p "$HOME/.gemini-profiles/worker-aaa-broken/.gemini/antigravity-cli" \
+         "$HOME/.gemini-profiles/worker-zzz-good/.gemini/antigravity-cli"
+printf '{broken-json\n' > "$HOME/.gemini-profiles/worker-aaa-broken/.gemini/antigravity-cli/settings.json"
+echo '{"model":"Gemini 3.8 Flash","statusLine":{"type":"command","command":"/old/zzz.sh"}}' > "$HOME/.gemini-profiles/worker-zzz-good/.gemini/antigravity-cli/settings.json"
+out_bi=$($I install --only antigravity --replace 2>&1); rc_bi=$?
+assert 1 "install với 1 profile hỏng → trả rc 1" "$rc_bi"
+assert 1 "install cảnh báo profile hỏng" "$(has "$out_bi" "CẢNH BÁO (Antigravity (worker-aaa-broken))")"
+assert 1 "install vẫn cập nhật profile lành (worker-zzz-good)" "$(has "$(cat "$HOME/.gemini-profiles/worker-zzz-good/.gemini/antigravity-cli/settings.json")" "/.agent-usage/antigravity.py")"
+assert "/old/zzz.sh" "install vẫn save_prev cho profile lành" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.agent-usage/previous.json"))["antigravity_profile_statusLine:worker-zzz-good"]["command"])')"
+out_bu=$($I uninstall --only antigravity 2>&1); rc_bu=$?
+assert 1 "uninstall với 1 profile hỏng → trả rc 1" "$rc_bu"
+assert 1 "uninstall cảnh báo profile hỏng" "$(has "$out_bu" "CẢNH BÁO (Antigravity (worker-aaa-broken))")"
+assert "/old/zzz.sh" "uninstall vẫn trả lại statusLine cũ cho profile lành" "$(python3 -c 'import json,os;print(json.load(open(os.environ["HOME"]+"/.gemini-profiles/worker-zzz-good/.gemini/antigravity-cli/settings.json"))["statusLine"]["command"])')"
+assert "False" "uninstall vẫn save_prev (đã pop key của profile lành)" "$(python3 -c 'import json,os;print("antigravity_profile_statusLine:worker-zzz-good" in json.load(open(os.environ["HOME"]+"/.agent-usage/previous.json")))')"
+
 $I >/dev/null 2>&1;                                                   assert 1 "không lệnh → in hướng dẫn, exit 1" $?
 
 echo; printf '\033[1mTỔNG: %d test · %d PASS · %d FAIL\033[0m\n' "$T" "$P" "$F"
