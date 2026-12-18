@@ -90,6 +90,22 @@ last_verified: ${TODAY}
 Tài liệu này nhắc tới alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa trong phần thân để kiểm tra trần điểm body.
 EOF
 
+# File tái hiện lỗi khớp nhầm tiếng Việt theo âm tiết (payment-retry)
+mkdir -p "$PROJ/self-docs/payments"
+cat > "$PROJ/self-docs/payments/payment-retry.md" <<EOF
+---
+id: payment-retry
+canonical_question: Cách kiểm tra trạng thái thanh toán của đơn hàng?
+aliases: [payment retry]
+entity_type: runbook
+domain: payments > retry
+last_verified: ${TODAY}
+---
+# Payment Retry
+
+Khi giao dịch thanh toán thất bại tạm thời, hệ thống thử lại tối đa 3 lần với exponential backoff trước khi đánh dấu đơn hàng cần đối soát thủ công.
+EOF
+
 # 4 file index phải bị loại trừ khỏi discovery & fidelity
 for idx in MEMORY_INDEX.md 00-START-HERE.md README.md document-map.md; do
   cat > "$PROJ/self-docs/$idx" <<EOF
@@ -129,11 +145,39 @@ ok "prompt < 8 ký tự → rỗng" '[ -z "$o_short" ]'
 o_slash="$(python3 bin/memory-preload.py --root "$PROJ" --prompt "/plan tính thuế thu nhập cá nhân")"
 ok "lệnh bắt đầu bằng / → rỗng" '[ -z "$o_slash" ]'
 
-echo "── 3. Ngưỡng chống spam & trần điểm body ──"
+echo "── 3. Ngưỡng chống spam, trần điểm body & chống khớp nhầm không có alias/id ──"
 o_unrel="$(python3 bin/memory-preload.py --root "$PROJ" --prompt "Hôm nay thời tiết Sài Gòn nắng đẹp quá bạn ơi")"
 ok "prompt không liên quan → rỗng" '[ -z "$o_unrel" ]'
 o_bodyonly="$(python3 bin/memory-preload.py --root "$PROJ" --prompt "alpha bravo charlie delta echo foxtrot golf hotel india juliet")"
 ok "chỉ trùng nhiều từ trong body (cap +3.0 < 4.0) → không kích hoạt nhầm" '[ -z "$o_bodyonly" ]'
+
+o_fp1="$(python3 bin/memory-preload.py --root "$PROJ" --prompt "kiểm tra commit này rồi gộp vào main")"
+ok "khớp nhầm tiếng Việt #1 (kiểm tra ... không có alias/id) → rỗng" '[ -z "$o_fp1" ]'
+o_fp2="$(python3 bin/memory-preload.py --root "$PROJ" --prompt "sửa trạng thái nút bấm trên trang chủ")"
+ok "khớp nhầm tiếng Việt #2 (trạng thái ... không có alias/id) → rỗng" '[ -z "$o_fp2" ]'
+o_qonly="$(python3 bin/memory-preload.py --root "$PROJ" --prompt "Kiểm tra trạng thái thanh toán của đơn hàng ngay lúc này")"
+ok "trùng nhiều token canonical_question nhưng không có alias/id → rỗng" '[ -z "$o_qonly" ]'
+
+o_pay_alias="$(python3 bin/memory-preload.py --root "$PROJ" --prompt "Hướng dẫn xử lý payment retry cho giao dịch lỗi")"
+ok "khớp đúng alias (payment retry) → trả về payment-retry" '[[ "$o_pay_alias" == *"payment-retry"* && "$o_pay_alias" == *"exponential backoff"* ]]'
+o_pay_id="$(python3 bin/memory-preload.py --root "$PROJ" --prompt "Xem lại tài liệu payment-retry giúp tôi")"
+ok "khớp đúng id (payment-retry) → trả về payment-retry" '[[ "$o_pay_id" == *"payment-retry"* && "$o_pay_id" == *"exponential backoff"* ]]'
+
+ok "find_matches trực tiếp: không alias/id (kể cả min_score=0) → [], có alias/id → khớp" 'python3 - "$PROJ" <<PY
+import importlib.util, sys
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("memory_preload", "bin/memory-preload.py")
+mp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mp)
+root = sys.argv[1]
+assert mp.find_matches(root, "kiểm tra commit này rồi gộp vào main", min_score=0.0) == []
+assert mp.find_matches(root, "Kiểm tra trạng thái thanh toán của đơn hàng ngay lúc này", min_score=0.0) == []
+hits_alias = mp.find_matches(root, "Cách xử lý payment retry cho đơn hàng thanh toán")
+assert len(hits_alias) == 1 and hits_alias[0]["id"] == "payment-retry"
+assert hits_alias[0]["score"] > 6.0  # alias (+6) + canonical_question token ranking
+hits_id = mp.find_matches(root, "kiểm tra tài liệu payment-retry")
+assert len(hits_id) == 1 and hits_id[0]["id"] == "payment-retry"
+PY'
 
 echo "── 4. Giới hạn --max và --max-chars ──"
 o_max1="$(python3 bin/memory-preload.py --root "$PROJ" --prompt "tính thuế thu nhập cá nhân rồi deploy canary và xoay vòng token" --max 1 --json)"
@@ -324,6 +368,18 @@ ev_off="$(printf '{"prompt":"Cách tính thuế thu nhập cá nhân như thế 
     CLAUDE_PROJECT_DIR="$PROJ" python3 bin/harness-events.py knowledgelib)"
 ok "harness-events knowledgelib: HARNESS_MEMORY_PRELOAD=off → bỏ qua preload, rơi về knowledgelib-nudge" \
   '[[ "$ev_off" == *"[harness R19 knowledgelib-nudge]"* && "$ev_off" != *"memory-preload"* ]]'
+
+ev_fp1="$(printf '{"prompt":"kiểm tra commit này rồi gộp vào main","session_id":"ev5"}' \
+  | HOME="$HOME" MEMORY_PRELOAD_STATE="$EV_STATE" HARNESS_KNOWLEDGELIB=on LLMWIKI_KNOWLEDGELIB_GATE_EVERY=1 \
+    CLAUDE_PROJECT_DIR="$PROJ" python3 bin/harness-events.py knowledgelib)"
+ok "harness-events knowledgelib: prompt khớp nhầm #1 không in memory-preload" \
+  '[[ "$ev_fp1" != *"[harness R19 memory-preload]"* && "$ev_fp1" != *"payment-retry"* ]]'
+
+ev_fp2="$(printf '{"prompt":"sửa trạng thái nút bấm trên trang chủ","session_id":"ev6"}' \
+  | HOME="$HOME" MEMORY_PRELOAD_STATE="$EV_STATE" HARNESS_KNOWLEDGELIB=off LLMWIKI_KNOWLEDGELIB_GATE_EVERY=1 \
+    CLAUDE_PROJECT_DIR="$PROJ" python3 bin/harness-events.py knowledgelib)"
+ok "harness-events knowledgelib: prompt khớp nhầm #2 không in memory-preload" \
+  '[ -z "$ev_fp2" ]'
 
 echo
 echo "TỔNG: $((PASS + FAIL)) test · $PASS PASS · $FAIL FAIL"

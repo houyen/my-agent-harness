@@ -214,7 +214,7 @@ KNOWLEDGELIB_HOME=/path/to/knowledgelib_data bash install.sh /path/to/project --
 `--with-knowledgelib` also installs the **`knowledgelib` skill** from `$KNOWLEDGELIB_HOME/SKILL.md` (real copy in `~/.agents/skills/knowledgelib`, symlinked from `~/.claude/skills/`). An existing skill is not overwritten; a version mismatch is only reported so you can update it yourself.
 
 - **R19 knowledgelib-nudge**: `UserPromptSubmit` hook reminding the agent to consult KnowledgeLib for domain knowledge.
-- **memory-preload** (`bin/memory-preload.py`): local 0-token verbatim preload from `self-docs/` integrated into `R19` before falling back to the MCP nudge (opt-out: `HARNESS_MEMORY_PRELOAD=off`), plus `--check-fidelity` storage audit.
+- **memory-preload** (`bin/memory-preload.py`): local 0-token verbatim preload from `self-docs/` integrated into `R19` before falling back to the MCP nudge — triggers only when the prompt matches at least one `alias` or `id` (opt-out: `HARNESS_MEMORY_PRELOAD=off`), plus `--check-fidelity` storage audit.
 - **R20 self-docs-canonical**: gates writes to `self-docs/*.md`, requiring 6 YAML frontmatter fields (`id`, `canonical_question`, `aliases`, `entity_type`, `domain`, `last_verified`) and a non-empty body.
 - **R21 self-docs-sync**: `Stop` hook that sanitizes (strips PII / company names) and pushes `self-docs/` to the central KnowledgeLib, and rebuilds its memory index. Can be run by hand: `python3 bin/sync-to-knowledgelib.py`.
 

@@ -214,7 +214,7 @@ Mặc định `KNOWLEDGELIB_HOME=~/.local/share/knowledgelib_data`. Idempotent �
 `--with-knowledgelib` còn cài **skill `knowledgelib`** từ `$KNOWLEDGELIB_HOME/SKILL.md` (bản thật ở `~/.agents/skills/knowledgelib`, symlink từ `~/.claude/skills/`). Đã có thì không đè; lệch bản chỉ báo để bạn tự cập nhật.
 
 - **R19 knowledgelib-nudge**: hook `UserPromptSubmit` nhắc agent tra KnowledgeLib khi cần kiến thức domain.
-- **memory-preload** (`bin/memory-preload.py`): nạp sẵn đoạn trích nguyên văn 0 token từ `self-docs/` tích hợp vào `R19` trước khi fallback sang nhắc MCP (tắt bằng `HARNESS_MEMORY_PRELOAD=off`), kèm `--check-fidelity` kiểm tra độ trung thực lưu trữ.
+- **memory-preload** (`bin/memory-preload.py`): nạp sẵn đoạn trích nguyên văn 0 token từ `self-docs/` tích hợp vào `R19` trước khi fallback sang nhắc MCP — chỉ kích hoạt khi prompt khớp ít nhất một `alias` hoặc `id` (tắt bằng `HARNESS_MEMORY_PRELOAD=off`), kèm `--check-fidelity` kiểm tra độ trung thực lưu trữ.
 - **R20 self-docs-canonical**: gác cổng ghi file `self-docs/*.md` bắt buộc tuân thủ 6 trường YAML Frontmatter chuẩn (`id`, `canonical_question`, `aliases`, `entity_type`, `domain`, `last_verified`) và body không rỗng.
 - **R21 self-docs-sync**: hook `Stop` tự động sanitize (khử PII/tên công ty) và đẩy tài liệu `self-docs/` về kho KnowledgeLib tập trung, đồng thời rebuild Memory Index. Có thể chạy tay bằng `python3 bin/sync-to-knowledgelib.py`.
 

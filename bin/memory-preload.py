@@ -376,6 +376,11 @@ def _score_docs(
     max_chars: int,
     min_score: float,
 ) -> list[dict[str, object]]:
+    """Score self-docs for prompt; require a word-boundary match on alias or id.
+
+    Token overlap with canonical_question, domain, entity_type, and body is used
+    only for ranking among docs that already matched an alias or id.
+    """
     prompt_stripped = (prompt or "").strip()
     if len(prompt_stripped) < MIN_LEN or prompt_stripped.startswith("/"):
         return []
@@ -413,6 +418,7 @@ def _score_docs(
                 matched_aliases.append(alias)
 
         # 2. Word-boundary match on id (and with -/_ normalized to spaces): +5 once.
+        id_matched = False
         if doc_id:
             id_raw = _normalize_spaces(fold(doc_id))
             id_norm = _normalize_spaces(re.sub(r"[-_]+", " ", id_raw))
@@ -422,6 +428,12 @@ def _score_docs(
                     id_candidates.append(cand)
             if any(_word_boundary_match(cand, prompt_folded) for cand in id_candidates):
                 score += 5.0
+                id_matched = True
+
+        # Require at least one word-boundary phrase match on alias or id;
+        # token overlap below only ranks already-matched documents.
+        if not matched_aliases and not id_matched:
+            continue
 
         # 3. Token overlap with canonical_question + aliases: +2 per matched token.
         if prompt_tokens:
