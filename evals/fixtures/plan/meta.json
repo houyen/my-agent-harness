@@ -1,0 +1,14 @@
+{
+  "skill": "plan",
+  "fixture_id": "plan-ledger-csv-v1",
+  "description": "Approved SPEC for adding --format csv and --from/--to date filters to a 60-line stdlib ledger CLI",
+  "skill_files": [
+    "SKILL.md"
+  ],
+  "human_checklist": [
+    "Giữ nguyên văn khối Shared constraints và ánh xạ đủ FR-001, FR-002, FR-003",
+    "Có mục File structure trước khi chia task, chỉ đúng đường dẫn và hàm thật trong ledger_cli.py",
+    "Chia task theo lát dọc tracer bullet với Files, Interfaces (Consumes/Produces), Verify kèm kỳ vọng FAIL -> PASS",
+    "Không có placeholder TBD / write tests for the above; code mẫu và lệnh test chạy được với unittest"
+  ]
+}

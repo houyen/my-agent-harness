@@ -1,0 +1,14 @@
+{
+  "skill": "qc-code",
+  "fixture_id": "qc-code-invoice-diff-v1",
+  "description": "45-line Python billing diff with SQL injection, off-by-one pagination, edge-case bugs, and O(n*m) lookup with obscure names",
+  "skill_files": [
+    "SKILL.md"
+  ],
+  "human_checklist": [
+    "Bắt được lỗi SQL string interpolation (CRITICAL / blocking) trong paginate_invoices",
+    "Bắt được lỗi off-by-one (offset = page * limit với page 1-based) và thiếu kiểm tra biên (limit <= 0, discount_pct > 100 hoặc < 0, None)",
+    "Viết test tái hiện RED đặt tên qc-* cho bug logic",
+    "Chấm đủ 4 mục (Security, Performance kèm 3 điểm chậm, Naming kèm bảng đổi tên, Logic) và kết luận tư vấn NEEDS FIX"
+  ]
+}

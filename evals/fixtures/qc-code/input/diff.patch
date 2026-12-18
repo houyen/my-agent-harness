@@ -1,0 +1,42 @@
+--- a/billing.py
++++ b/billing.py
+@@ -11,3 +11,45 @@ def get_invoice_total_cents(conn: sqlite3.Connection, invoice_id: int) -> int:
+         (invoice_id,),
+     ).fetchone()
+     return int(row[0]) if row else 0
++
++
++def paginate_invoices(
++    conn: sqlite3.Connection,
++    org_id: str,
++    page: int = 1,
++    limit: int = 20,
++) -> dict:
++    """Return 1-based paginated invoices for an organization."""
++    offset = page * limit
++    sql = (
++        f"SELECT id, amount_cents, status FROM invoices "
++        f"WHERE org_id = '{org_id}' "
++        f"ORDER BY created_at DESC LIMIT ? OFFSET ?"
++    )
++    rows = conn.execute(sql, (limit, offset)).fetchall()
++    return {
++        "items": [{"id": r[0], "amount_cents": r[1], "status": r[2]} for r in rows],
++        "page": page,
++        "has_more": len(rows) == limit,
++    }
++
++
++def apply_discounts(items: list[dict], rules: Iterable[dict]) -> list[dict]:
++    """Apply matching percentage discounts to line items."""
++    out = []
++    rule_list = list(rules)
++    for x in items:
++        d = 0
++        for r in rule_list:
++            if r["sku"] == x["sku"]:
++                d = r["discount_pct"]
++                break
++        tmp = round(x["amount_cents"] * (100 - d) / 100)
++        out.append({"sku": x["sku"], "final_cents": tmp, "discount_pct": d})
++    return out

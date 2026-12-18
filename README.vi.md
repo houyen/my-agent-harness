@@ -148,6 +148,16 @@ python3 bin/harness-replay.py --engine /tmp/cand/bin --project P --fail-on-new-b
 - **plan** không ghi `out/` thật: nó sinh wiring của cả mốc lẫn bản đang sửa trong thư mục tạm rồi diff. Mỗi thay đổi được chấm điểm: `high` = có chỗ chặn mới hoặc chặt hơn ở session, hoặc engine của luật đang chặn bị đổi; `medium` = CI có thể đỏ, đổi matcher, hoặc bỏ một lớp chặn; `low` = chỉ đổi lời văn hoặc nới lỏng. Với từng dự án, plan báo policy đang cài nằm ở commit nào, cài lại sẽ thêm hoặc bỏ luật gì, và bao nhiêu lệnh cũ sẽ bị chặn.
 - **replay** đọc `audit.jsonl` (lệnh đã cho qua) và `decisions.jsonl` (lệnh đã bị chặn), chạy lại bằng **cùng hàm thuần** mà hook dùng (`llmwiki-validate.evaluate`, `harness-events.REPLAYABLE`), rồi báo: vẫn qua · vẫn chặn · **MỚI BỊ CHẶN** · mới được qua · không đo được. Giới hạn (được in ra ở mỗi lần chạy): Write/Edit được đo trên nội dung *hiện tại* của file; lệnh Bash là bản đã che secret; audit trước 2026-11-04 không có Bash. Thêm một hook chặn mới thì khai hàm kiểm của nó vào `REPLAYABLE` trong `harness-events.py`, nếu không replay sẽ báo luật đó là "không replay được".
 - **decisions.jsonl**: mỗi lần hook Claude chặn sẽ ghi rule, đoạn khớp, `input_sha`, `policy_sha` và `engine_sha`, đủ để kiểm lại vì sao bị chặn. Tắt bằng `HARNESS_NO_DECISIONS=1`. Tắt việc ghi lệnh Bash vào audit bằng `HARNESS_AUDIT_NO_BASH=1`. Phần che secret dựa theo mẫu (token có tiền tố, `Authorization`, `user:pass@`, biến `*_TOKEN=`/`*_KEY=`, `--password`, `mysql -p`, khối private key), nên **không bảo đảm** che hết.
+- **reflect** (`bin/harness-reflect.py`): phản hồi bị động 0 token, chỉ đọc (stdlib-only; hạ cấp an toàn khi thiếu `pyyaml`) trên `.claude/audit/{audit,decisions}.jsonl` và `~/.claude/skill-hint.log`. Báo trigger `skill-hint` nhiễu, rule blocking 0 lần khớp trong `--days N`, mẫu lệnh bị chặn lặp (R22/R20), hoạt động tool-call và luôn in rõ giới hạn phép đo:
+  ```bash
+  python3 bin/harness-reflect.py --project /path/to/proj --days 30
+  python3 bin/harness-reflect.py --discover ~/Documents/Repo --days 30 --json
+  ```
+- **skill-eval** (`bin/skill-eval.py` + `bin/skill_eval_core.py`): đánh giá hành vi Blind A/B (`base` vs `base + skill`) trên bộ fixture tự chứa tại `evals/fixtures/` (`qc-code`, `plan`, `ba-requirements`, `design-taste-frontend`). Mặc định `--runner mock` (0 token); runner thật (`codex|claude|agy|agy2`) áp `scrub_env`, chốt ngân sách `--max-fixtures 2`, ẩn danh `assign_ids` theo SHA-256, hàng rào `EVIDENCE_BOUNDARY` có nonce và cache `.eval_complete`:
+  ```bash
+  python3 bin/skill-eval.py --dry-run
+  python3 bin/skill-eval.py --runner mock --all
+  ```
 
 ## Browser policy (R22)
 
@@ -228,6 +238,8 @@ bash test-rules.sh     # rules-pull (kể cả verdict standard / with_local_ove
 bash test-propose.sh   # rules-propose
 bash test-usage.sh     # 44 case: thanh usage (lõi, vỏ Claude, vỏ Codex MCP, installer)
 bash test-doctor.sh    # chẩn đoán chỉ đọc, JSON và mã thoát
+bash test-reflect.sh   # phản hồi bị động chỉ đọc trên audit, decisions và skill-hint log
+bash test-skill-eval.sh # kiểm offline 0 token lõi Blind A/B skill-eval, 4 fixture, scrub_env, cache & mock E2E
 bash test-skills.sh    # mọi skill: name khớp thư mục, có description, có trong NOTICE.md, checksum khớp
 bash test-article-digest.sh  # kiểm trích dẫn, số liệu và đầu vào lỗi của article-digest
 ```

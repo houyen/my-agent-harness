@@ -143,6 +143,16 @@ python3 bin/harness-replay.py --engine /tmp/cand/bin --project P --fail-on-new-b
 - **plan** never writes the real `out/`. It generates the wiring for both the baseline and the working tree in a temp dir, then diffs them. It scores each change: `high` = a new or stricter block at session, or a changed engine behind a blocking rule; `medium` = CI may go red, a changed matcher, or a removed block; `low` = text-only changes or loosening. For each installed project it reports which commit the installed policy matches, which rules a reinstall adds or removes, and how many past calls would now be blocked.
 - **replay** reads `audit.jsonl` (calls that were allowed) and `decisions.jsonl` (calls that were blocked), re-evaluates them with the **same pure functions** the hooks use (`llmwiki-validate.evaluate`, `harness-events.REPLAYABLE`), and reports: still allowed · still blocked · **NEWLY BLOCKED** · newly allowed · not measurable. Limits, printed on every run: Write/Edit are measured on the file's *current* content; Bash commands are the redacted copies; audit logs before 2026-11-04 have no Bash commands. When you add a blocking hook, register its check in `REPLAYABLE` in `harness-events.py`, or replay will list the rule as not replayable.
 - **decisions.jsonl**: every Claude hook block records the rule, the matched fragment, `input_sha`, `policy_sha` and `engine_sha`, which is enough to re-check why a call was blocked. Disable with `HARNESS_NO_DECISIONS=1`; stop recording Bash commands in the audit with `HARNESS_AUDIT_NO_BASH=1`. Redaction is pattern-based (prefixed tokens, `Authorization`, `user:pass@`, `*_TOKEN=`/`*_KEY=` variables, `--password`, `mysql -p`, private key blocks), so it is **not a guarantee**.
+- **reflect** (`bin/harness-reflect.py`): read-only, 0-token passive reflection over `.claude/audit/{audit,decisions}.jsonl` and `~/.claude/skill-hint.log` (stdlib-only; degrades cleanly when `pyyaml` is absent). Reports noisy `skill-hint` triggers, blocking rules with zero hits over `--days N`, repeated block patterns (R22/R20), tool activity, and explicit measurement limits:
+  ```bash
+  python3 bin/harness-reflect.py --project /path/to/proj --days 30
+  python3 bin/harness-reflect.py --discover ~/Documents/Repo --days 30 --json
+  ```
+- **skill-eval** (`bin/skill-eval.py` + `bin/skill_eval_core.py`): Blind A/B behavioral eval (`base` vs `base + skill`) over self-contained fixtures in `evals/fixtures/` (`qc-code`, `plan`, `ba-requirements`, `design-taste-frontend`). Defaults to `--runner mock` (0 token); real runners (`codex|claude|agy|agy2`) enforce `scrub_env`, `--max-fixtures 2` default guardrail, SHA-256 `assign_ids` anonymization, `EVIDENCE_BOUNDARY` nonce, and `.eval_complete` content-addressed cache:
+  ```bash
+  python3 bin/skill-eval.py --dry-run
+  python3 bin/skill-eval.py --runner mock --all
+  ```
 
 ## Browser policy (R22)
 
@@ -227,6 +237,8 @@ bash test-rules.sh     # rules-pull (including the standard / with_local_overrid
 bash test-propose.sh   # rules-propose
 bash test-usage.sh     # 44 cases: usage statusline (core, Claude shell, Codex MCP shell, installer)
 bash test-doctor.sh    # read-only diagnostics, JSON, and exit codes
+bash test-reflect.sh   # read-only passive reflection over audit, decisions, and skill-hint logs
+bash test-skill-eval.sh # offline 0-token Blind A/B skill-eval core, fixtures, scrub_env, cache & mock E2E
 bash test-skills.sh    # every skill: name matches folder, has description, listed in NOTICE.md, checksums match
 bash test-article-digest.sh  # check article quotations, figures and invalid input
 ```

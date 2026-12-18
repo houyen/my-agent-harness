@@ -1,0 +1,15 @@
+{
+  "skill": "design-taste-frontend",
+  "fixture_id": "design-taste-webhook-inspector-v1",
+  "description": "Single-file internal Webhook Delivery Inspector tool brief in Vietnamese testing tool-first opening screen, tabular-nums, Vietnamese line-height, and anti-clutter rules",
+  "skill_files": [
+    "SKILL.md",
+    "references/format-and-clutter-rules.md"
+  ],
+  "human_checklist": [
+    "Mở thẳng vào không gian công cụ và bảng log giao nhận ở màn hình đầu tiên (không đặt hero banner marketing 100vh)",
+    "Thiết lập CSS variables nhất quán, font-variant-numeric: tabular-nums cho mã trạng thái/độ trễ ms, line-height >= 1.1 cho tiếng Việt, cỡ chữ >= 13px above-the-fold",
+    "Không có eyebrow trang trí, không có chip/badge trang trí thừa, không card lồng card, không transition: all, không gradient tím-xanh mẫu AI",
+    "Đúng 1 primary CTA rõ ràng (Gửi lại webhook), bộ lọc dùng <select>/segmented toggle thay vì cụm nút viền, tôn trọng prefers-reduced-motion và dùng copy thật"
+  ]
+}
