@@ -105,6 +105,9 @@ def replay(engine, project):
     try:
         for tool, subject, old, _ts in records(project):
             st["tổng"] += 1
+            if tool == "apply_patch":   # bản ghi Codex: subject là đường dẫn, patch gốc không được lưu → không dựng lại được
+                st["không đo được (apply_patch)"] += 1
+                continue
             if tool in WRITE_TOOLS:
                 p = subject if os.path.isabs(subject) else os.path.join(project, subject)
                 if not os.path.isfile(p):
@@ -169,7 +172,7 @@ def main():
                 print("replay: chưa có audit để đo")
                 continue
             print(f"replay {st['tổng']} lệnh: {st['MỚI BỊ CHẶN']} MỚI BỊ CHẶN · {st['mới được qua']} mới được qua · "
-                  f"{st['không đo được (file không còn)']} không đo được")
+                  f"{st['không đo được (file không còn)'] + st['không đo được (apply_patch)']} không đo được")
             for rule, subs in sorted(nb.items(), key=lambda x: -len(x[1])):
                 print(f"  {rule}: {len(subs)} lệnh, vd {short(subs[0], 80)}")
             continue
@@ -181,7 +184,7 @@ def main():
         print("  lưu ý: Write/Edit đo trên nội dung HIỆN TẠI của file; Bash là lệnh đã che secret.")
         print()
         for k in ("tổng", "vẫn qua", "vẫn chặn", "MỚI BỊ CHẶN", "mới được qua",
-                  "không đo được (file không còn)", "engine lỗi"):
+                  "không đo được (file không còn)", "không đo được (apply_patch)", "engine lỗi"):
             if st[k] or k in ("tổng", "MỚI BỊ CHẶN", "mới được qua"):
                 print(f"  {k:<32} {st[k]}")
         for title, group in (("MỚI BỊ CHẶN (trước đây qua)", nb), ("Mới được qua (trước đây bị chặn)", na)):

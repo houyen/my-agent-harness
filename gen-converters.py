@@ -67,7 +67,7 @@ VENDOR_SURFACES: dict[str, SurfaceSpec] = {
         skill_name_rule="overrides_dir",
         outputs=("codex/hooks.json", "codex/AGENTS.snippet.md"),
         hook_events=("PreToolUse",),
-        supports_decisions_log=False,
+        supports_decisions_log=True,
     ),
     "opencode": SurfaceSpec(
         name="opencode",

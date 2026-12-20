@@ -58,7 +58,7 @@ BURST_MIN_COUNT, BURST_WINDOW_S = 3, 3600
 LIMITATIONS = [
     "skill-hint.log là log toàn máy và chỉ ghi sự kiện đã gợi ý (không ghi tỷ lệ user thực sự chạy skill) — cảnh báo nhiễu chỉ là tín hiệu định lượng để con người tự đánh giá.",
     "audit.jsonl (R4) chỉ ghi Write/Edit/MultiEdit/Bash ở Claude Code (Bash chỉ có từ sau 2026-11-04 và có thể tắt bằng HARNESS_AUDIT_NO_BASH=1); không ghi Read/Grep/Skill/MCP.",
-    "decisions.jsonl chỉ ghi các lần chặn layer session của Claude Code (tắt được bằng HARNESS_NO_DECISIONS=1); Codex (codex-hook.py) hiện chưa ghi decisions.jsonl và vi phạm ở layer repo/CI không nằm ở đây.",
+    "decisions.jsonl chỉ ghi các lần chặn layer session của Claude Code và Codex (tắt được bằng HARNESS_NO_DECISIONS=1); Codex (codex-hook.py) cũng ghi vào cùng file này khi chặn R20/R22, còn vi phạm ở layer repo/CI không nằm ở đây.",
     "Rule 0 lần khớp trong cửa sổ thống kê không tự động có nghĩa là rule thừa (có thể agent tuân thủ tốt, rule optional không khớp loại repo, hoặc thiếu dữ liệu log).",
     "Mọi lệnh Bash đều được che secret theo mẫu (harness_audit.redact); che theo mẫu không bảo đảm tuyệt đối với secret dạng tự do.",
 ]

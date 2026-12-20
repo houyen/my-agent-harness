@@ -75,8 +75,9 @@ def root():
     return os.environ.get("CLAUDE_PROJECT_DIR", ".")
 
 
-def audit_dir():
-    d = os.path.join(root(), ".claude/audit")
+def audit_dir(base=None):
+    """base=None → CLAUDE_PROJECT_DIR hoặc "." (hook Claude); Codex truyền gốc dự án suy từ cwd của event."""
+    d = os.path.join(base if base is not None else root(), ".claude/audit")
     os.makedirs(d, exist_ok=True)
     return d
 
@@ -111,8 +112,10 @@ def now():
 
 
 def record_decision(rule_id, rule_name, tool, tool_input, match, engine_file, policy_path=None,
-                    verdict="block", layer="session"):
-    """Ghi 1 dòng vào decisions.jsonl. Gọi NGAY TRƯỚC khi hook trả exit 2. Fail-open."""
+                    verdict="block", layer="session", root=None, subject=None):
+    """Ghi 1 dòng vào decisions.jsonl. Gọi NGAY TRƯỚC khi hook trả exit 2. Fail-open.
+    root: gốc dự án (Codex; mặc định CLAUDE_PROJECT_DIR). subject: chuỗi ghi thay cho subject_of() khi
+    tool_input không có dạng Claude (apply_patch, Bash argv) — vẫn được che secret."""
     if os.environ.get("HARNESS_NO_DECISIONS") == "1":
         return
     try:
@@ -123,14 +126,14 @@ def record_decision(rule_id, rule_name, tool, tool_input, match, engine_file, po
             "verdict": verdict,
             "layer": layer,
             "tool": tool,
-            "subject": subject_of(tool, tool_input),
+            "subject": redact(subject) if subject is not None else subject_of(tool, tool_input),
             "match": redact(match)[:300] if match else None,
             "input_sha": input_sha(tool_input),
             "policy_sha": file_sha(policy_path or DEFAULT_POLICY),
             "engine": os.path.basename(engine_file),
             "engine_sha": file_sha(engine_file),
         }
-        with open(os.path.join(audit_dir(), "decisions.jsonl"), "a", encoding="utf-8") as f:
+        with open(os.path.join(audit_dir(root), "decisions.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     except Exception:
         pass

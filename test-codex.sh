@@ -168,6 +168,60 @@ patch 'Hunk không khớp: fail-open và ghi stderr' fail-open <<'PATCH'
 +updated line
 *** End Patch
 PATCH
+# --- decisions.jsonl: mỗi lần Codex chặn ghi đúng 1 dòng ở gốc dự án (như Claude) ---
+unset CLAUDE_PROJECT_DIR HARNESS_NO_DECISIONS
+DEC="$ROOT/.claude/audit/decisions.jsonl"
+rm -rf "$ROOT/.claude/audit"
+dec_lines(){ if [ -f "$DEC" ]; then wc -l < "$DEC" | tr -d ' '; else echo 0; fi; }
+run_hook(){ printf '%s' "$1" | python3 "$SRC/bin/codex-hook.py" >"$TMP/out" 2>"$TMP/err" || true; }
+dec_field(){ python3 -c 'import json,sys
+rec=[json.loads(l) for l in open(sys.argv[1]) if l.strip()][-1]
+v=rec.get(sys.argv[2]); print("" if v is None else v)' "$DEC" "$1"; }
+dec_has_all(){ python3 -c 'import json,sys
+rec=[json.loads(l) for l in open(sys.argv[1]) if l.strip()][-1]
+keys="ts rule name verdict layer tool subject match input_sha policy_sha engine engine_sha".split()
+print(0 if all(k in rec and rec[k] not in (None,"") for k in keys) else 1)' "$DEC"; }
+
+run_hook "$(payload Bash command '"open https://x.io"')"
+assert 1 'decisions: R22 chuỗi → đúng 1 dòng' "$(dec_lines)"
+assert 0 'decisions: dòng R22 đủ trường' "$(dec_has_all)"
+assert R22 'decisions: rule R22' "$(dec_field rule)"
+assert Bash 'decisions: tool Bash' "$(dec_field tool)"
+assert 'open https://x.io' 'decisions: subject là lệnh' "$(dec_field subject)"
+assert 'open https://x.io' 'decisions: match là đoạn khớp' "$(dec_field match)"
+assert 0 'decisions: stdout vẫn là JSON deny' "$(python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$TMP/out" && echo 0 || echo 1)"
+run_hook "$(payload Bash command '["open","https://x.io"]')"
+assert 2 'decisions: R22 argv → thêm 1 dòng' "$(dec_lines)"
+assert 'open https://x.io' 'decisions: subject argv nối kiểu shell' "$(dec_field subject)"
+run_hook "$(payload Bash command '"orca tab create --url https://x.io"')"
+assert 2 'decisions: lệnh được phép không ghi gì' "$(dec_lines)"
+printf '%s\n' '*** Begin Patch' '*** Add File: self-docs/bad.md' '+# x' '*** End Patch' > "$TMP/bad.patch"
+run_hook "$(payload apply_patch patch "$(cat "$TMP/bad.patch")")"
+assert 3 'decisions: R20 patch → thêm 1 dòng' "$(dec_lines)"
+assert 0 'decisions: dòng R20 đủ trường' "$(dec_has_all)"
+assert R20 'decisions: rule R20' "$(dec_field rule)"
+assert apply_patch 'decisions: tool apply_patch' "$(dec_field tool)"
+assert self-docs/bad.md 'decisions: subject là đường dẫn tương đối, không có nội dung patch' "$(dec_field subject)"
+rm -rf "$ROOT/.claude/audit"
+HARNESS_NO_DECISIONS=1 run_hook "$(payload Bash command '"open https://x.io"')"
+assert '[R22]' 'HARNESS_NO_DECISIONS=1 vẫn chặn' "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hookSpecificOutput"]["permissionDecisionReason"].split("]")[0]+"]")' "$TMP/out")"
+assert 0 'HARNESS_NO_DECISIONS=1 không ghi dòng nào' "$(dec_lines)"
+EVENT_CWD="$ROOT/src" run_hook "$(EVENT_CWD="$ROOT/src" payload Bash command '"open https://x.io"')"
+assert 1 'decisions: cwd thư mục con vẫn ghi ở gốc dự án' "$(dec_lines)"
+assert 0 'decisions: không tạo .claude/audit ở thư mục con' "$([ -e "$ROOT/src/.claude" ] && echo 1 || echo 0)"
+run_hook "$(payload Bash command '"open https://x.io --token=fakefakefakefake && FOO_SECRET=fakefakefake true"')"
+assert 0 'decisions: secret trong lệnh bị che' "$(grep -cE 'fakefakefakefake|fakefakefake' "$DEC" || true)"
+rm -rf "$ROOT/.claude"; : > "$ROOT/.claude"
+run_hook "$(payload Bash command '"open https://x.io"')"
+assert '[R22]' 'audit không ghi được vẫn deny' "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hookSpecificOutput"]["permissionDecisionReason"].split("]")[0]+"]")' "$TMP/out")"
+assert 0 'audit không ghi được: stderr trống' "$(wc -c < "$TMP/err" | tr -d ' ')"
+rm -f "$ROOT/.claude"
+run_hook "$(payload Bash command '"open https://x.io"')"
+for need in '\[R22\]' 'moli fetch' 'browser-use' 'orca tab create'; do
+  assert 0 "R22 Codex nêu rõ: $need" "$(python3 -c 'import json,re,sys; r=json.load(open(sys.argv[1]))["hookSpecificOutput"]["permissionDecisionReason"]; print(0 if re.match(sys.argv[2],r) or re.search(sys.argv[2],r) else 1)' "$TMP/out" "$need")"
+done
+rm -rf "$ROOT/.claude/audit"
+
 mkdir -p "$TMP/missing-policy/bin"
 cp "$SRC/bin/codex-hook.py" "$SRC/bin/llmwiki-validate.py" "$TMP/missing-policy/bin/"
 bash_input="$(payload Bash command '"open https://x.io"')"

@@ -4,6 +4,7 @@ import importlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -123,7 +124,26 @@ def project_root(cwd):
     return Path(result.stdout.rstrip("\n")) if result.returncode == 0 else cwd
 
 
-def decide(event, validator, policy):
+def _shell_subject(command):
+    """Chuỗi để ghi vào decisions.jsonl: argv nối kiểu shell; harness_audit.record_decision sẽ che secret."""
+    return shlex.join(command) if isinstance(command, list) else command
+
+
+def record(info, event, validator):
+    """Ghi bản ghi chặn vào <gốc dự án>/.claude/audit/decisions.jsonl. Fail-open: không bao giờ đổi quyết định chặn."""
+    try:
+        import harness_audit
+        root = project_root(Path(event["cwd"]))
+        harness_audit.record_decision(
+            info["rule"], info["name"], event["tool_name"], event["tool_input"], info["match"],
+            info["engine"], validator.DEFAULT_POLICY, root=str(root), subject=info["subject"])
+    except Exception:
+        pass
+
+
+def decide(event, validator, policy, info=None):
+    """Trả lý do chặn (hoặc None). info (dict) được điền rule/name/match/subject/engine để ghi decisions.jsonl."""
+    info = {} if info is None else info
     tool = event["tool_name"]
     tool_input = event["tool_input"]
     cwd = Path(event["cwd"])
@@ -138,8 +158,13 @@ def decide(event, validator, policy):
             raise ValueError("Bash command phải là chuỗi hoặc mảng argv")
         rule = rules.get("R22", {})
         if rule.get("blocking") and os.environ.get("HARNESS_ALLOW_SYSTEM_BROWSER") != "1":
-            if importlib.import_module("harness-events")._is_system_browser_cmd(command):
-                return "[R22] Không mở trình duyệt hệ thống. Dùng orca tab create --url <url>."
+            events = importlib.import_module("harness-events")
+            hit = events._is_system_browser_cmd(command)
+            if hit:
+                info.update(rule="R22", name=rule.get("name", "orca-browser-only"),
+                            match=hit if isinstance(hit, str) else None,
+                            subject=_shell_subject(command), engine=events.__file__)
+                return "[R22] Không mở trình duyệt hệ thống. " + events.R22_GUIDANCE
     if tool == "apply_patch" and "R20" in rules:
         patch = tool_input.get("patch", tool_input.get("command"))
         if not isinstance(patch, str):
@@ -154,6 +179,8 @@ def decide(event, validator, policy):
                 continue
             message = validator.apply_rule(rules["R20"], relative, content, None)
             if message:
+                info.update(rule="R20", name=rules["R20"].get("name", rules["R20"].get("kind", "")),
+                            match=message, subject=relative, engine=validator.__file__)
                 return "[R20] " + message.partition("] ")[2]
     return None
 
@@ -167,8 +194,10 @@ def main():
         policy = validator.load_policy(validator.DEFAULT_POLICY)
         if not policy or not isinstance(policy.get("rules"), dict):
             raise ValueError(f"không đọc được policy {validator.DEFAULT_POLICY}")
-        reason = decide(event, validator, policy)
+        info = {}
+        reason = decide(event, validator, policy, info)
         if reason:
+            record(info, event, validator)
             print(json.dumps({"hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "deny",

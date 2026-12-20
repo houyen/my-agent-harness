@@ -312,6 +312,13 @@ def _is_system_browser_cmd(cmd):
 REPLAYABLE = {"browser-guard": lambda cmd: _is_system_browser_cmd(cmd)}
 
 
+# Chỉ dẫn R22 dùng chung cho hook Claude (m_browser_guard) và adapter Codex (codex-hook.py).
+R22_GUIDANCE = ("Dùng bộ 3 browser chuẩn: (1) Đọc/cào Markdown nhanh: `moli fetch <url> --dump markdown --wait domstable`; "
+                "(2) Tự hành nhiều bước: `browser-use` qua Moli CDP (`moli serve --cdp-port 9222 --layout`); "
+                "(3) Trực quan/UI QA/2FA: `orca tab create --url <url> --json` (rồi `orca snapshot`/`orca screenshot`). "
+                "Site chặn browser nhúng → in URL cho user tự dán, đừng tự mở Chrome.")
+
+
 def m_browser_guard():
     """R22 orca-browser-only: PreToolUse(Bash) — chặn (exit 2) lệnh mở trình duyệt mặc định của
     hệ thống; nhắc dùng `orca tab create --url`. Mở khoá tạm: HARNESS_ALLOW_SYSTEM_BROWSER=1."""
@@ -328,10 +335,7 @@ def m_browser_guard():
                 HA.record_decision("R22", "orca-browser-only", "Bash", d.get("tool_input"),
                                    hit if isinstance(hit, str) else None, __file__)
             sys.stderr.write("[harness R22 orca-browser-only] Không mở trình duyệt mặc định của hệ thống. "
-                             "Dùng bộ 3 browser chuẩn: (1) Đọc/cào Markdown nhanh: `moli fetch <url> --dump markdown --wait domstable`; "
-                             "(2) Tự hành nhiều bước: `browser-use` qua Moli CDP (`moli serve --cdp-port 9222 --layout`); "
-                             "(3) Trực quan/UI QA/2FA: `orca tab create --url <url> --json` (rồi `orca snapshot`/`orca screenshot`). "
-                             "Site chặn browser nhúng → in URL cho user tự dán, đừng tự mở Chrome.\n")
+                             + R22_GUIDANCE + "\n")
             return 2
     except Exception:
         pass

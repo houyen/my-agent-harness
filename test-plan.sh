@@ -124,6 +124,19 @@ mkdir -p "$D1/.claude"; cp -R "$A" "$D1/.claude/audit"; cp -R "$R/self-docs" "$D
 edit 'statement: "Đầu phiên' 'statement: "Mở phiên'
 out=$(python3 "$H/bin/harness-plan.py" --projects "$D1" 2>&1)
 assert 1 "plan nhúng kết quả replay của dự án" "$(has "$out" "2 MỚI BỊ CHẶN")"
+# bản ghi do Codex sinh (tool apply_patch, subject là đường dẫn): không crash, không báo sai "mới được qua"
+R2="$TMP/r2"; A2="$R2/.claude/audit"; mkdir -p "$A2" "$R2/self-docs"
+printf '# không frontmatter\n' > "$R2/self-docs/bad.md"
+cat > "$A2/decisions.jsonl" <<'J'
+{"ts":"t1","rule":"R20","tool":"apply_patch","subject":"self-docs/bad.md","match":"[R20 x] thiếu frontmatter"}
+{"ts":"t2","rule":"R22","tool":"Bash","subject":"open https://x.io","match":"open https://x.io"}
+J
+out=$($RP --project "$R2" 2>&1);                                       assert 0 "replay đọc bản ghi Codex không crash" $?
+assert 1 "Codex: apply_patch không đo được, không phải 'mới được qua'" "$(has "$out" "không đo được (apply_patch)      1")"
+assert 1 "Codex: mới được qua = 0" "$(has "$out" "mới được qua                     0")"
+assert 1 "Codex: lệnh R22 vẫn chặn" "$(has "$out" "vẫn chặn                         1")"
+assert 0 "Codex: không có LỖI engine" "$(has "$out" "engine lỗi")"
+$RP --project "$R2" --fail-on-new-blocks >/dev/null 2>&1;             assert 0 "Codex: --fail-on-new-blocks không đỏ giả" $?
 reset
 
 echo; printf '\033[1mTỔNG: %d test · %d PASS · %d FAIL\033[0m\n' "$T" "$P" "$F"
