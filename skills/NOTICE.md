@@ -51,6 +51,7 @@ The remaining skills are vendored from their ORIGINAL upstream (not via the repo
 
 - English distribution (2026-12-04): adapted vendored descriptions, workflow guidance and required references for English readers, retained Vietnamese invocation phrases, and documented how to choose an output language. The source and license for each adaptation are listed with its upstream entry.
 - Modified 2026-12-17: added `Choosing the component` (cost ladder + INV/DOM and workspace-fact vs procedure split) to `writing-for-agents/SKILL.md`, and added an untrusted-data evidence boundary to `web-crawl/SKILL.md`, `article-digest/SKILL.md`, and `research/SKILL.md` (original wording distilled from architecture ideas in `google-research/harness2`, Apache-2.0; no text copied).
+- Modified 2026-12-20 (prompt audit): dropped the `(MUST)` tags from numbered rules in 11 skills, removed references to skills and wiki steps that do not exist here, trimmed duplicated rules and written-out reasoning from `fable5/SKILL.md`, and made `playwright-verify/SKILL.md` ask before replacing Orca.
 
 - `ba-test-design` (self-authored, 2026-11-28): the workflow is based on ideas from <https://github.com/omkamal/pypict-claude-skill> (MIT, Copyright (c) 2025 pypict-claude-skill contributors). No code or text copied; `scripts/pairwise.py` is original.
 

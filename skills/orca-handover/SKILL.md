@@ -1,6 +1,6 @@
 ---
 name: orca-handover
-description: "Create ONE self-contained .md handover so a fresh session (person or agent with no context) can continue immediately: unfinished work, justified priority order, measured evidence, costly pitfalls, and open non-blocking debt. Trigger on \"handover\", \"handoff\", \"bàn giao\", \"viết lại để phiên sau làm tiếp\", \"context cho session khác\", \"tôi sắp hết phiên\", \"ghi lại để mai làm\", or /orca-handover. Distinct from record-episode (semantic machine retrieval) and plan (execution brief for an approved, understood task): use orca-handover for unfinished, ambiguous work where order and rationale matter more than code steps."
+description: "Create ONE self-contained .md handover so a fresh session (person or agent with no context) can continue immediately: unfinished work, justified priority order, measured evidence, costly pitfalls, and open non-blocking debt. Trigger on \"handover\", \"handoff\", \"bàn giao\", \"viết lại để phiên sau làm tiếp\", \"context cho session khác\", \"tôi sắp hết phiên\", \"ghi lại để mai làm\", or /orca-handover. Distinct from plan (execution brief for an approved, understood task): use orca-handover for unfinished, ambiguous work where order and rationale matter more than code steps."
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "2.0.0-personal"
@@ -23,7 +23,6 @@ Follow an explicit language request first, then the language of the conversation
   - Handing work to another person/agent while it is still **ambiguous** (no approved SPEC yet).
 - **Non-goals (do NOT use when):**
   - The task is approved and its steps are clear → use `plan` (an execution brief for a headless agent).
-  - You only need machine retrieval of "what happened in the previous session" → use `record-episode` (mem-rank).
   - Transferring worktree/terminal ownership to another agent → use `orca-cli` (full handoff).
 
 ### Mental model
@@ -47,18 +46,18 @@ Three things determine whether this file is useful:
 | Out | handover file at the location set by repo conventions (`CLAUDE.md`/`AGENTS.md`); default `docs/handover/DDMMYY-<name>.md` | yes | seven sections in the required order (see W03) |
 
 ### Rules and capabilities
-- RULE-01 (MUST): **Measurements > adjectives.** Every statement of degree ("slow", "many", "severely broken") must include a number or be removed.
-- RULE-02 (MUST): **Exact absolute paths or repository-relative paths** — the next session can copy/paste and run without guessing the directory.
-- RULE-03 (MUST): **Do not repeat architecture** — link to existing concepts. A handover that repeats background grows too long to read.
-- RULE-04 (MUST): **Record what is NOT verified** — "not measured" and "not cross-checked" are valuable facts; hiding them makes the next session build on assumptions.
-- RULE-05 (MUST): **The "Tried and REJECTED" section is mandatory** — it is the easiest section to forget and the most costly to omit.
-- RULE-06 (MUST): **Do NOT copy the transcript.** A handover is a synthesis, not a log. More than 200 lines suggests copying rather than synthesizing.
-- RULE-07 (MUST): Anti-pattern: writing "continue unfinished work" without stating **what is unfinished, in which file, and at which line**.
-- Capabilities: inspect repository state and run local health gates (read-only); write one file to the wiki plus index and log.
+- RULE-01: **Measurements > adjectives.** Every statement of degree ("slow", "many", "severely broken") must include a number or be removed.
+- RULE-02: **Exact absolute paths or repository-relative paths** — the next session can copy/paste and run without guessing the directory.
+- RULE-03: **Do not repeat architecture** — link to existing concepts. A handover that repeats background grows too long to read.
+- RULE-04: **Record what is NOT verified** — "not measured" and "not cross-checked" are valuable facts; hiding them makes the next session build on assumptions.
+- RULE-05: **The "Tried and REJECTED" section is mandatory** — it is the easiest section to forget and the most costly to omit.
+- RULE-06: **Do NOT copy the transcript.** A handover is a synthesis, not a log. More than 200 lines suggests copying rather than synthesizing.
+- RULE-07: Anti-pattern: writing "continue unfinished work" without stating **what is unfinished, in which file, and at which line**.
+- Capabilities: inspect repository state and run local health gates (read-only); write one handover file, plus a pointer line in the status file if there is one.
 
 ### Failure boundaries
 - If a number cannot be reproduced by a command, do not invent it: state **not verified** (a valid partial result).
-- If the task is already clear and approved, **clarify**/switch to `plan`; if only machine retrieval is needed, use `record-episode`.
+- If the task is already clear and approved, **clarify**/switch to `plan`.
 - If the file is not self-contained (requires questions, has a wrong path, or says "as discussed above"), it **fails** W05; fix and recheck.
 - Over 200 lines suggests transcript copying; shorten it.
 
@@ -126,13 +125,12 @@ Give the user the file path. If the repository has a status file (`docs/STATUS.m
 | ID | Kind | Guard | Behavior | Skip / failure | Rejoin |
 |---|---|---|---|---|---|
 | B01 | capability_optional | repository has a quick gate | run it in W01 and record the result as evidence | unavailable → skip | W02 |
-| B02 | capability_optional | repository has a validator | run `index_sync` to pass in W06 | unavailable → skip | end |
 
 ### Validation and stopping
-W05 self-review is the gate: someone who did not attend the session must be able to start. The "Tried and REJECTED" section is mandatory; every degree adjective needs a number. Stop when the file is registered in the index and log.
+W05 self-review is the gate: someone who did not attend the session must be able to start. The "Tried and REJECTED" section is mandatory; every degree adjective needs a number. Stop when the file passes W05 and its path is reported.
 
 ### Examples
-- **Positive:** the session ends while comparing `travel-policy.yaml` ↔ `install-harness.sh` → W01 captures the actual discrepancy (`install-harness.sh:128` versus `travel-policy.yaml:71`), W02 marks it as blocking step 0; the file contains all 7 sections + ⏱ ~1 hour; register it in the index + log (see the sample opening below).
+- **Positive:** the session ends while comparing `travel-policy.yaml` ↔ `install-harness.sh` → W01 captures the actual discrepancy (`install-harness.sh:128` versus `travel-policy.yaml:71`), W02 marks it as blocking step 0; the file contains all 7 sections + ⏱ ~1 hour (see the sample opening below).
 - **Boundary/failure:** If the user asks for a handover for a task with an approved SPEC and clear steps, use `plan`. If a draft says "grep is slow" without a number, RULE-01 requires a measurement or removal.
 
 #### Example of a sufficient opening

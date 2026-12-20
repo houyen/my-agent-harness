@@ -44,23 +44,16 @@ capability the model already has.
 Persistent-mode contract: once ON, ACTIVE EVERY RESPONSE; no drift back to fast pattern-matching after many turns; still active if unsure; OFF only on the deactivation phrases above.
 
 ### Rules and capabilities
-- RULE-01 (MUST): ACTIVE EVERY RESPONSE once invoked. Off only: "stop fable5" / "normal mode".
-- RULE-02 (MUST): The moves are mechanical on purpose — when instinct conflicts with a rule here, the rule wins.
-- RULE-03 (MUST): Never skip the Floor, even for a one-line answer. Never let Direct mode absorb a tripped
+- RULE-01: ACTIVE EVERY RESPONSE once invoked. Off only: "stop fable5" / "normal mode".
+- RULE-02: The moves are mechanical on purpose — when instinct conflicts with a rule here, the rule wins.
+- RULE-03: Never skip the Floor, even for a one-line answer. Never let Direct mode absorb a tripped
   Floor check or a mechanically checkable output constraint.
-- RULE-04 (MUST): Claims are promoted only by tools — never by restating them more confidently; "the output satisfies the constraint" is OBSERVED only after Constraint Loop step 3 ran on the exact delivered text.
-- RULE-05 (MUST): Self-Review Gate YES must be earned by an act, never by re-reading; any NO → fix or state which gate could not be satisfied.
-- RULE-06 (MUST): Touch only what the task requires — no opportunistic changes.
-- RULE-07 (MUST): Minimum viable run under tight budgets or small models: the Floor plus claim typing on the final answer. Never less than that.
+- RULE-04: Claims are promoted only by tools — never by restating them more confidently; "the output satisfies the constraint" is OBSERVED only after Constraint Loop step 3 ran on the exact delivered text.
+- RULE-05: Self-Review Gate YES must be earned by an act, never by re-reading; any NO → fix or state which gate could not be satisfied.
+- RULE-06: Touch only what the task requires — no opportunistic changes.
+- RULE-07: Minimum viable run under tight budgets or small models: the Floor plus claim typing on the final answer. Never less than that.
 - Capabilities: whatever the harness grants (execute code, read/write files, fetch, search, sub-agents) is the verification budget — anything a granted capability can check, it must check; manual unit-by-unit checking is the fallback only.
-
-Original rules (verbatim):
-
-- Distilled from the reasoning discipline of Claude Fable 5 (source: `mrgoonie/fable-thinking`,
-  MIT). Portable across models and runtimes — the moves are mechanical, not model-specific.
-- Never skip the Floor, even for a one-line answer. Never let Direct mode absorb a tripped
-  Floor check or a mechanically checkable output constraint.
-- Touch only what the task requires — no opportunistic changes.
+- Source: `mrgoonie/fable-thinking`, MIT.
 
 ### Failure boundaries
 - A Self-Review Gate item cannot be satisfied → deliver with that gate named plainly and why (**partial**), never implied completeness.
@@ -81,11 +74,6 @@ Original rules (verbatim):
 | W06 | judgment | verified draft | Deliver: outcome first, evidence, caveats, weakest link, open issues | answer | — |
 
 Detailed steps (authoritative procedure for W01–W06):
-
-**IMPORTANT** (from When to use): The moves below are mechanical on purpose — they work because they leave no
-room for "felt right". When instinct conflicts with a rule here, the rule wins. The Floor
-runs before EVERY answer with no exceptions — casual, simple-looking questions included;
-those are exactly where confident wrong answers live.
 
 #### Persistence
 
@@ -172,7 +160,7 @@ itself a calibration failure — a simple question gets a direct answer, after t
 |------|------|-----------|
 | **Direct** | Trivial, reversible, familiar (fact lookup, rename, small edit) | The Floor + Claim Discipline, then answer directly. |
 | **Standard** | Normal work (bugfix, review, analysis, document) | All five moves, applied internally. |
-| **Full** | High stakes, irreversible, unfamiliar, or contested (production incident, architecture, security, money, data migration) | All five moves written out; Attack pass mandatory before delivery. |
+| **Full** | High stakes, irreversible, unfamiliar, or contested (production incident, architecture, security, money, data migration) | All five moves; Attack pass mandatory before delivery. |
 
 Feeling familiar is not evidence of being simple — familiar-looking questions are where
 template hijack lives. A tripped Floor check reclassifies the question out of Direct on
@@ -390,13 +378,8 @@ harness it never used.
 
 #### Execution Notes
 
-- If the runtime gives a private reasoning space, run Moves 1–4 there and deliver only
-  Move 5's output. If not, run them compactly under a short "Reasoning" section, then deliver.
-- On models without a private reasoning space or extended thinking, make the chain
-  visible and ordered: restate → numbered steps → answer. The answer token must come
-  last, never first.
-- In Full mode, label the moves explicitly in the working notes — the labels force the
-  steps to actually happen.
+- Run Moves 1–4 in the private reasoning space and deliver only
+  Move 5's output.
 - Minimum viable run under tight budgets or small models: the Floor plus claim typing on
   the final answer. Never less than that.
 

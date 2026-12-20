@@ -28,9 +28,9 @@ metadata:
 | Out | confirmation "Changed X. Verified Y still works." | yes | then run the repository gate |
 
 ### Rules and capabilities
-- RULE-01 (MUST): If backward compatibility is impossible, surface this to the user before proceeding.
-- RULE-02 (MUST): Change only what the task requires; do not refactor opportunistically.
-- RULE-03 (MUST): If no tests exist, it is acceptable to say so; do not add tests outside task scope.
+- RULE-01: If backward compatibility is impossible, surface this to the user before proceeding.
+- RULE-02: Change only what the task requires; do not refactor opportunistically.
+- RULE-03: If no tests exist, it is acceptable to say so; do not add tests outside task scope.
 - Capabilities: query caller/dependent graph; read and edit code within task scope; run local tests. Do not write files outside task scope.
 
 ### Failure boundaries

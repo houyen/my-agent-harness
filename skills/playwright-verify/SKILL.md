@@ -36,8 +36,8 @@ UI verification and browser control following **R22 (three-tier browser architec
 | Out | Cleanup | — | Stop temporary `moli serve` server, if started |
 
 ### Rules and capabilities
-- RULE-01 (MUST - R22): **NEVER open the system default browser** (`open <url>`, `open -a "Google Chrome"`, `xdg-open`, `python -m webbrowser`). Always choose from **Orca Browser**, **Moli**, or **browser-use + Moli CDP**.
-- RULE-02 (MUST): For UI checks / visual QA / 2FA on `localhost` or a site requiring sign-in, use **Orca Browser**:
+- RULE-01: **NEVER open the system default browser** (`open <url>`, `open -a "Google Chrome"`, `xdg-open`, `python -m webbrowser`). Always choose from **Orca Browser**, **Moli**, or **browser-use + Moli CDP**.
+- RULE-02: For UI checks / visual QA / 2FA on `localhost` or a site requiring sign-in, use **Orca Browser**:
   ```bash
   orca tab create --url "http://localhost:3000" --json
   orca snapshot
@@ -45,20 +45,20 @@ UI verification and browser control following **R22 (three-tier browser architec
   orca screenshot
   ```
   If Orca is not running, use `orca open --json` and retry. Never enter the user's password or 2FA; let the user enter it in the Orca tab.
-- RULE-03 (MUST): For lightweight multi-step headless automation (~30 MB RAM), pair **`browser-use` driving `Moli` over CDP** (do not let `browser-use` launch or attach to the user's personal Chrome):
+- RULE-03: For lightweight multi-step headless automation (~30 MB RAM), pair **`browser-use` driving `Moli` over CDP** (do not let `browser-use` launch or attach to the user's personal Chrome):
   ```bash
   # 1. Start the Moli CDP server in the background (--layout enables coordinate clicks and screenshots)
   moli serve --cdp-port 9222 --layout &
   MOLI_PID=$!
   ```
   Then connect through Python (`Browser(cdp_url="http://127.0.0.1:9222")`) and run `kill $MOLI_PID` when done.
-- RULE-04 (MUST): To diagnose “not visible / not clickable”, do not guess from screenshots; use `orca eval` (or `moli fetch --layout --eval`) to read `el.getBoundingClientRect()` and `getComputedStyle(el)`.
-- RULE-05 (MUST): `waitUntil: "networkidle"` can hang on Next.js/Vite dev servers because the HMR WebSocket stays open. With `moli fetch`, prefer `--wait domstable` or `--wait load --delay-ms 1500`.
-- RULE-06 (MUST): Do not commit temporary test scripts to git.
+- RULE-04: To diagnose “not visible / not clickable”, do not guess from screenshots; use `orca eval` (or `moli fetch --layout --eval`) to read `el.getBoundingClientRect()` and `getComputedStyle(el)`.
+- RULE-05: `waitUntil: "networkidle"` can hang on Next.js/Vite dev servers because the HMR WebSocket stays open. With `moli fetch`, prefer `--wait domstable` or `--wait load --delay-ms 1500`.
+- RULE-06: Do not commit temporary test scripts to git.
 
 ### Failure boundaries
 - If a site rejects the embedded browser (for example, Google Sign-In reports "This browser or app may not be secure"), **STOP** and print the URL for the user to copy. Do not fall back to the system `open` command.
-- If Orca lacks a specific feature required by the task (for example, complex print-media emulation), use `moli fetch "<url>" --dump pdf --layout` or clearly explain before using another tool.
+- If Orca lacks a feature the task needs (for example, print-to-PDF or print-media emulation), stop, tell the user which capability is missing, and ask before using another tool, including Moli.
 
 ## HOW
 
@@ -68,7 +68,7 @@ UI verification and browser control following **R22 (three-tier browser architec
 | W01 | judgment | URL + goal | Choose a tier: read text (`moli fetch`), visual QA/2FA (`orca`), or multi-step automation (`browser-use` + `moli serve`) | Selected tool | — |
 | W02 | effect | Visual QA / `localhost` | `orca tab create --url <URL> --json` → `orca snapshot` / `orca eval` / `orca screenshot` | Screenshot + DOM measurements | If Orca is not running, use `orca open --json` |
 | W03 | effect | Multi-step automation | Start `moli serve --cdp-port 9222 --layout` → run `browser-use` via `cdp_url="http://127.0.0.1:9222"` → stop `moli serve` | Execution result | On failure, inspect trace and adjust prompt/script |
-| W04 | effect | Screenshot/PDF without opening a tab | `moli fetch "<URL>" --layout --dump screenshot_full > /tmp/check.png` | Image/PDF file | — |
+| W04 | effect | Screenshot without opening a tab | `moli fetch "<URL>" --layout --dump screenshot_full > /tmp/check.png` | Image file | — |
 
 Detailed execution options:
 
@@ -80,7 +80,7 @@ orca eval "(() => { const el = document.querySelector('.btn-submit'); return JSO
 orca screenshot
 ```
 
-#### Option 2: Quickly capture a screenshot, export PDF, or measure DOM with Moli (~30 MB RAM)
+#### Option 2: Quickly capture a screenshot or measure DOM with Moli (~30 MB RAM)
 When you only need a quick screenshot of one URL or a JS result without opening a visible tab:
 ```bash
 moli fetch "http://localhost:3000" --wait domstable --layout --dump screenshot_full > /tmp/check.png
@@ -102,7 +102,7 @@ async def main():
     browser = Browser(cdp_url="http://127.0.0.1:9222")
     agent = Agent(
         task="Visit http://localhost:3000, fill in the search form and extract the first result",
-        llm=ChatOpenAI(model="gpt-4o-mini"),
+        llm=ChatOpenAI(model="<model>"),
         browser=browser,
     )
     history = await agent.run()

@@ -35,11 +35,11 @@ Evidence discipline for CHAT: every reasoning chain must end in evidence that ca
 | Out | every CHAT response while enabled | yes | each reasoning chain ends in one of the five types and declares that type’s required attributes |
 
 ### Rules and capabilities
-- RULE-01 (MUST): This is CHAT discipline that no validator can enforce — when off, nothing blocks a violation; when
+- RULE-01: This is CHAT discipline that no validator can enforce — when off, nothing blocks a violation; when
   on, follow it strictly because no gate can catch violations.
-- RULE-03 (MUST): Touch only what the task requires — no opportunistic changes.
-- RULE-04 (MUST): `parametric` must NOT be the sole endpoint for a conclusion used to make a decision.
-- RULE-05 (MUST): Do not conclude with "obviously", "everyone knows", or by pointing back to another reasoning item in the same response.
+- RULE-03: Touch only what the task requires — no opportunistic changes.
+- RULE-04: `parametric` must NOT be the sole endpoint for a conclusion used to make a decision.
+- RULE-05: Do not conclude with "obviously", "everyone knows", or by pointing back to another reasoning item in the same response.
 - Capabilities: read files, run commands, inspect logs, and search the web for evidence; the skill itself writes nothing.
 
 ### Failure boundaries

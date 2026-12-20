@@ -45,15 +45,15 @@ Ship the certain part now; isolate the uncertain part so it costs one file to fi
 | Out | handoff | yes | what was built and verified, what remains guessed, and the one-file path to resolve each ⚠️ |
 
 ### Rules and capabilities
-- RULE-01 (MUST): The adapter + its config are the ONLY places an unknown lives. Same guess in two files = a leak.
-- RULE-02 (MUST): Every guess is flagged AND sourced. NEVER present a guess as verified, in code or in prose.
-- RULE-03 (MUST): Default behavior under `verified:false` must be **fail-safe**, not optimistic — assume the guess
+- RULE-01: The adapter + its config are the ONLY places an unknown lives. Same guess in two files = a leak.
+- RULE-02: Every guess is flagged AND sourced. NEVER present a guess as verified, in code or in prose.
+- RULE-03: Default behavior under `verified:false` must be **fail-safe**, not optimistic — assume the guess
   is wrong until conformance proves otherwise (especially for anything physical, financial, or destructive).
-- RULE-04 (MUST): Quarantine only what is genuinely unknown. Don't abstract certain things "just in case" — that's
+- RULE-04: Quarantine only what is genuinely unknown. Don't abstract certain things "just in case" — that's
   over-engineering, not isolation.
-- RULE-05 (MUST): The contract is the deliverable downstream work depends on. Keep it stable; widen it deliberately,
+- RULE-05: The contract is the deliverable downstream work depends on. Keep it stable; widen it deliberately,
   not per-guess.
-- RULE-06 (MUST): State plainly in your handoff: what was built and verified, what is guessed and pending, and the
+- RULE-06: State plainly in your handoff: what was built and verified, what is guessed and pending, and the
   one-file path to finalize each ⚠️.
 - Capabilities: read available specs and documents; write project code (contract, core, adapter, mock, tests); no access to real hardware or production is required.
 

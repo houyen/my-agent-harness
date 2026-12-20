@@ -36,11 +36,11 @@ A hub for **64 original effects** (freefrontend/CodePen, MIT) in `Rheinmir/uiux-
 | Out | Verification evidence | yes | Before/after-scroll screenshots, `.is-in` appears, no horizontal overflow |
 
 ### Rules and capabilities
-- RULE-01 (MUST): For `prefers-reduced-motion: reduce`, disable all motion: CSS shows `.is-in` immediately without transition, and JS skips smooth scrolling and parallax (already implemented in assets; do not remove this branch while adapting).
-- RULE-02 (MUST): Share one `IntersectionObserver` across reveal, stagger, highlight, and TOC (already combined in `scroll-effects.js`); do not create four observers.
-- RULE-03 (MUST): Use one rAF-throttled scroll listener; nav, back-to-top, and parallax read the same `scrollY` once per frame. Do not attach three separate `scroll` listeners.
-- RULE-04 (MUST): Verify with `playwright-verify`: capture before/after scrolling, assert `.is-in` appears, and measure that parallax creates no horizontal overflow.
-- RULE-05 (MUST): When adapting to a project with `design.md`, change color/spacing tokens but preserve `data-se-*` names (the JS depends on them).
+- RULE-01: For `prefers-reduced-motion: reduce`, disable all motion: CSS shows `.is-in` immediately without transition, and JS skips smooth scrolling and parallax (already implemented in assets; do not remove this branch while adapting).
+- RULE-02: Share one `IntersectionObserver` across reveal, stagger, highlight, and TOC (already combined in `scroll-effects.js`); do not create four observers.
+- RULE-03: Use one rAF-throttled scroll listener; nav, back-to-top, and parallax read the same `scrollY` once per frame. Do not attach three separate `scroll` listeners.
+- RULE-04: Verify with `playwright-verify`: capture before/after scrolling, assert `.is-in` appears, and measure that parallax creates no horizontal overflow.
+- RULE-05: When adapting to a project with `design.md`, change color/spacing tokens but preserve `data-se-*` names (the JS depends on them).
 - Capabilities: access external galleries/repository assets or local assets, write project frontend files, and run a headless browser over local HTTP.
 
 ### Failure boundaries

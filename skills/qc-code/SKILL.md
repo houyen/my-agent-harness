@@ -48,13 +48,13 @@ By default, review **changes since the base** (`git diff` from the original comm
 | Out | verdict `PASS` / `NEEDS FIX` | yes | advisory, with required fixes listed |
 
 ### Rules and capabilities
-- RULE-01 (MUST): **Separate expensive from cheap:** LLM review (this skill) is manually invoked / an optional workflow step. Generated tests run automatically through deterministic hooks. NEVER call an LLM from a hook (overstack hook-0-token principle).
-- RULE-02 (MUST): **Verdict is advisory; deterministic tests are the hard gate** — never let the LLM verdict block a commit.
-- RULE-03 (MUST): **Avoid overlap:** `/code-review` built-in = general review · `/security-review` = security review · `/orca-issue` = repro-first incident investigation. `/qc-code` = four scored senior-review sections plus reproduction tests.
-- RULE-04 (MUST): **Review has unknowns?** If a finding depends on something uncertain (production config, unseen runtime behavior), state that it is unchecked and explain how to verify it; do not assert it as fact.
-- RULE-05 (MUST): Security is a trust boundary — do not cut corners here (CLAUDE.md carve-out).
-- RULE-07 (MUST): **Two layers, in order.** Layer 1 asks "does the code meet the requirements?" (missing, extra, or incorrect behavior). Layer 2 (the four sections below) asks "is the code good?" If Layer 1 finds `MISSING`, stop; do not score the four sections because scoring code that does the wrong thing is pointless. If no original requirement exists, skip Layer 1 and say so.
-- RULE-06 (MUST): Assign exactly ONE category + ONE severity to each finding; severity follows its actual IMPACT.
+- RULE-01: **Separate expensive from cheap:** LLM review (this skill) is manually invoked / an optional workflow step. Generated tests run automatically through deterministic hooks. NEVER call an LLM from a hook (overstack hook-0-token principle).
+- RULE-02: **Verdict is advisory; deterministic tests are the hard gate** — never let the LLM verdict block a commit.
+- RULE-03: **Avoid overlap:** `/code-review` built-in = general review · `/security-review` = security review · `/orca-issue` = repro-first incident investigation. `/qc-code` = four scored senior-review sections plus reproduction tests.
+- RULE-04: **Review has unknowns?** If a finding depends on something uncertain (production config, unseen runtime behavior), state that it is unchecked and explain how to verify it; do not assert it as fact.
+- RULE-05: Security is a trust boundary — do not cut corners here.
+- RULE-07: **Two layers, in order.** Layer 1 asks "does the code meet the requirements?" (missing, extra, or incorrect behavior). Layer 2 (the four sections below) asks "is the code good?" If Layer 1 finds `MISSING`, stop; do not score the four sections because scoring code that does the wrong thing is pointless. If no original requirement exists, skip Layer 1 and say so.
+- RULE-06: Assign exactly ONE category + ONE severity to each finding; severity follows its actual IMPACT.
 - Capabilities: read diffs/code; write test files into the project; run its existing test runner. No network.
 
 ### Failure boundaries
@@ -86,7 +86,7 @@ Detailed steps (source of truth for W01–W05):
 #### Four sections
 
 ##### 1. Security — score/10 · most severe issue · fix
-Review for: **SQL injection** (string concatenation in queries instead of parameterization) · **XSS** (unescaped output, `innerHTML`/`dangerouslySetInnerHTML`) · **exposed API keys / secrets** (hard-coded keys, secrets in logs/repository) · **input validation** (unchecked external input) · **authorization** (missing authorization checks, IDOR). This is a trust boundary — do not cut corners here (CLAUDE.md carve-out).
+Review for: **SQL injection** (string concatenation in queries instead of parameterization) · **XSS** (unescaped output, `innerHTML`/`dangerouslySetInnerHTML`) · **exposed API keys / secrets** (hard-coded keys, secrets in logs/repository) · **input validation** (unchecked external input) · **authorization** (missing authorization checks, IDOR). This is a trust boundary — do not cut corners here.
 
 ##### 2. Performance — score/10 · most severe issue · fix · 3 slowest points
 Review for: **query N+1** (a loop calls the database for each item instead of issuing one query) · **unnecessary nested loops** (O(n²) when O(n) is sufficient) · **silent memory leak** (listeners/timers not removed, references retained forever, unbounded caches). **List the 3 slowest points** and how to optimize each (include complexity estimates: O(?), number of round trips).
@@ -160,7 +160,6 @@ Blind compliance with a wrong review creates a new bug that looks "reviewed" —
 
 ## Origin
 - Derived from the 2026-07-15 user request for four review sections, generated tests, and an automatic hook. The user chose option 3, manual LLM review plus a deterministic test hook, scoped to the current diff.
-- Absorb qua `/propose` → `150726-qc-code-skill`, task `T-260715-04`.
 - **Absorb 2026-07-17 (adapt_mode: dissolve, T-260717-02):** the map of 13 issue categories comes from `garrytan/gstack` (`review/checklist.md`); severity comes from `awesome-skills/code-review-skill`; receiving-review guidance comes from `obra/superpowers` (`receiving-code-review`). The source was inspected with a shallow clone in `scratchpad/`. No source files were vendored.
 
 ## Next step

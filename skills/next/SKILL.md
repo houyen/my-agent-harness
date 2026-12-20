@@ -38,7 +38,7 @@ Recommend the next skill for the current situation. Do not run it.
 | There is a bug or incident | `/orca-issue` |
 | Meeting minutes or rough notes need to become numbered requirements | `/ba-requirements` |
 | Have a task list and need to prioritize it | `/po-prioritize` |
-| Have an analysis or metrics report to review before sending |  |
+| Have an analysis or metrics report to review before sending | `/validate-data` |
 | Client requests a change or addition to the agreed scope | `/ba-change-request` |
 | Preparing/running UAT, classifying defects, or accepting work | `/ba-uat` |
 | Just finished a meeting and need minutes for attendees | `/ba-meeting-minutes` |

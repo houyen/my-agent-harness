@@ -31,9 +31,9 @@ metadata:
 | Out | wiki gap | if present | symbol is undocumented in `wiki/` |
 
 ### Rules and capabilities
-- RULE-01 (MUST): Do not modify anything during this skill; output only.
-- RULE-02 (MUST): For a large codebase, search by symbol name and file pattern (e.g. all `*.ts` files).
-- RULE-03 (MUST): Do not assume a symbol is unused because there are no direct callers; check indirect dependents too.
+- RULE-01: Do not modify anything during this skill; output only.
+- RULE-02: For a large codebase, search by symbol name and file pattern (e.g. all `*.ts` files).
+- RULE-03: Do not assume a symbol is unused because there are no direct callers; check indirect dependents too.
 - Capabilities: read/search the whole codebase (text search or code graph). Read only; do not write files.
 
 ### Failure boundaries
