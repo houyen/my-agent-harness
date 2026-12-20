@@ -29,6 +29,24 @@ DEFAULT_POLICY = os.path.normpath(os.path.join(HERE, "..", "policy.yaml"))
 _KEYWORDS = r"(?:TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CREDENTIALS?|AUTH)"
 # Header khối key ghép từ nhiều mảnh: viết liền thì chính file này bị máy quét secret (pre-commit) chặn.
 _PK = "PRIV" + "ATE KEY"
+# Một "từ" shell: nháy kép, nháy đơn, ký tự thoát hoặc chữ thường nối liền nhau ('it'"'"'s x', a\ b).
+_WORD = r"""(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s"'\\]|["'\\])+"""
+_FLAG = r"--?(?:password|passwd|token|secret|api-?key|auth-?token)"
+_NAME = r"[A-Z0-9_]*" + _KEYWORDS + r"[A-Z0-9_]*"
+_DONE = r"(?!\*\*\*(?:[\s'\"]|$))"   # giá trị đã che ở bước trước thì thôi
+# Cả đối số nằm trong nháy: 'MY_TOKEN=a b', "--token=a b", '--env=MY_TOKEN=a b'. shlex.join luôn sinh dạng này khi giá trị có dấu cách.
+# Nhóm 1 bắt cờ -c đứng trước: khi đó phần trong nháy là script (bash -lc '...'), chỉ che từng phép gán bên trong.
+_QUOTED_ARG = re.compile(
+    r"""(?i)(-[a-z]*c\s+)?(?:'([^'\s]*?(?:%s|%s)=)[^']*'|"([^"\s]*?(?:%s|%s)=)(?:\\.|[^"\\])*")(?:%s)?"""
+    % (_FLAG, _NAME, _FLAG, _NAME, _WORD), re.S)
+
+
+def _redact_quoted_arg(m):
+    if m.group(1):
+        return m.group(0)
+    return f"'{m.group(2)}***'" if m.group(2) else f'"{m.group(3)}***"'
+
+
 _REDACT = [
     # khối private key
     (re.compile("-----BEGIN [A-Z ]*" + _PK + "-----.*?-----END [A-Z ]*" + _PK + "-----", re.S),
@@ -45,14 +63,15 @@ _REDACT = [
     (re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"), r"\1***"),
     # user:pass@ trong URL
     (re.compile(r"(://[^/\s:@]+:)[^@\s/]+@"), r"\1***@"),
+    (_QUOTED_ARG, _redact_quoted_arg),
     # gán biến có tên nhạy cảm: FOO_TOKEN=xxx, export API_KEY="xxx"
-    (re.compile(r"(?i)\b([A-Z0-9_]*" + _KEYWORDS + r"[A-Z0-9_]*\s*=\s*)(\"[^\"]*\"|'[^']*'|\S+)"), r"\1***"),
+    (re.compile(r"(?i)\b(" + _NAME + r"\s*=\s*)" + _DONE + _WORD, re.S), r"\1***"),
     # cờ nhạy cảm: --password xxx / --token=xxx
-    (re.compile(r"(?i)(--?(?:password|passwd|token|secret|api-?key|auth-?token)(?:=|\s+))(\"[^\"]*\"|'[^']*'|\S+)"),
-     r"\1***"),
+    (re.compile(r"(?i)(" + _FLAG + r"(?:=|\s+))" + _DONE + _WORD, re.S), r"\1***"),
     # mysql -pXXX / sshpass -p XXX
-    (re.compile(r"(\b(?:mysql|mysqldump|mariadb)\b[^\n|;&]*?\s-p)(?!\s)(\S+)"), r"\1***"),
-    (re.compile(r"(\bsshpass\s+-p\s*)(\S+)"), r"\1***"),
+    (re.compile(r"(\b(?:mysql|mysqldump|mariadb)\b[^\n|;&]*?\s|\bsshpass\s+)'-p[^']*'(?:" + _WORD + ")?", re.S), r"\1'-p***'"),
+    (re.compile(r"(\b(?:mysql|mysqldump|mariadb)\b[^\n|;&]*?\s-p)(?!\s)" + _WORD, re.S), r"\1***"),
+    (re.compile(r"(\bsshpass\s+-p\s*)" + _WORD, re.S), r"\1***"),
 ]
 
 

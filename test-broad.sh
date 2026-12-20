@@ -100,6 +100,50 @@ assert "R22 open https://example.com R20 self-docs/x.md True" "decisions: rule +
 bg '{"tool_name":"Bash","tool_input":{"command":"orca tab create --url https://x.io"}}'
 hk '{"tool_name":"Write","tool_input":{"file_path":"src/a.ts","content":"x"}}'
 n=$(wc -l < "$AD/decisions.jsonl" | tr -d ' ');                        assert 2 "decisions: lệnh được qua không ghi" "$n"
+# redact: giá trị chứa dấu cách phải che trọn, dù argv nối bằng shlex.join hay chuỗi shell
+python3 -B - "$(dirname "$CLI")" >"$AD/redact.out" 2>&1 <<'PY'
+import shlex, sys
+sys.path.insert(0, sys.argv[1])
+import harness_audit as A
+argv = [
+    ["env", "MY_TOKEN=fakeone faketwo fakethree", "open", "https://x.io"],
+    ["env", "MY_TOKEN=it's fakeone faketwo", "open", "https://x.io"],
+    ["open", "--token=fakeone faketwo", "https://x.io"],
+    ["open", "--password", "it's fakeone faketwo", "https://x.io"],
+    ["bash", "-lc", "API_KEY='fakeone faketwo' open https://x.io"],
+    ["bash", "-lc", 'API_KEY="fakeone faketwo" open https://x.io'],
+    ["docker", "run", "--env=MY_TOKEN=fakeone faketwo", "https://x.io"],
+    ["curl", "https://x.io", "-d", "a=1&token=1&API_KEY=fakeone faketwo"],
+    ["sshpass", "-p", "fakeone faketwo", "open", "https://x.io"],
+    ["sshpass", "-pfakeone faketwo", "open", "https://x.io"],
+    ["mysql", "-u", "root", "-pfakeone faketwo", "https://x.io"],
+]
+text = [
+    "env 'MY_TOKEN=fakeone faketwo' open https://x.io",
+    'env "MY_TOKEN=fakeone \\"faketwo" open https://x.io',
+    "MY_TOKEN=fakeone\\ faketwo open https://x.io",
+    "MY_TOKEN='fakeone '\"faketwo\" open https://x.io",
+    "docker run --env='MY_TOKEN=fakeone faketwo' https://x.io",
+    "MY_TOKEN=***fakeone open https://x.io",
+    "mysql -p'fakeone faketwo' https://x.io",
+]
+out = [A.redact(c) for c in [shlex.join(a) for a in argv] + text]
+bad = [o for o in out if "fake" in o or "https://x.io" not in o]
+print("ok" if not bad else "LỘ/MẤT: " + " | ".join(bad))
+PY
+r=$(cat "$AD/redact.out");                                                                   assert ok "redact: secret chứa dấu cách che trọn, phần còn lại giữ nguyên" "$r"
+python3 -B - "$(dirname "$CLI")" >"$AD/redact.out" 2>&1 <<'PY'
+import sys, time
+sys.path.insert(0, sys.argv[1])
+import harness_audit as A
+keep = ["git commit -m 'fix token = parser'", "bash -lc 'open https://x.io'", "echo 'a b' \"c d\""]
+same = A.redact(keep[1]) == keep[1] and A.redact(keep[2]) == keep[2]
+t = time.monotonic()
+for s in ("TOKEN=" + "'\"" * 20000, "'TOKEN=" + "a " * 20000, "'" * 40000, "mysql " + "'-p" * 5000):
+    A.redact(s)
+print("ok" if same and time.monotonic() - t < 5 else "đổi lệnh thường hoặc quá chậm")
+PY
+r=$(cat "$AD/redact.out");                                                                   assert ok "redact: lệnh thường không đổi, chuỗi nháy lệch không treo" "$r"
 HARNESS_NO_DECISIONS=1 bg '{"tool_name":"Bash","tool_input":{"command":"open https://x.io"}}'; assert 2 "HARNESS_NO_DECISIONS vẫn chặn" $?
 n=$(wc -l < "$AD/decisions.jsonl" | tr -d ' ');                        assert 2 "HARNESS_NO_DECISIONS=1 không ghi" "$n"
 printf '%s' '{"tool_name":"Bash","tool_input":{"command":"GITHUB_TOKEN=ghp_aaaaaaaaaaaaaaaaaaaaaaaa gh api x --token=zz && curl https://u:pw@h.io -H \"Authorization: Bearer abcdefghij\" && mkdir -p a/b"}}' | python3 "$EV" audit
