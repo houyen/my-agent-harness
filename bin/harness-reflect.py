@@ -13,7 +13,7 @@ harness_audit.redact() trước khi gom nhóm/in. Giới hạn phép đo luôn i
 
 Usage:
   harness-reflect.py [--project DIR ...] [--discover DIR ...] [--days N] [--skill-hint-log PATH]
-                     [--policy PATH] [--top N] [--json]
+                     [--claude-state PATH] [--policy PATH] [--top N] [--json]
 Exit: 0 chạy bình thường (kể cả thiếu log) · 2 lỗi tham số
 """
 import sys
@@ -56,7 +56,7 @@ BROAD_MIN_COUNT, BROAD_MIN_SHARE = 5, 60.0
 BURST_MIN_COUNT, BURST_WINDOW_S = 3, 3600
 
 LIMITATIONS = [
-    "skill-hint.log là log toàn máy và chỉ ghi sự kiện đã gợi ý (không ghi tỷ lệ user thực sự chạy skill) — cảnh báo nhiễu chỉ là tín hiệu định lượng để con người tự đánh giá.",
+    "skill-hint.log là log toàn máy và chỉ ghi sự kiện đã gợi ý; lượt dùng lấy từ skillUsage trong ~/.claude.json (Claude Code tự ghi, không có trong tài liệu nên có thể đổi), chỉ có tổng tích luỹ và lần cuối — không suy ra được tỷ lệ gợi ý dẫn tới dùng.",
     "audit.jsonl (R4) chỉ ghi Write/Edit/MultiEdit/Bash ở Claude Code (Bash chỉ có từ sau 2026-11-04 và có thể tắt bằng HARNESS_AUDIT_NO_BASH=1); không ghi Read/Grep/Skill/MCP.",
     "decisions.jsonl chỉ ghi các lần chặn layer session của Claude Code và Codex (tắt được bằng HARNESS_NO_DECISIONS=1); Codex (codex-hook.py) cũng ghi vào cùng file này khi chặn R20/R22, còn vi phạm ở layer repo/CI không nằm ở đây.",
     "Rule 0 lần khớp trong cửa sổ thống kê không tự động có nghĩa là rule thừa (có thể agent tuân thủ tốt, rule optional không khớp loại repo, hoặc thiếu dữ liệu log).",
@@ -325,6 +325,61 @@ def pct(n, d):
     return round(100.0 * n / d, 1) if d else 0.0
 
 
+# ───────────────────────── lượt dùng skill ─────────────────────────
+
+def claude_state_path(arg):
+    cfg = os.environ.get("CLAUDE_CONFIG_DIR")
+    default = os.path.join(cfg, ".claude.json") if cfg else "~/.claude.json"
+    return os.path.abspath(os.path.expanduser(arg or default))
+
+
+def load_skill_usage(path):
+    """→ (status, {skill: (số lượt, lần cuối) | None}). None = mục có mặt nhưng không đọc được.
+    Chỉ trả khoá skillUsage: file này còn chứa thông tin tài khoản, không được đưa vào báo cáo."""
+    if not os.path.isfile(path):
+        return "missing", {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            raw = json.load(f)
+    except (OSError, ValueError):
+        return "invalid", {}
+    usage = raw.get("skillUsage") if isinstance(raw, dict) else None
+    if not isinstance(usage, dict):
+        return "unavailable", {}
+    out = {}
+    for name, rec in usage.items():
+        n = rec.get("usageCount") if isinstance(rec, dict) else None
+        last = parse_ts(rec.get("lastUsedAt")) if isinstance(rec, dict) else None
+        ok = isinstance(n, int) and not isinstance(n, bool) and n >= 0 and last is not None
+        out[name] = (n, last) if ok else None
+    return "loaded", out
+
+
+def attach_usage(hints, entries, status, usage):
+    """Gắn lượt dùng vào từng dòng by_skill; trả các skill gợi ý nhiều mà chưa dùng từ gợi ý đầu tiên trong cửa sổ."""
+    first, counts = {}, collections.Counter(s for _, s, _ in entries)
+    for dt, s, _ in entries:
+        if dt is not None and (s not in first or dt < first[s]):
+            first[s] = dt
+
+    def lookup(s):
+        """→ (số lượt, lần cuối, đã dùng từ gợi ý đầu); None = không rõ."""
+        rec = usage.get(s, (0, None)) if status == "loaded" else None
+        if rec is None or s not in first:
+            return None, None, None
+        return rec[0], rec[1], rec[1] is not None and rec[1] >= first[s]
+
+    for e in hints["by_skill"]:
+        n, last, used = lookup(e["skill"])
+        e.update({"lifetime_uses": n, "last_used": iso(last), "used_since_first_hint": used})
+    found = []
+    for s, c in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
+        n, last, used = lookup(s)
+        if c >= DOM_MIN_COUNT and used is False:
+            found.append({"skill": s, "count": c, "lifetime_uses": n, "last_used": iso(last)})
+    return found
+
+
 # ───────────────────────── skill-hint ─────────────────────────
 
 def analyse_skill_hints(entries, top):
@@ -364,7 +419,7 @@ def analyse_skill_hints(entries, top):
     max1h = {s: v[0] for s, v in burst.items()}
 
     def sug(s):
-        return f"Rà lại phrases của '{s}' trong profiles/personal/skill-hints.json (hoặc giữ nguyên nếu thực sự hữu ích — log không đo user có dùng skill hay không)."
+        return f"Rà lại phrases của '{s}' trong profiles/personal/skill-hints.json (hoặc giữ nguyên nếu thực sự hữu ích)."
 
     noisy = []
     for s, c in by_skill.items():
@@ -457,6 +512,9 @@ def analyse(args, now):
     if s_bt:
         warnings.append(f"skill-hint.log: {s_bt} bản ghi thiếu/hỏng ts" + (" (loại khỏi cửa sổ)." if cutoff else "."))
     hints = analyse_skill_hints(entries, args.top)
+    usage_path = claude_state_path(args.claude_state)
+    usage_status, usage = load_skill_usage(usage_path)
+    unused_hints = attach_usage(hints, entries, usage_status, usage)
 
     # policy
     policy_path = os.path.abspath(os.path.expanduser(args.policy or os.path.join(HERE, "..", "policy.yaml")))
@@ -572,6 +630,10 @@ def analyse(args, now):
         c = next((e["count"] for e in hints["by_skill"] if e["skill"] == s), ns[0]["count"])
         findings.append({"severity": "WARN", "category": "skill_hint_noise",
                          "message": f"skill-hint '{s}' {c}/{hints['total']} gợi ý ({pct(c, hints['total'])}%), cụm chính '{ns[0]['phrase']}', tối đa {max(n['max_in_1h'] for n in ns)} lần/1h ({sigs})."})
+    for u in unused_hints:
+        past = f"{u['lifetime_uses']} lượt, lần cuối {u['last_used'][:10]}" if u["last_used"] else "chưa từng dùng"
+        findings.append({"severity": "WARN", "category": "skill_hint_unused",
+                         "message": f"skill-hint '{u['skill']}' gợi ý {u['count']} lần nhưng chưa được dùng kể từ gợi ý đầu tiên trong {window_text(args.days)} ({past})."})
     for z in pr["zero_hit_blocking_rules"]:
         sev = "WARN" if z["assessment"] == "zero_hits" else "INFO"
         opt = ", optional" if z["optional"] else ""
@@ -593,6 +655,7 @@ def analyse(args, now):
             "policy": {"path": policy_path, "status": status, "pyyaml_available": yaml is not None},
             "skill_hint_log": {"path": sh_path, "exists": s_ex, "total_lines": s_tot, "in_window": len(entries),
                                "malformed_lines": s_bad, "bad_timestamps": s_bt, "skipped_bad_timestamp": s_sk},
+            "skill_usage": {"path": usage_path, "status": usage_status},
             "projects": src_projects,
         },
         "summary": {
@@ -641,7 +704,9 @@ def render(rep):
         L.append("  (không có dữ liệu)")
     for e in h["by_skill"]:
         ph = ", ".join(f'"{p}"' for p in e["top_phrases"])
-        L.append(f"  {e['skill']:<24} {e['count']} ({e['share_pct']}%) · cụm chính: {ph}")
+        n = e["lifetime_uses"]
+        use = "lượt dùng: không rõ" if n is None else f"đã dùng {n} lần" + (f", cuối {e['last_used'][:10]}" if e["last_used"] else "")
+        L.append(f"  {e['skill']:<24} {e['count']} ({e['share_pct']}%) · {use} · cụm chính: {ph}")
     L.append("")
     pr = rep["policy_rules"]
     L.append("── Đối chiếu rule blocking (policy.yaml ↔ decisions.jsonl) ──")
@@ -691,6 +756,7 @@ def build_parser():
     ap.add_argument("--discover", action="append", default=[], metavar="DIR", help="quét DIR (sâu ≤4) tìm dự án (lặp được)")
     ap.add_argument("--days", type=int, default=30, help="cửa sổ N ngày (mặc định 30; 0 = mọi thời điểm)")
     ap.add_argument("--skill-hint-log", metavar="PATH", help="override ~/.claude/skill-hint.log (hoặc env SKILL_HINT_LOG)")
+    ap.add_argument("--claude-state", metavar="PATH", help="file trạng thái Claude Code có khoá skillUsage (mặc định ~/.claude.json)")
     ap.add_argument("--policy", metavar="PATH", help="policy.yaml (mặc định: cạnh bin/)")
     ap.add_argument("--top", type=int, default=10, help="số mục tối đa mỗi bảng (mặc định 10)")
     ap.add_argument("--json", action="store_true", help="xuất 1 JSON object (schema_version 1)")

@@ -192,6 +192,36 @@ check(bt["max_in_1h"] >= 3 and bt["phrase"] == "bug", "burst: max_in_1h và phra
 jb = jrun("--project", str(proj_a), "--skill-hint-log", str(log_b))
 check(jb["skill_hints"]["noisy_triggers"] == [] and jb["skill_hints"]["total"] == 12, "phân bố đều → noisy_triggers rỗng")
 
+# ═══ 3b. gợi ý ↔ lượt dùng skill (skillUsage của Claude Code) ═══
+print("[3b] gợi ý ↔ lượt dùng")
+def usage(name, data):
+    p = root / name
+    p.write_text(data if isinstance(data, str) else json.dumps(data))
+    return str(p)
+def ju(path, log=log_a, **kw):
+    return jrun("--project", str(proj_a), "--skill-hint-log", str(log), "--claude-state", path, **kw)
+def unused(rep):
+    return [f for f in rep["findings"] if f["category"] == "skill_hint_unused"]
+old = usage("st-old.json", {"oauthAccount": {"emailAddress": "SENTINEL-PII"}, "skillUsage": {"orca-issue": {"usageCount": 4, "lastUsedAt": epoch(20) * 1000}}})
+ju1 = ju(old)
+row = next(e for e in ju1["skill_hints"]["by_skill"] if e["skill"] == "orca-issue")
+check(row["lifetime_uses"] == 4 and row["last_used"] and row["used_since_first_hint"] is False, "dùng trước gợi ý đầu tiên → chưa dùng từ khi được gợi ý")
+check(len(unused(ju1)) == 1 and "orca-issue" in unused(ju1)[0]["message"], "gợi ý ≥5 mà không dùng → finding, skill gợi ý ít thì không")
+check("SENTINEL-PII" not in json.dumps(ju1), "chỉ lấy skillUsage, không lộ khoá khác")
+ju2 = ju(usage("st-new.json", {"skillUsage": {"orca-issue": {"usageCount": 5, "lastUsedAt": epoch(0) * 1000}}}))
+check(unused(ju2) == [] and ju2["skill_hints"]["by_skill"][0]["used_since_first_hint"] is True, "dùng sau gợi ý → không báo")
+ju3 = ju(usage("st-none.json", {"skillUsage": {}}))
+check(len(unused(ju3)) == 1 and ju3["skill_hints"]["by_skill"][0]["lifetime_uses"] == 0, "chưa từng dùng → báo, 0 lượt")
+for label, path, want in (("thiếu file", str(root / "st-missing.json"), "missing"), ("JSON hỏng", usage("st-bad.json", "{oops"), "invalid"),
+                          ("thiếu khoá", usage("st-nokey.json", {"a": 1}), "unavailable"), ("sai kiểu", usage("st-type.json", {"skillUsage": [1]}), "unavailable")):
+    jx = ju(path)
+    check(jx["sources"]["skill_usage"]["status"] == want and unused(jx) == []
+          and jx["skill_hints"]["by_skill"][0]["lifetime_uses"] is None, f"{label} → {want}, không kết luận")
+jw = ju(usage("st-weird.json", {"skillUsage": {"orca-issue": {"usageCount": "x", "lastUsedAt": None}, "s0": 7}}))
+check(unused(jw) == [] and jw["skill_hints"]["by_skill"][0]["lifetime_uses"] is None, "mục hỏng → không rõ, không kết luận")
+r = run("--project", str(proj_a), "--skill-hint-log", str(log_a), "--claude-state", old)
+check("đã dùng 4 lần" in r.stdout, "text in số lượt dùng")
+
 # ═══ 4. đối chiếu policy ═══
 print("[4] policy ↔ decisions")
 try:
