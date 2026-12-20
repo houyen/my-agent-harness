@@ -33,6 +33,39 @@ o="$(SKILL_HINTS_FILE="$TMP/khong-co.json" run 'viết spec cho tôi nhé' s9)";
 ok "thiếu file hints: rc 0, im" '[ "$rc" -eq 0 ] && [ -z "$o" ]'
 o="$(SKILL_HINT_OFF=1 run 'viết spec cho tôi nhé' s10)"
 ok "SKILL_HINT_OFF=1 tắt hẳn" '[ -z "$o" ]'
+
+# Nhiễu board/ticket: câu trao đổi thường ngày phải im lặng (không gợi ý 4 skill hay nhiễu)
+o="$(run 'trên board backlog đang còn task nào chờ thực hiện' s11)"
+ok "im khi nhắc backlog trên board" '[ -z "$o" ]'
+o="$(run 'thẻ này còn thiếu acceptance criteria nào không' s12)"
+ok "im khi hỏi acceptance criteria của thẻ" '[ -z "$o" ]'
+o="$(run 'đọc file handover rồi làm tiếp bước hai' s13)"
+ok "im khi đọc file handover" '[ -z "$o" ]'
+o="$(run 'bước nghiệm thu của thẻ đã pass chưa' s14)"
+ok "im khi hỏi bước nghiệm thu" '[ -z "$o" ]'
+o="$(run 'mở bàn giao mới nhất ra xem' s15)"
+ok "im khi mở bàn giao ra xem" '[ -z "$o" ]'
+o="$(run 'đóng backlog item này và cập nhật ticket' s16)"
+ok "im khi đóng backlog item và cập nhật ticket" '[ -z "$o" ]'
+
+# Ý định rõ ràng vẫn gợi ý đúng skill (có dấu và không dấu)
+o="$(run 'viết acceptance criteria cho tính năng đăng nhập' s17)"
+ok "có dấu → ba-requirements" '[[ "$o" == *"/ba-requirements"* ]]'
+o="$(run 'viet tieu chi chap nhan theo chuan ears' s18)"
+ok "không dấu → ba-requirements" '[[ "$o" == *"/ba-requirements"* ]]'
+o="$(run 'tôi sắp hết phiên rồi, viết bàn giao giúp tôi' s19)"
+ok "có dấu → orca-handover" '[[ "$o" == *"/orca-handover"* ]]'
+o="$(run 'viet handover de phien sau lam tiep nhe' s20)"
+ok "không dấu → orca-handover" '[[ "$o" == *"/orca-handover"* ]]'
+o="$(run 'chuẩn bị uat và viết kịch bản uat cho đợt này' s21)"
+ok "có dấu → ba-uat" '[[ "$o" == *"/ba-uat"* ]]'
+o="$(run 'lap ke hoach uat va bien ban nghiem thu' s22)"
+ok "không dấu → ba-uat" '[[ "$o" == *"/ba-uat"* ]]'
+o="$(run 'tách backlog thành các việc nhỏ và viết user story' s23)"
+ok "có dấu → to-tickets" '[[ "$o" == *"/to-tickets"* ]]'
+o="$(run 'chia backlog thanh ticket cho sprint toi' s24)"
+ok "không dấu → to-tickets" '[[ "$o" == *"/to-tickets"* ]]'
+
 ok "log không chứa nội dung prompt" '! grep -q "tính năng" "$HOME/.claude/skill-hint.log" && [ -s "$HOME/.claude/skill-hint.log" ]'
 ok "mọi skill trong hints có thật" 'python3 - <<PY
 import json,sys
