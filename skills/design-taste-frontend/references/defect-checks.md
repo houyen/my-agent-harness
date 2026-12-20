@@ -29,7 +29,7 @@ Faults a user can hit, as opposed to taste. Run them on the rendered page, on ev
 
 ## Script
 
-Evaluate [../scripts/check.js](../scripts/check.js) in the page with the browser tool's eval. It returns JSON: horizontal overflow, font-size spread, tight line-height, `transition: all`, boxes inside boxes, small touch targets, low contrast, browser defaults, font stacks, duplicate link targets.
+Evaluate [../scripts/check.js](../scripts/check.js) in the page with the browser tool's eval. It returns JSON: horizontal overflow of the page and of inner scroll areas (`overflowX.scrollers`), font-size spread, tight line-height, `transition: all`, boxes inside boxes, small touch targets, low contrast, browser defaults, font stacks, duplicate link targets.
 
 Limits:
 
@@ -37,6 +37,7 @@ Limits:
 - It reads the current state only: closed menus, other themes, other routes and hover or focus styles need their own run or a manual check.
 - Focus visibility cannot be measured when the tab does not have focus.
 - Narrow widths measured in an iframe or a resized window do not emulate touch or a mobile user agent.
+- `overflowX.scrollers` skips code blocks. A table that scrolls sideways may be intended: check that no needed column is hidden without a hint.
 - Contrast over images, gradients or translucent ancestors is counted as `unknown`, not as a pass.
 - Shadow roots and cross-origin frames are not inspected.
 - Touch targets: the 24 px list ignores the spacing exception of WCAG 2.5.8, so short text links in lists show up. The 44 px count is a comfort guideline, not a failure.

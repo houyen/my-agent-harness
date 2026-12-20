@@ -26,6 +26,5 @@
   "wait-what": {"invoke": "/wait-what", "why": "nói lại ngắn gọn, đúng thuật ngữ", "phrases": ["không hiểu", "chưa hiểu", "nói lại đi", "wait what", "giải thích lại"]},
   "orca-handover": {"invoke": "/orca-handover", "why": "viết file bàn giao cho phiên khác", "phrases": ["viết bàn giao", "tạo file bàn giao", "viết handover", "write a handover", "sắp hết phiên", "để phiên sau làm tiếp", "ghi lại để mai"]},
   "agent-reach": {"invoke": "/agent-reach", "why": "đọc/tìm trên Reddit, X, YouTube, LinkedIn... (gửi truy vấn qua Exa/r.jina.ai)", "phrases": ["reddit", "twitter", "youtube", "bilibili", "xiaohongshu", "linkedin", "thảo luận cộng đồng", "người ta nói gì về"]},
-  "graph-mode": {"invoke": "/graph-mode", "why": "bắt mọi lập luận kết thúc ở chứng cứ xem được (nặng token)", "phrases": ["graph mode", "evidence mode", "dẫn chứng"]},
-  "skill-provenance": {"invoke": "/skill-provenance", "why": "kiểm nguồn gốc và checksum skill", "phrases": ["nguồn skill", "checksum skill", "skill này từ đâu"]}
+  "graph-mode": {"invoke": "/graph-mode", "why": "bắt mọi lập luận kết thúc ở chứng cứ xem được (nặng token)", "phrases": ["graph mode", "evidence mode", "dẫn chứng"]}
 }

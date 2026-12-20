@@ -4,9 +4,8 @@ The skills in this directory are vendored, with path adjustments, from
 <https://github.com/rheinmir/setup> at commit `5c5cca9b0ebdd560a99809f740d48eaf127792ca`
 (branch `orca`), where they were authored by Rheinmir and published under the MIT License:
 
-- `impact-check`, `safe-change`, `playwright-verify`, `skill-provenance`, `web-crawl` (`impact-check`, `safe-change`: Output Report bỏ 2026-11-27, không ghi `llmwiki/`; `skill-provenance`: 2026-11-27 dùng mô tả scanner bảo mật chung thay cho tên công cụ nội bộ cũ)
+- `impact-check`, `safe-change`, `playwright-verify`, `web-crawl` (`impact-check`, `safe-change`: Output Report bỏ 2026-11-27, không ghi `llmwiki/`)
 - `web-crawl/scripts/web-crawl.py`, `web-crawl/scripts/bnal_config.py`
-- `skill-provenance/scripts/skill-provenance.py`
 
 Changes from upstream: script paths in `SKILL.md` point to the installed location
 (`~/.claude/skills/<name>/scripts/...`) instead of the upstream repo layout.
@@ -15,7 +14,7 @@ The remaining skills are vendored from their ORIGINAL upstream (not via the repo
 
 - `caveman`, `caveman-commit` — from <https://github.com/JuliusBrussee/caveman> (`caveman-commit` modified 2026-11-27: trailers, commit language, length cap)
   at tag `v4.0.1` (commit `d262ab3882952a59312ff3537cd86d894523c5ab`), licensed under the
-  Apache License 2.0, Copyright 2026 Julius Brussee. Both guides now include local output-language guidance. `caveman-commit` also carries a modification notice in its SKILL.md and README.md.
+  Apache License 2.0, Copyright 2026 Julius Brussee. Both guides now include local output-language guidance. `caveman` modified 2026-12-20: `SKILL.md` and `README.md` no longer point to the sibling skills `ultracave` and `megacave`, which are not bundled here. `caveman-commit` also carries a modification notice in its SKILL.md and README.md.
 - Added 2026-11-27, from <https://github.com/rheinmir/setup> (branch `orca`, installed via `npx skills`,
   MIT License, Copyright (c) 2026 Rheinmir — same license text as the first section below):
   - `propose` (upstream folder tree `d762bb8b93ded6a0e6274c18b8094938317d2b7a`)

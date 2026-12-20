@@ -79,7 +79,8 @@
   }).map(name);
 
   const boxed = (e) => {
-    if (e.matches('button,input,select,textarea,a,label,td,th')) return false;
+    // A framed code block inside a panel is content, not a card.
+    if (e.matches('button,input,select,textarea,a,label,td,th,pre,code')) return false;
     const r = e.getBoundingClientRect();
     if (r.width < 120 || r.height < 60) return false;
     const s = getComputedStyle(e);
@@ -117,6 +118,12 @@
     (links[a.href] ??= []).push(name(a));
   }
 
+  // Content hidden behind an inner horizontal scrollbar; code blocks scroll by design.
+  const scrollers = shown.filter((e) => !e.matches('html,body,pre,code,input,textarea')
+    && ['auto', 'scroll'].includes(getComputedStyle(e).overflowX)
+    && e.scrollWidth > e.clientWidth + 1)
+    .map((e) => `${e.scrollWidth - e.clientWidth}px ${name(e)}`);
+
   const width = document.documentElement.clientWidth;
   const scrollWidth = document.documentElement.scrollWidth;
   return JSON.stringify({
@@ -128,6 +135,7 @@
       past: scrollWidth > width
         ? sample(shown.filter((e) => e.getBoundingClientRect().right > width + 1).map(name))
         : sample([]),
+      scrollers: sample(scrollers),
     },
     fontSizes: sizes,
     tightLineHeight: sample(tight),

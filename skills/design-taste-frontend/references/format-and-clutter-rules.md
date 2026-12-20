@@ -38,7 +38,9 @@ Models drift to cream or beige with terracotta, and to dark slate with a neon pu
 ## 5. Copy and images
 
 - Say what the product does and what the visitor gets. Lead headings with the benefit, not a raw spec.
-- Cut filler and stacked adjectives ("seamless", "elevate", "reimagined" and their Vietnamese equivalents), and fourth-wall remarks about the design.
+- Cut filler and stacked adjectives ("seamless", "elevate", "reimagined"), and fourth-wall remarks about the design.
+- Vietnamese filler to cut (a judgement list, not measured): "trải nghiệm liền mạch", "nâng tầm", "đột phá", "tối ưu toàn diện", "tất cả trong một", "tái định nghĩa", "dễ dàng hơn bao giờ hết", "mở khóa tiềm năng", "tùy biến linh hoạt", "an tâm tuyệt đối".
+  Replace each with a task verb plus what the user gets: "Dán mã sự kiện để xem payload và gửi lại", not "Trải nghiệm liền mạch". Use a number only if the brief or the product supplies it; never invent one.
 - Keep a headline in one piece. No `<br><em>` italic splits.
 - Never guess external image URLs. Never write machine-local file paths. Use project-relative assets from the user, or inline SVG, CSS or canvas visuals.
 - Skip decorative photos inside dense workspaces where they compete with controls.

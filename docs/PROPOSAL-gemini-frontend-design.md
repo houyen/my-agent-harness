@@ -83,6 +83,6 @@ Lý do chọn viết lại, không vendor nguyên file như `ui-ux-designer`:
 
 ### Rủi ro còn lại
 
-- Chưa có cách đo xem luật mới có làm đầu ra tốt hơn. Đề xuất: sau khi sửa, chạy `design-taste-frontend` trên một brief cũ và một brief công cụ/dashboard, so với bản trước bằng ảnh chụp qua Orca. Chưa làm.
-- Danh sách từ sáo tiếng Việt chưa có; luật "bỏ từ sáo" ở dạng chung chung có thể ít tác dụng.
+- Chưa có cách đo xem luật mới có làm đầu ra tốt hơn. Đề xuất: sau khi sửa, chạy `design-taste-frontend` trên một brief cũ và một brief công cụ/dashboard, so với bản trước bằng ảnh chụp qua Orca. Chưa làm. Ngày 2026-12-20 (`T-201`) đã dựng và đo một trang công cụ qua Orca ở 1502x937: đạt 4/4 mục `human_checklist`, nhưng người dựng cũng là người chấm, chưa so với bản trước và chưa kiểm mobile.
+- Danh sách từ sáo tiếng Việt: đã thêm 10 cụm vào mục 5 của `format-and-clutter-rules.md` ngày 2026-12-20 (`T-201`). Đây là nhận định, chưa đo trên ngữ liệu.
 - Một số luật (ví dụ "không chip trang trí dưới mọi hình dạng") quá cứng cho một số dự án. File mới phải ghi rõ profile dự án thắng khi mâu thuẫn, giống cách `ui-ux-designer` làm.

@@ -30,7 +30,7 @@ The user's request, the project's `docs/UI-PROFILE.md`, its design system and it
 
 ## Minimum system
 
-- **Typography:** at most two type families. Use a fixed scale (for example, ratio 1.25: 14, 16, 20, 25, 31, 39, 49). Use `clamp()` for headings. Keep lines to 55–75 characters and body `line-height` at 1.5. Use `tabular-nums` for numbers.
+- **Typography:** at most two type families. Use a fixed scale (for example, ratio 1.25: 14, 16, 20, 25, 31, 39, 49). This is the whole page's scale, headings included; body text uses at most three of its steps. Use `clamp()` for headings. Keep lines to 55–75 characters and body `line-height` at 1.5. Use `tabular-nums` for numbers.
 - **Color:** one background, one text color, one accent, and two or three grays. Derive other colors from these. Text contrast must be at least 4.5:1.
 - **Spacing:** multiples of 4 or 8 px. Section spacing should exceed spacing within a section.
 - **Layout:** use a clear grid (12 columns or 2–3 columns) and consistent left alignment. Break the grid deliberately in one place only.
@@ -49,15 +49,15 @@ The user's request, the project's `docs/UI-PROFILE.md`, its design system and it
 Mark each item pass, fail or not checked. An item you could not observe is not checked, never pass.
 
 - [ ] Squint or blur the page: the reading order should remain clear.
-- [ ] Text has sufficient contrast in every theme.
+- [ ] Text has sufficient contrast in every theme the product ships (one theme: check that one).
 - [ ] Keyboard users can reach every button and link, and can see focus.
 - [ ] At 360 px there is no horizontal scrolling; images have `width`/`height` or `aspect-ratio`.
 - [ ] Each screen has exactly one prominent primary action.
 - [ ] Nothing on the "Cut these" list remains.
 - [ ] Sections below the fold keep the ambition of the first screen.
-- [ ] Captured the first viewport, lower sections and a 390x844 view.
+- [ ] Captured the first viewport, lower sections and a 390x844 view (a common phone; 360 px above is the narrowest width to support).
 
-Use the browser tool the project allows. If it lacks a capability, stop and ask.
+Use the browser tool the project allows. If it lacks a capability, stop and ask. If it cannot set the viewport width, mark both mobile items not checked and tell the user.
 
 ## Next step
 
