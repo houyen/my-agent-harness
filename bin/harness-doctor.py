@@ -22,10 +22,11 @@ USAGE_FILES = ("claude.py", "codex_mcp.py", "core.py", "rates.json")
 BINARIES = ("moli", "orca", "browser-use", "trivy", "gh", "rtk", "codex", "claude", "opencode")
 HOOK_PATH = "harness/poc-vendor-neutral/bin/codex-hook.py"
 HOOK_STATUS = "my-agent-harness PreToolUse"
-KNOWN_HOOK_EVENTS = frozenset({
-    "PreToolUse", "PostToolUse", "PermissionRequest", "PreCompact", "PostCompact",
-    "SessionStart", "SubagentStart", "SubagentStop", "UserPromptSubmit", "Stop",
-    "SessionEnd", "Notification",
+# Bản sao của CODEX_HOOK_EVENTS trong harness-validate.py; test-skills.sh kiểm hai bản khớp nhau.
+CODEX_HOOK_EVENTS = frozenset({
+    "PreToolUse", "PermissionRequest", "PostToolUse", "PreCompact", "PostCompact", "UserPromptSubmit",
+    "SubagentStop", "Stop", "PreModelRequest", "PostModelRequest", "Interrupt", "SessionStart",
+    "SubagentStart", "SessionEnd",
 })
 CLAUDE_ALWAYS_ON_WARN = 16_000
 CODEX_ALWAYS_ON_WARN = 8_000
@@ -237,7 +238,7 @@ def project_hook(report, project):
     data = read_config(report, path, json.loads)
     events = mapping(data.get("hooks", {}), "hooks")
     for event_name, event_groups in events.items():
-        if event_name not in KNOWN_HOOK_EVENTS:
+        if event_name not in CODEX_HOOK_EVENTS:
             report("WARN", f"{path}: event không hợp lệ {event_name!r} (runtime bỏ qua im lặng; cần PascalCase)")
             continue
         if not isinstance(event_groups, list):

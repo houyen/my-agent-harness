@@ -161,6 +161,7 @@ write(project / "CLAUDE.md", "@missing-rule.md\n# Project rules\n")
 write(project / "AGENTS.md", "x" * 9000 + "\n")
 write(project / ".codex/hooks.json", json.dumps({"hooks": {
     "preToolUse": [{"hooks": [{"type": "command", "command": "echo typo"}]}],
+    "Interrupt": [{"hooks": [{"type": "command", "command": "echo ok"}]}],
     "PreToolUse": [{"hooks": [{
         "type": "command", "statusMessage": "my-agent-harness PreToolUse",
         "command": 'exec python3 "$R/harness/poc-vendor-neutral/bin/codex-hook.py"',
@@ -173,6 +174,7 @@ contains(out, "WARN [mcp_servers.agent-usage]: thiếu", "WARN tui.status_line_p
          "WARN " + str(project / ".codex/hooks.json") + ": event không hợp lệ 'preToolUse'",
          "cấu hình có mặt; trust: chưa xác minh (xem /hooks trong Codex)")
 check("FAIL " not in out, "WARN không làm hỏng mã thoát")
+check("'Interrupt'" not in out, "event Codex Interrupt được nhận")
 
 (skills / "absent/SKILL.md").unlink()
 write(skills / "drifting/SKILL.md", "# changed\n")

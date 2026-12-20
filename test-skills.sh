@@ -83,8 +83,30 @@ checks = {e["check"] for e in data["errors"]}
 expected = {"py-compile", "script-ref", "skill-frontmatter", "agent-frontmatter", "hooks-schema"}
 missing = expected - checks
 assert not missing, f"missing expected checks: {missing} (got {data['errors']})"
+
+# 4. Tên event theo từng client: event có thật thì qua, sai client hoặc sai chính tả thì báo.
+def hook_errors(rel, *events):
+    f = tmp / rel
+    write(f, json.dumps({"hooks": {e: [{"hooks": [{"type": "command", "command": "true"}]}] for e in events}}))
+    r = subprocess.run([sys.executable, str(validator), "--root", str(tmp / "empty"), "--skip-bin", "--no-default-hooks",
+                        "--hooks-file", str(f), "--json"], capture_output=True, text=True)
+    return [e["detail"] for e in json.loads(r.stdout)["errors"] if e["check"] == "hooks-schema"]
+(tmp / "empty").mkdir()
+assert hook_errors("p/.claude/settings.json", "UserPromptExpansion", "PostToolUseFailure", "Notification") == []
+assert hook_errors("p/.codex/hooks.json", "PreModelRequest", "Interrupt", "SessionEnd") == []
+assert len(hook_errors("p/.codex/hooks.json", "UserPromptExpansion", "Notification")) == 2
+assert len(hook_errors("p/.claude/settings.json", "PreModelRequest", "PostToolUseFailed")) == 2
+assert hook_errors("p/other.json", "PreModelRequest", "UserPromptExpansion") == []
+assert len(hook_errors("p/other.json", "PostToolUseFailed")) == 1
+# Doctor giữ bản sao danh sách Codex (chạy độc lập, không import): hai bản phải khớp.
+import importlib.util
+def load(path):
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+assert load(validator).CODEX_HOOK_EVENTS == load(validator.parent / "harness-doctor.py").CODEX_HOOK_EVENTS
 PY
-[ $? -eq 0 ] && ok "harness-validate: bắt đủ 5 nhóm lỗi trên fixture âm tính" || bad "harness-validate: fixture âm tính thất bại"
+[ $? -eq 0 ] && ok "harness-validate: bắt đủ 5 nhóm lỗi trên fixture âm tính, event đúng theo client" || bad "harness-validate: fixture âm tính thất bại"
 
 echo; printf 'TỔNG: %d test · %d PASS · %d FAIL\n' "$T" "$((T-F))" "$F"
 [ "$F" = 0 ]

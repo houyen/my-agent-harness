@@ -24,22 +24,21 @@ import re
 import sys
 from pathlib import Path
 
-KNOWN_HOOK_EVENTS = frozenset(
-    {
-        "PreToolUse",
-        "PostToolUse",
-        "PermissionRequest",
-        "PreCompact",
-        "PostCompact",
-        "SessionStart",
-        "SubagentStart",
-        "SubagentStop",
-        "UserPromptSubmit",
-        "Stop",
-        "SessionEnd",
-        "Notification",
-    }
-)
+# Tên event theo docs chính thức của từng client, đối chiếu 2026-12-20:
+# https://code.claude.com/docs/en/hooks · https://developers.openai.com/codex/hooks
+CLAUDE_HOOK_EVENTS = frozenset({
+    "SessionStart", "Setup", "UserPromptSubmit", "UserPromptExpansion", "PreSkillShellCommand", "PreToolUse",
+    "PermissionRequest", "PermissionDenied", "PostToolUse", "PostToolUseFailure", "PostToolBatch",
+    "Notification", "MessageDisplay", "SubagentStart", "SubagentStop", "TaskCreated", "TaskCompleted", "Stop",
+    "StopFailure", "Interrupt", "TeammateIdle", "InstructionsLoaded", "ConfigChange", "CwdChanged",
+    "DirectoryAdded", "FileChanged", "WorktreeCreate", "WorktreeRemove", "PreCompact", "PostCompact",
+    "PreModelSwitch", "PostModelSwitch", "Elicitation", "ElicitationResult", "SessionEnd",
+})
+CODEX_HOOK_EVENTS = frozenset({
+    "PreToolUse", "PermissionRequest", "PostToolUse", "PreCompact", "PostCompact", "UserPromptSubmit",
+    "SubagentStop", "Stop", "PreModelRequest", "PostModelRequest", "Interrupt", "SessionStart",
+    "SubagentStart", "SessionEnd",
+})
 
 FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|\Z)", re.S)
 INSTALLED_SCRIPT_RE = re.compile(
@@ -253,8 +252,18 @@ def validate_agents(agents_dir: Path) -> tuple[int, list[dict]]:
     return checked, errors
 
 
-def validate_hooks_data(data: object, label: str) -> list[dict]:
-    """Validate a parsed hooks JSON object (Claude Code / Codex schema)."""
+def hook_events_for(path: Path) -> tuple[str, frozenset[str]]:
+    """Client và tập event suy từ đường dẫn; không rõ client thì nhận tên của cả hai."""
+    parts = path.parts
+    if ".codex" in parts or path.parent.name == "codex":
+        return "Codex", CODEX_HOOK_EVENTS
+    if ".claude" in parts or path.parent.name == "claude":
+        return "Claude Code", CLAUDE_HOOK_EVENTS
+    return "Claude Code hoặc Codex", CLAUDE_HOOK_EVENTS | CODEX_HOOK_EVENTS
+
+
+def validate_hooks_data(data: object, label: str, client: str, known: frozenset[str]) -> list[dict]:
+    """Validate a parsed hooks JSON object against the event names of its client."""
     errors: list[dict] = []
     if not isinstance(data, dict):
         return [{"check": "hooks-schema", "target": label, "detail": "gốc JSON phải là object"}]
@@ -268,14 +277,14 @@ def validate_hooks_data(data: object, label: str) -> list[dict]:
             }
         ]
     for event, groups in hooks.items():
-        if event not in KNOWN_HOOK_EVENTS:
+        if event not in known:
             errors.append(
                 {
                     "check": "hooks-schema",
                     "target": label,
                     "detail": (
-                        f"event {event!r} không hợp lệ (bị bỏ qua im lặng); "
-                        f"cần PascalCase trong: {', '.join(sorted(KNOWN_HOOK_EVENTS))}"
+                        f"event {event!r} không có trong danh sách event đã biết của {client}; "
+                        f"cần PascalCase trong: {', '.join(sorted(known))}"
                     ),
                 }
             )
@@ -348,7 +357,7 @@ def validate_hooks_file(path: Path, base: Path | None = None) -> list[dict]:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         return [{"check": "hooks-schema", "target": label, "detail": f"JSON lỗi: {exc}"}]
-    return validate_hooks_data(data, label)
+    return validate_hooks_data(data, label, *hook_events_for(path))
 
 
 def main(argv: list[str] | None = None) -> int:
