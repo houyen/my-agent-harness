@@ -67,7 +67,7 @@ By default, review **changes since the base** (`git diff` from the original comm
 ### Main workflow
 | Step | Type | Inputs | Action | Outputs/exit | Failure/next |
 |---|---|---|---|---|---|
-| W01 | deterministic | base or user-specified file | Determine scope with `git diff <base>..HEAD --stat` and read the code | scope | ambiguous → clarify |
+| W01 | deterministic | base or user-specified file | Determine scope with `git diff <base>..HEAD --stat`, read the code and the project standards that apply | scope + standards read | ambiguous → clarify |
 | W02 | judgment | code | Score the four sections and assign category/severity (13-category map) | all four sections have three required parts | — |
 | W03 | effect | bug logic | Create a `qc-*` reproducer test for each bug | runnable RED test | if not RED → bug is unproven; downgrade to a suspicion |
 | W04 | judgment | W02–W03 results | Conclude PASS / NEEDS FIX | verdict + required-fix list | — |
@@ -77,6 +77,7 @@ Detailed steps (source of truth for W01–W05):
 
 #### Steps
 1. **Determine scope** — `git diff <base>..HEAD --stat` (or use the user-specified file). Read code within that scope.
+1a. **Load the project's standards.** Read the conventions that apply to the changed files (`CLAUDE.md`, `AGENTS.md`, style or architecture guides they point to) before judging, and cite the rule when a finding breaks one. If the session that wrote the code is also reviewing it, prefer a fresh session or subagent given only the requirement, the diff, and these standards; if that is not possible, say so in the report. → Complete when the standards read are listed, or "none found" is stated.
 1b. **Layer 1: requirement correctness.** If an original requirement exists (spec, ticket, user request), list each requirement and compare it with the diff: `MET` / `MISSING` / `EXTRA`, with file:line on each row. If any is `MISSING`, report it and stop before step 2. If no original requirement exists, write "Layer 1 skipped: no original requirement" and continue. → Complete when every requirement has a label.
 2. **Layer 2: score the four sections** (below). Each section needs **score/10 · most severe issue · fix**. → Complete when all four include all three parts.
 3. **Logic section: create a reproducer test** for each bug (see "Logic & bug" below). → Complete when each bug has a runnable RED test.

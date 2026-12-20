@@ -16,6 +16,14 @@ Its job:
 3. Write the findings to a single Markdown file, citing each claim's source.
 4. Save it where the repo already keeps such notes; match the existing convention, and if there is none, put it somewhere sensible and say where.
 
+## Researching existing code before a design
+
+Use this branch when the question is "how does our code work today?" and a feature or change is already in mind. An agent that knows the goal reports opinions about the goal instead of facts about the code.
+
+1. In the current context, turn the request into neutral questions about the code as it is ("Where are sessions created and expired?"), not about the change ("Where should we add SSO?").
+2. Give the background agent **only the questions**. Leave out the ticket, the goal, and any preferred solution.
+3. Ask for facts with file:line and no recommendations. Compare them with the goal yourself, or in `/propose`.
+
 ## Next step
 
 If the findings leave the plan unclear, use `grilling`. If there is enough information to decide, use `/propose`.

@@ -37,6 +37,7 @@ Follow an explicit language request first, then the language of the conversation
    - `## Request` — restate the request in one sentence.
    - `## Context` — from step 1.
    - `## Shared constraints` — copy verified values VERBATIM (versions, required gates, naming conventions, repository rules). Every later task must carry this section.
+   - `## Patterns to follow` — the existing file:line that new code must copy, and any legacy pattern in the same area that it must NOT copy, with the reason. Search results do not show which of two patterns is current: check recent commits or ask. If the area has no precedent, write "No existing pattern."
    - `## Impact` — every file/function/module that must change (use `impact-check` for shared symbols). If none, write "No impact on existing code."
    - `## Side effects` — features/behaviors that could break.
    - `## Out of scope` — non-goals; without this section, scope can drift.
