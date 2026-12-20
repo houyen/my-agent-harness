@@ -149,7 +149,7 @@ python3 bin/harness-replay.py --engine /tmp/cand/bin --project P --fail-on-new-b
   python3 bin/harness-reflect.py --project /path/to/proj --days 30
   python3 bin/harness-reflect.py --discover ~/projects --days 30 --json
   ```
-- **skill-eval** (`bin/skill-eval.py` + `bin/skill_eval_core.py`): Blind A/B behavioral eval (`base` vs `base + skill`) over self-contained fixtures in `evals/fixtures/` (`qc-code`, `plan`, `ba-requirements`, `design-taste-frontend`). Defaults to `--runner mock` (0 token); real runners (`codex|claude|agy|agy2`) enforce `scrub_env`, `--max-fixtures 2` default guardrail, SHA-256 `assign_ids` anonymization, `EVIDENCE_BOUNDARY` nonce, and `.eval_complete` content-addressed cache:
+- **skill-eval** (`bin/skill-eval.py` + `bin/skill_eval_core.py`): Blind A/B behavioral eval (`base` vs `base + skill`) over self-contained fixtures in `evals/fixtures/` (`qc-code`, `plan`, `ba-requirements`, `design-taste-frontend`). Defaults to `--runner mock` (0 token) and `--timeout 300`; real runners (`codex|claude|agy|agy2`) enforce `scrub_env`, `--max-fixtures 2` default guardrail, `--effort` / `--selector-effort` (with `agy`/`agy2` defaulting to `gemini-4-hydrogen-low` + `low` + `--sandbox` + direct no-tool prompt), SHA-256 `assign_ids` anonymization, `EVIDENCE_BOUNDARY` nonce, and `.eval_complete` content-addressed cache:
   ```bash
   python3 bin/skill-eval.py --dry-run
   python3 bin/skill-eval.py --runner mock --all

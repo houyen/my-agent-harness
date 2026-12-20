@@ -49,7 +49,7 @@ Hai hệ thống **bổ sung cho nhau**: `my-agent-harness` là harness chạy h
 | Eval hành vi & chi phí | Blind A/B selection + Judge + `Ledger` + `runmark` | `bin/usage/` theo dõi token/cost/cache tốt; **chưa có behavioral eval** cho skill |
 | Học từ kinh nghiệm | `EXPERIENCE.md` (`cue`, `lesson`, `evidence`, `confounded` / `NO_ENTRY`) | `self-docs/` (R20/R21) + KnowledgeLib RAG + `rules-propose.py`; chưa có reflect định kỳ từ audit/skill-hint log |
 | Bảo mật / cách ly | `SCRUB_ENV`, `EVIDENCE_BOUNDARY`, `assert_no_leak_paths` | `skill-redteam.py`, secret redaction trong audit log, Git security rules; chưa có `scrub_env` cho sub-script |
-| Đa vendor | 1 `SurfaceSpec` data cho mỗi substrate, validator dùng chung | `gen-converters.py` sinh đa vendor, nhưng Claude/Codex còn vài điểm lệch (vd: Codex chưa ghi `decisions.jsonl`) |
+| Đa vendor | 1 `SurfaceSpec` data cho mỗi substrate, validator dùng chung | `gen-converters.py` sinh đa vendor, Codex đã ghi `decisions.jsonl` như Claude từ `T-199` |
 
 ## 4. Thế mạnh riêng của `my-agent-harness` cần giữ vững
 
@@ -99,6 +99,8 @@ Hai hệ thống **bổ sung cho nhau**: `my-agent-harness` là harness chạy h
 - [x] Mục 8 Nhóm 2 (`T-184` — mã nguồn, fixture & test offline hoàn tất; pilot thật ghi nhận giới hạn timeout 180s của `agy2` mặc định):
   - Triển khai `bin/skill_eval_core.py`, `bin/skill-eval.py`, 4 fixture tự chứa (`evals/fixtures/{qc-code,plan,ba-requirements,design-taste-frontend}/`), `.gitignore` (`.eval-cache/`) và `test-skill-eval.sh` (**91/91 PASS** offline 0 token, `test-skills.sh` **183/183 PASS**, `test-env.sh` **11/11 PASS**, `bin/harness-validate.py` OK).
   - Pilot độc lập (`AT-409`, verifier `agy` chạy `--runner agy2 --skill qc-code --skill ba-requirements --max-fixtures 2 --timeout 180`): `--dry-run` PASS (0 token); trên lượt chạy thật `ba-requirements` nhánh `base` hoàn tất (`105.5s`, `26,387 in / 12,327 out = 38,714 tokens`), 3/4 rollout còn lại quá hạn `180s` (`exit_code=124`) do `agy2` dùng model/effort nặng mặc định và chưa tắt tool; cơ chế không đầu độc cache xác nhận chạy đúng (`0` file `.eval_complete` được ghi khi lỗi). Cần chạy lại pilot với `--timeout 300` hoặc chọn `--model` nhẹ hơn (vd. `gemini-4-hydrogen-low` / `codex` / `claude`) khi muốn lấy đủ cặp Blind A/B thật.
+  - Pilot chạy lại (`T-198`, 2026-12-20, cùng 2 fixture, `--runner agy2`): mặc định mới của `agy`/`agy2` là `gemini-4-hydrogen-low` + effort `low` + timeout `300s`, kèm dòng nhắc không dùng tool giống nhau ở cả hai nhánh (CLI không có cờ tắt tool, vẫn giữ `--sandbox`). Kết quả: 6/6 call thành công trong 1m29s, 0 timeout, 0 lần gọi tool, rollout chậm nhất `19,3s`; chạy lại đạt 2/2 cache hit, 0 call mới. Tổng `154,703 in / 15,363 out`.
+  - Selector chấm `qc-code` = `base`, `ba-requirements` = `tie`, trong khi người kiểm đối chiếu `human_checklist` thấy nhánh `skill` đạt nhiều mục hơn ở cả hai fixture (`qc-code` 3 so với 2 trên 4; `ba-requirements` 5 so với 1 trên 5, không tính mục đạt một phần). Selector không được đưa checklist và dùng model nhẹ, nên chưa dùng kết quả thắng/thua này để quyết định giữ hay bỏ skill; mẫu cũng chỉ có 1 lượt mỗi fixture.
 
 Kiểm tra sau triển khai toàn bộ Nhóm 1 (2026-12-17):
 - `bash test-skills.sh`: **183/183 PASS** (`validate: OK · 31 py · 60 skills · 19 script_refs · 1 agents · 2 hooks` + fixture âm tính 5 nhóm lỗi).

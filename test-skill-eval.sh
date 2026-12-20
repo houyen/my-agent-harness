@@ -210,6 +210,60 @@ with tempfile.TemporaryDirectory() as tmp:
     )
     check(k_param != k_inp_mod, "đổi runner/model/seed/max_chars làm đổi cache_key")
 
+    # Effort & selector_effort invalidate cache_key and stay stable otherwise
+    k_eff1 = SEC.compute_cache_key(
+        skill_dir=skill_copy,
+        fixture_dir=fixture_copy,
+        runner="agy2",
+        model="gemini-4-hydrogen-low",
+        effort="low",
+        selector_runner="agy2",
+        selector_model="gemini-4-hydrogen-low",
+        selector_effort="low",
+        seed="harness2-v1",
+        max_chars=16000,
+    )
+    k_eff2 = SEC.compute_cache_key(
+        skill_dir=skill_copy,
+        fixture_dir=fixture_copy,
+        runner="agy2",
+        model="gemini-4-hydrogen-low",
+        effort="medium",
+        selector_runner="agy2",
+        selector_model="gemini-4-hydrogen-low",
+        selector_effort="low",
+        seed="harness2-v1",
+        max_chars=16000,
+    )
+    k_eff3 = SEC.compute_cache_key(
+        skill_dir=skill_copy,
+        fixture_dir=fixture_copy,
+        runner="agy2",
+        model="gemini-4-hydrogen-low",
+        effort="low",
+        selector_runner="agy2",
+        selector_model="gemini-4-hydrogen-low",
+        selector_effort="high",
+        seed="harness2-v1",
+        max_chars=16000,
+    )
+    k_eff1_dup = SEC.compute_cache_key(
+        skill_dir=skill_copy,
+        fixture_dir=fixture_copy,
+        runner="agy2",
+        model="gemini-4-hydrogen-low",
+        effort="low",
+        selector_runner="agy2",
+        selector_model="gemini-4-hydrogen-low",
+        selector_effort="low",
+        seed="harness2-v1",
+        max_chars=16000,
+    )
+    check(
+        k_eff2 != k_eff1 and k_eff3 != k_eff1 and k_eff1_dup == k_eff1,
+        "effort và selector_effort làm đổi cache_key, giữ nguyên khi giá trị không đổi",
+    )
+
     # Corrupted .eval_complete fails safely
     (run_dir / ".eval_complete").write_text("{broken-json", encoding="utf-8")
     check(SEC.read_runmark(run_dir) is None and not SEC.is_cache_hit(run_dir, k1), ".eval_complete hỏng trả miss an toàn")
@@ -617,6 +671,7 @@ else:
     assert spec and spec.loader
     cli_mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cli_mod)
+    check(cli_mod.DEFAULT_TIMEOUT == 300, "DEFAULT_TIMEOUT mặc định là 300 giây")
     mock_clean, mock_kept, mock_dropped = cli_mod.prepare_env("mock", (), test_env)
     check(
         not mock_kept
@@ -625,6 +680,175 @@ else:
         and "OPENAI_API_KEY" in mock_dropped,
         "runner mock lột sạch toàn bộ API keys & secret khỏi env subprocess",
     )
+
+    # Test default & explicit model/effort argv mapping per runner
+    def _arg_val(argv, flag):
+        return argv[argv.index(flag) + 1] if flag in argv else None
+
+    for agy_runner in ("agy", "agy2"):
+        audit_log.unlink(missing_ok=True)
+        res_agy_def = subprocess.run(
+            [
+                sys.executable,
+                str(runner_path),
+                "--runner",
+                agy_runner,
+                "--skill",
+                "qc-code",
+                "--cache-dir",
+                str(tmp_path / f"cache-{agy_runner}-def"),
+                "--out-dir",
+                str(tmp_path / f"out-{agy_runner}-def"),
+                "--json",
+            ],
+            env=test_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        agy_recs = [json.loads(ln) for ln in audit_log.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        agy_argv_ok = (
+            res_agy_def.returncode == 0
+            and len(agy_recs) == 3
+            and all(
+                _arg_val(r["args"], "--model") == "gemini-4-hydrogen-low"
+                and _arg_val(r["args"], "--effort") == "low"
+                and _arg_val(r["args"], "--print-timeout") == "300s"
+                and "--sandbox" in r["args"]
+                and "--disable-slash-commands" in r["args"]
+                for r in agy_recs
+            )
+        )
+        check(
+            agy_argv_ok,
+            f"runner {agy_runner} mặc định truyền --model gemini-4-hydrogen-low --effort low --sandbox --print-timeout 300s",
+        )
+        rollout_recs = [r for r in agy_recs if not r["is_selector"]]
+        no_tool_lines = [
+            [ln for ln in r["prompt"].splitlines() if "without calling any tools" in ln.lower() or "without tools" in ln.lower()]
+            for r in rollout_recs
+        ]
+        check(
+            len(no_tool_lines) == 2
+            and len(no_tool_lines[0]) == 1
+            and no_tool_lines[0] == no_tool_lines[1],
+            f"runner {agy_runner} thêm đúng 1 dòng nhắc không dùng tool giống hệt nhau cho base & skill",
+        )
+
+    # Explicit model/effort override defaults for agy2, codex, claude; mock ignores effort
+    audit_log.unlink(missing_ok=True)
+    res_agy_exp = subprocess.run(
+        [
+            sys.executable,
+            str(runner_path),
+            "--runner",
+            "agy2",
+            "--skill",
+            "qc-code",
+            "--model",
+            "gemini-4-neon-high",
+            "--effort",
+            "high",
+            "--selector-model",
+            "gemini-4-carbon-medium",
+            "--selector-effort",
+            "medium",
+            "--cache-dir",
+            str(tmp_path / "cache-agy2-exp"),
+            "--out-dir",
+            str(tmp_path / "out-agy2-exp"),
+            "--json",
+        ],
+        env=test_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    exp_recs = [json.loads(ln) for ln in audit_log.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    exp_roll = [r for r in exp_recs if not r["is_selector"]]
+    exp_sel = [r for r in exp_recs if r["is_selector"]]
+    check(
+        res_agy_exp.returncode == 0
+        and len(exp_roll) == 2
+        and len(exp_sel) == 1
+        and all(_arg_val(r["args"], "--model") == "gemini-4-neon-high" and _arg_val(r["args"], "--effort") == "high" for r in exp_roll)
+        and _arg_val(exp_sel[0]["args"], "--model") == "gemini-4-carbon-medium"
+        and _arg_val(exp_sel[0]["args"], "--effort") == "medium",
+        "agy2 explicit --model/--effort và --selector-model/--selector-effort thắng mặc định",
+    )
+
+    # codex & claude default (no model/effort flags) vs explicit
+    cmd_codex_def, _ = cli_mod._build_runner_command(
+        "codex", prompt="p", work_dir=tmp_path, timeout=300, model="", effort="", max_budget_usd=None, last_msg_path=tmp_path / "m.txt"
+    )
+    cmd_codex_exp, _ = cli_mod._build_runner_command(
+        "codex", prompt="p", work_dir=tmp_path, timeout=300, model="gpt-5", effort="low", max_budget_usd=None, last_msg_path=tmp_path / "m.txt"
+    )
+    cmd_claude_def, _ = cli_mod._build_runner_command(
+        "claude", prompt="p", work_dir=tmp_path, timeout=300, model="", effort="", max_budget_usd=None, last_msg_path=tmp_path / "m.txt"
+    )
+    cmd_claude_exp, _ = cli_mod._build_runner_command(
+        "claude", prompt="p", work_dir=tmp_path, timeout=300, model="sonnet", effort="high", max_budget_usd=None, last_msg_path=tmp_path / "m.txt"
+    )
+    cmd_mock_eff, _ = cli_mod._build_runner_command(
+        "mock", prompt="p", work_dir=tmp_path, timeout=300, model="ignored-model", effort="high", max_budget_usd=None, last_msg_path=tmp_path / "m.txt"
+    )
+    check(
+        "--model" not in cmd_codex_def
+        and "-c" not in cmd_codex_def
+        and _arg_val(cmd_codex_exp, "--model") == "gpt-5"
+        and _arg_val(cmd_codex_exp, "-c") == 'model_reasoning_effort="low"',
+        "codex giữ mặc định khi rỗng và map -c model_reasoning_effort=\"X\" khi chỉ định",
+    )
+    check(
+        "--model" not in cmd_claude_def
+        and "--effort" not in cmd_claude_def
+        and _arg_val(cmd_claude_def, "--tools") == ""
+        and _arg_val(cmd_claude_exp, "--model") == "sonnet"
+        and _arg_val(cmd_claude_exp, "--effort") == "high",
+        "claude giữ mặc định khi rỗng và map --effort X khi chỉ định",
+    )
+    check(
+        cmd_mock_eff[:3] == [sys.executable, "-B", "-c"]
+        and len(cmd_mock_eff) == 4
+        and "--model" not in cmd_mock_eff
+        and "--effort" not in cmd_mock_eff
+        and "model_reasoning_effort" not in " ".join(cmd_mock_eff),
+        "mock bỏ qua cờ model/effort trong argv subprocess",
+    )
+
+    # Invalid effort values rejected BEFORE any subprocess starts
+    invalid_cases = [
+        ("claude", "none", "claude", ""),
+        ("agy2", "minimal", "agy2", ""),
+        ("codex", "turbo", "codex", ""),
+        ("codex", "low", "claude", "none"),
+    ]
+    for inv_r, inv_eff, inv_sr, inv_seff in invalid_cases:
+        audit_log.unlink(missing_ok=True)
+        inv_cmd = [
+            sys.executable,
+            str(runner_path),
+            "--runner",
+            inv_r,
+            "--selector-runner",
+            inv_sr,
+            "--skill",
+            "qc-code",
+            "--cache-dir",
+            str(tmp_path / "cache-inv"),
+            "--out-dir",
+            str(tmp_path / "out-inv"),
+        ]
+        if inv_eff:
+            inv_cmd.extend(["--effort", inv_eff])
+        if inv_seff:
+            inv_cmd.extend(["--selector-effort", inv_seff])
+        inv_res = subprocess.run(inv_cmd, env=test_env, capture_output=True, text=True, check=False)
+        check(
+            inv_res.returncode == 2 and not audit_log.exists(),
+            f"từ chối effort không hợp lệ ({inv_r}/{inv_eff or '-'}, selector {inv_sr}/{inv_seff or '-'}) exit 2 và 0 subprocess",
+        )
 
     print("\n=== 9. --dry-run (0 token, no secret leak) ===")
     dry_res = subprocess.run(
@@ -655,6 +879,80 @@ else:
         and no_secret_values,
         "--dry-run exit 0, liệt kê env kept/dropped theo tên biến, tuyệt đối không lộ giá trị secret",
     )
+
+    dry_agy = subprocess.run(
+        [
+            sys.executable,
+            str(runner_path),
+            "--dry-run",
+            "--runner",
+            "agy2",
+            "--skill",
+            "qc-code",
+            "--skill",
+            "ba-requirements",
+            "--max-fixtures",
+            "2",
+            "--cache-dir",
+            str(tmp_path / "cache-dry-agy"),
+        ],
+        env=test_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    dry_agy_json = subprocess.run(
+        [
+            sys.executable,
+            str(runner_path),
+            "--dry-run",
+            "--runner",
+            "agy2",
+            "--skill",
+            "qc-code",
+            "--skill",
+            "ba-requirements",
+            "--max-fixtures",
+            "2",
+            "--cache-dir",
+            str(tmp_path / "cache-dry-agy"),
+            "--json",
+        ],
+        env=test_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    dry_agy_data = json.loads(dry_agy_json.stdout) if dry_agy_json.returncode == 0 else {}
+    check(
+        dry_agy.returncode == 0
+        and "gemini-4-hydrogen-low" in dry_agy.stdout
+        and "effort=low" in dry_agy.stdout
+        and "300" in dry_agy.stdout
+        and dry_agy_data.get("model") == "gemini-4-hydrogen-low"
+        and dry_agy_data.get("effort") == "low"
+        and dry_agy_data.get("selector_model") == "gemini-4-hydrogen-low"
+        and dry_agy_data.get("selector_effort") == "low"
+        and dry_agy_data.get("timeout") == 300,
+        "--dry-run --runner agy2 hiển thị model=gemini-4-hydrogen-low, effort=low, timeout=300",
+    )
+
+    dry_bad = subprocess.run(
+        [
+            sys.executable,
+            str(runner_path),
+            "--dry-run",
+            "--runner",
+            "agy2",
+            "--effort",
+            "turbo",
+        ],
+        env=test_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    check(dry_bad.returncode == 2, "--dry-run cũng từ chối --effort không hợp lệ với exit 2")
 
     print("\n=== 10. --runner mock --all E2E, cache hit & --force ===")
     mock_cache = tmp_path / "mock-cache"
@@ -757,6 +1055,107 @@ else:
         "chạy với --force đạt 4/4 cache_status == 'bypassed'",
     )
 
+    # Report, metadata & cache isolation across effort / selector_effort
+    eff_cache = tmp_path / "eff-cache"
+    eff_out = tmp_path / "eff-out"
+    e1 = json.loads(
+        subprocess.run(
+            [
+                sys.executable,
+                str(runner_path),
+                "--runner",
+                "mock",
+                "--skill",
+                "qc-code",
+                "--effort",
+                "low",
+                "--selector-effort",
+                "low",
+                "--cache-dir",
+                str(eff_cache),
+                "--out-dir",
+                str(eff_out),
+                "--json",
+            ],
+            env=test_env,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    e1_md = (eff_out / "latest.md").read_text(encoding="utf-8")
+    runmarks = list(eff_cache.rglob(".eval_complete"))
+    rm_data = json.loads(runmarks[0].read_text(encoding="utf-8")) if runmarks else {}
+    roll_base_files = list(eff_cache.rglob("rollout_base.json"))
+    rb_data = json.loads(roll_base_files[0].read_text(encoding="utf-8")) if roll_base_files else {}
+    sel_files = list(eff_cache.rglob("selection.json"))
+    sel_data = json.loads(sel_files[0].read_text(encoding="utf-8")) if sel_files else {}
+    check(
+        e1.get("effort") == "low"
+        and e1.get("selector_effort") == "low"
+        and e1.get("timeout") == 300
+        and "effort: `low`" in e1_md
+        and rm_data.get("effort") == "low"
+        and rm_data.get("selector_effort") == "low"
+        and rb_data.get("effort") == "low"
+        and sel_data.get("effort") == "low",
+        "metadata (.eval_complete, rollout_*.json, selection.json) và report JSON/MD ghi đủ effort/selector_effort/timeout",
+    )
+    e2 = json.loads(
+        subprocess.run(
+            [
+                sys.executable,
+                str(runner_path),
+                "--runner",
+                "mock",
+                "--skill",
+                "qc-code",
+                "--effort",
+                "medium",
+                "--selector-effort",
+                "low",
+                "--cache-dir",
+                str(eff_cache),
+                "--out-dir",
+                str(eff_out),
+                "--json",
+            ],
+            env=test_env,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    e3 = json.loads(
+        subprocess.run(
+            [
+                sys.executable,
+                str(runner_path),
+                "--runner",
+                "mock",
+                "--skill",
+                "qc-code",
+                "--effort",
+                "low",
+                "--selector-effort",
+                "high",
+                "--cache-dir",
+                str(eff_cache),
+                "--out-dir",
+                str(eff_out),
+                "--json",
+            ],
+            env=test_env,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    check(
+        e2["results"][0]["cache_status"] == "miss" and e3["results"][0]["cache_status"] == "miss",
+        "đổi --effort hoặc --selector-effort không tái sử dụng cache cũ",
+    )
+
     print("\n=== 11. --max-fixtures guardrail & error non-poisoning ===")
     audit_log.unlink(missing_ok=True)
     guard_res = subprocess.run(
@@ -825,6 +1224,41 @@ else:
         and err_rep["summary"]["errors"] == 1
         and not list(err_cache.rglob(".eval_complete")),
         "lượt lỗi selector trả exit 1, summary.errors=1 và tuyệt đối không ghi .eval_complete",
+    )
+
+    # Failed agy2 rollout must not write .eval_complete
+    fail_agy2 = bad_shim_dir / "agy2"
+    fail_agy2.write_text(
+        f"#!{sys.executable}\nimport sys\nsys.stderr.write('simulated timeout/fail\\n')\nsys.exit(124)\n",
+        encoding="utf-8",
+    )
+    fail_agy2.chmod(0o755)
+    err_agy_cache = tmp_path / "err-agy-cache"
+    err_agy_res = subprocess.run(
+        [
+            sys.executable,
+            str(runner_path),
+            "--runner",
+            "agy2",
+            "--skill",
+            "qc-code",
+            "--cache-dir",
+            str(err_agy_cache),
+            "--out-dir",
+            str(tmp_path / "err-agy-out"),
+            "--json",
+        ],
+        env={**test_env, "PATH": f"{bad_shim_dir}:{os.environ.get('PATH', '')}"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    err_agy_rep = json.loads(err_agy_res.stdout)
+    check(
+        err_agy_res.returncode == 1
+        and err_agy_rep["summary"]["errors"] == 1
+        and not list(err_agy_cache.rglob(".eval_complete")),
+        "lượt rollout agy2 lỗi trả exit 1, summary.errors=1 và tuyệt đối không ghi .eval_complete",
     )
 
 bin_pycache = ROOT / "bin" / "__pycache__"

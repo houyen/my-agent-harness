@@ -154,7 +154,7 @@ python3 bin/harness-replay.py --engine /tmp/cand/bin --project P --fail-on-new-b
   python3 bin/harness-reflect.py --project /path/to/proj --days 30
   python3 bin/harness-reflect.py --discover ~/projects --days 30 --json
   ```
-- **skill-eval** (`bin/skill-eval.py` + `bin/skill_eval_core.py`): đánh giá hành vi Blind A/B (`base` vs `base + skill`) trên bộ fixture tự chứa tại `evals/fixtures/` (`qc-code`, `plan`, `ba-requirements`, `design-taste-frontend`). Mặc định `--runner mock` (0 token); runner thật (`codex|claude|agy|agy2`) áp `scrub_env`, chốt ngân sách `--max-fixtures 2`, ẩn danh `assign_ids` theo SHA-256, hàng rào `EVIDENCE_BOUNDARY` có nonce và cache `.eval_complete`:
+- **skill-eval** (`bin/skill-eval.py` + `bin/skill_eval_core.py`): đánh giá hành vi Blind A/B (`base` vs `base + skill`) trên bộ fixture tự chứa tại `evals/fixtures/` (`qc-code`, `plan`, `ba-requirements`, `design-taste-frontend`). Mặc định `--runner mock` (0 token) và `--timeout 300`; runner thật (`codex|claude|agy|agy2`) áp `scrub_env`, chốt ngân sách `--max-fixtures 2`, hỗ trợ `--effort` / `--selector-effort` (`agy`/`agy2` mặc định `gemini-4-hydrogen-low` + `low` + `--sandbox` + nhắc không dùng tool), ẩn danh `assign_ids` theo SHA-256, hàng rào `EVIDENCE_BOUNDARY` có nonce và cache `.eval_complete`:
   ```bash
   python3 bin/skill-eval.py --dry-run
   python3 bin/skill-eval.py --runner mock --all
