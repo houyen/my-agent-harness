@@ -126,6 +126,8 @@ def m_audit():
 
 def m_session():
     pol = os.path.join(root(), "harness/poc-vendor-neutral/policy.yaml")
+    if not os.path.isfile(pol):  # chạy ngay trong repo harness: policy.yaml nằm cạnh bin/
+        pol = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "policy.yaml")
     n = 0
     try:
         import yaml
