@@ -93,7 +93,7 @@ $RPP add --lang go --id GO-ERR-05 --severity warn --kind review \
 
 echo "── 11. list hiển thị pending ──"
 out=$($RPP list --root "$R" 2>&1)
-echo "$out" | grep -q "GO-ERR-02" && echo "$out" | grep -q "pending" && g=1 || g=0
+grep -q "GO-ERR-02" <<<"$out" && grep -q "pending" <<<"$out" && g=1 || g=0
 assert 1 "list hiển thị GO-ERR-02 pending" $g
 
 echo "── 12. merge thiếu --approve-by → 2 ──"
@@ -139,7 +139,7 @@ $RPP add --lang go --id GO-ERR-10 --severity warn --kind review \
   --statement "Rule chưa cô lập" --evidence "đổi 3 thứ cùng lúc" --origin "repo test" \
   --verdict confounded --root "$R" --kl "$KL" >/dev/null 2>&1; assert 0 "add với --verdict confounded thành công" $?
 out_conf=$($RPP list --root "$R" 2>&1)
-echo "$out_conf" | grep -q "GO-ERR-10" && echo "$out_conf" | grep -q "pending (confounded)" && g=1 || g=0
+grep -q "GO-ERR-10" <<<"$out_conf" && grep -q "pending (confounded)" <<<"$out_conf" && g=1 || g=0
 assert 1 "list đánh dấu pending (confounded)" $g
 $RPP merge --lang go --id GO-ERR-10 --approve-by "Claude" --root "$R" --kl "$KL" >/dev/null 2>&1
 assert 2 "merge bị chặn khi verdict=confounded" $?

@@ -50,8 +50,8 @@ mkku 0.2.0 "  - id: GO-CTX-01
     statement: \"Ctx đầu tiên.\""
 $RP --lang go --root "$R" --kl "$KL" --check >/dev/null 2>&1;      assert 1 "--check lệch khi KU đổi" $?
 out=$($RP --lang go --root "$R" --kl "$KL" --diff 2>&1)
-echo "$out" | grep -q "version 0.1.0 → 0.2.0" && g=1 || g=0;       assert 1 "--diff báo đổi version" $g
-echo "$out" | grep -q "+ GO-CTX-01" && g=1 || g=0;                assert 1 "--diff báo rule thêm" $g
+grep -q "version 0.1.0 → 0.2.0" <<<"$out" && g=1 || g=0;       assert 1 "--diff báo đổi version" $g
+grep -q "+ GO-CTX-01" <<<"$out" && g=1 || g=0;                assert 1 "--diff báo rule thêm" $g
 grep -q "GO-CTX-01" "$R/docs/rules/go.md" && g=1 || g=0;           assert 0 "--diff không ghi file" $g
 $RP --lang go --root "$R" --kl "$KL" >/dev/null 2>&1;              assert 0 "pull bản mới" $?
 grep -q "GO-CTX-01" "$R/docs/rules/go.md" && g=1 || g=0;           assert 1 "doc có rule mới sau pull" $g
@@ -79,7 +79,7 @@ rm "$R/rules.local.yaml"
 
 echo "── C2. verdict theo nguồn luật (standard vs with_local_overrides) ──"
 out=$($RP --lang go --root "$R" --kl "$KL" 2>&1)
-echo "$out" | grep -q "· standard$" && g=1 || g=0;                     assert 1 "không override → in verdict standard" $g
+grep -q "· standard$" <<<"$out" && g=1 || g=0;                     assert 1 "không override → in verdict standard" $g
 grep -q 'Nguồn luật:\*\* `standard`' "$R/docs/rules/go.md" && g=1 || g=0;  assert 1 "doc ghi standard" $g
 python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['sets']['go']['verdict'])" "$R/rules.lock" | grep -qx standard && g=1 || g=0
 assert 1 "rules.lock ghi verdict standard" $g
@@ -94,7 +94,7 @@ overrides:
     reason: "repo cũ"
 YML
 out=$($RP --lang go --root "$R" --kl "$KL" 2>&1)
-echo "$out" | grep -q "· with_local_overrides$" && g=1 || g=0;         assert 1 "có override → in with_local_overrides" $g
+grep -q "· with_local_overrides$" <<<"$out" && g=1 || g=0;         assert 1 "có override → in with_local_overrides" $g
 grep -q '`with_local_overrides`.*(1 tắt, 1 đổi severity)' "$R/docs/rules/go.md" && g=1 || g=0; assert 1 "doc đếm 1 tắt, 1 đổi severity" $g
 grep -A1 "GO-ERR-01\*\* \[warn" "$R/docs/rules/go.md" | grep -q "cục bộ: severity error → warn — đang migrate errors" && g=1 || g=0
 assert 1 "rule đổi severity có đánh dấu ngay tại dòng" $g
@@ -136,7 +136,7 @@ grep -q "Chỉ dùng TypeScript strict" "$R/docs/rules/go.md" && g=1 || g=0;    
 echo "- Thêm dòng ghi chú mới." >> "$R/rules.local.md"
 $RP --lang go --root "$R" --kl "$KL" --check >/dev/null 2>&1;      assert 1 "--check lệch khi rules.local.md đổi" $?
 out=$($RP --lang go --root "$R" --kl "$KL" --diff 2>&1)
-echo "$out" | grep -q "~ rules.local.md" && g=1 || g=0;            assert 1 "--diff có dòng ~ rules.local.md" $g
+grep -q "~ rules.local.md" <<<"$out" && g=1 || g=0;            assert 1 "--diff có dòng ~ rules.local.md" $g
 
 $RP --lang go --root "$R" --kl "$KL" >/dev/null 2>&1;              assert 0 "pull lại sau khi rules.local.md đổi" $?
 $RP --lang go --root "$R" --kl "$KL" --check >/dev/null 2>&1;      assert 0 "--check khớp sau pull lại" $?
