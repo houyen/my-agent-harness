@@ -32,7 +32,7 @@ Xếp theo giá trị trên chi phí.
 - [x] Mục 1: `harness-validate.py` có danh sách riêng cho Claude Code (35 event) và Codex (14 event), chọn theo đường dẫn file. `harness-doctor.py` dùng danh sách Codex; `test-skills.sh` kiểm hai bản khớp nhau.
 - [x] Mục 2, làm khác đề xuất: không thêm hook. `/skill-doctor` và khoá `skillUsage` trong `~/.claude.json` đã có số lượt dùng, nên `harness-reflect.py` chỉ đọc khoá đó và so với `skill-hint.log`. Khoá này không có trong tài liệu: thiếu hoặc đổi dạng thì báo "không rõ", không kết luận. Chỉ có tổng tích luỹ và lần dùng cuối.
 - [x] Mục 3, 4, 5: sửa `propose`, `research`, `qc-code`.
-- [ ] Mục 6: chưa làm.
+- [x] Mục 6: bước 6b tuỳ chọn trong `/plan`: reviewer chưa viết plan chỉ trả phát hiện kèm `file:dòng`, không sửa plan.
 
 ## 3. Để sau, cần bằng chứng hoặc nhu cầu
 
