@@ -17,10 +17,10 @@ metadata:
   - Before editing a shared utility, base class, or widely imported module
   - Before renaming or deleting anything
   - As the first step of `safe-change` or `propose`
-- **Non-goals:** Do not modify code (output only); do not create a wiki page for an undocumented symbol (only report the gap).
+- **Non-goals:** Do not modify code (output only).
 
 ### Mental model
-`symbol → every reference (import · call · read output) → Direct / Indirect → test refs separately → report + wiki gap`.
+`symbol → every reference (import · call · read output) → Direct / Indirect → test refs separately → report`.
 
 ### Input and output contract
 | | Field | Required? | Meaning |
@@ -28,7 +28,6 @@ metadata:
 | In | symbol(s) to change | yes | function, class, variable, config key |
 | Out | reference list | yes | file path, line number, usage, Direct/Indirect label; explicitly say if there are no external references |
 | Out | test references | if present | list separately |
-| Out | wiki gap | if present | symbol is undocumented in `wiki/` |
 
 ### Rules and capabilities
 - RULE-01: Do not modify anything during this skill; output only.
@@ -51,9 +50,8 @@ metadata:
 | W03 | deterministic | hits | Record file path, line, and usage | reference table | — |
 | W04 | judgment | reference table | Classify Direct / Indirect | labeled references | — |
 | W05 | deterministic | references | Report all references; separate test refs; state zero results clearly | report | — |
-| W06 | deterministic | `wiki/` | Note an undocumented symbol (do not create an entry) | gap note | — |
 
-Detailed steps (source of truth for W01–W06):
+Detailed steps (source of truth for W01–W05):
 
 1. Identify the exact symbol(s) to change.
 2. Search the entire codebase for every import, call, and reference to each symbol.
@@ -63,13 +61,12 @@ Detailed steps (source of truth for W01–W06):
    - **Indirect** — depends on behavior produced by the symbol (e.g. reads its output)
 5. Report the complete list. If no references are found outside the file, say so explicitly.
 6. List references in test files separately; they must be updated or may give false confidence.
-7. If the symbol is not documented in `wiki/`, report that gap; do not create an entry.
 
 ### Branches
 | ID | Kind | Guard | Behavior | Skip / failure | Rejoin |
 |---|---|---|---|---|---|
 | B01 | conditional_required | large codebase | search by symbol name and file pattern (RULE-02) | — | W03 |
-| B02 | conditional_required | reference in a test file | list separately and warn that it must be updated | none → skip | W06 |
+| B02 | conditional_required | reference in a test file | list separately and warn that it must be updated | none → skip | end |
 
 ### Validation and stopping
 Stop when every hit has a path, line, and Direct/Indirect label. Do not conclude "unused" merely because there are no direct callers (RULE-03). Do not modify code files.

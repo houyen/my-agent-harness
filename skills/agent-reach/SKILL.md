@@ -1,14 +1,14 @@
 ---
 name: agent-reach
 description: >
-  MUST USE when the user wants to research, search, look up, or find anything
+  Use when the user asks to research, search, or look something up
   on the internet — e.g. "research X across the web", "look this up", "search for X",
   "what do people think about X?", "what is being discussed on X?", or "research this topic". Keep the listed Vietnamese triggers below.
 
-  Also MUST USE when the user mentions a platform or shares any URL:
+  Also use when the user names one of these platforms:
   小红书/xiaohongshu/xhs, Twitter/推特/X, B站/bilibili, Reddit, Facebook,
   Instagram, V2EX, LinkedIn/领英/Boss直聘/招聘/求职/jobs, YouTube, GitHub code search, 小宇宙播客,
-  雪球/股票行情, RSS feeds, or any web URL.
+  雪球/股票行情, or RSS feeds. Queries go to third-party services such as Exa and r.jina.ai; for reading a single page, prefer `web-crawl`.
 
   16 platforms, multi-backend routing (OpenCLI / per-platform CLIs / APIs).
   Zero config for 6 channels. Run `agent-reach doctor --json` to see which

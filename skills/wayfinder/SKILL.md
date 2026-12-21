@@ -27,7 +27,7 @@ A large idea, too big for one session, is wrapped in fog. Wayfinding finds the R
 ## Four ticket types
 - **research** (AFK) — consult docs/API/web for a fact; resolve it with a subagent or `web-crawl`.
 - **prototype** (HITL) — a rough outline, stub, or UI for a person to react to.
-- **grilling** (HITL, default) — ask one question at a time, each with a recommended answer.
+- **grilling** (HITL, default) — follow the `grilling` skill: ask the frontier questions in rounds, each with a recommended answer.
 - **task** (HITL/AFK) — a hands-on action required to unlock a decision (grant access, register for a service).
 
 ## Where to store the map
