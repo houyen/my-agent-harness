@@ -1,6 +1,6 @@
 ---
 name: article-digest
-description: "Summarize one article or blog post from a URL or pasted text. Identify its main claim, supporting arguments and source evidence, distinguish facts from opinions, and check quotations and figures. Invoke manually with /article-digest <URL>. Vietnamese request: tóm tắt bài báo hoặc bài blog kèm dẫn chứng."
+description: "Summarize one article or blog post from a URL or pasted text. Identify its main claim, supporting arguments and source evidence, distinguish facts from opinions, and check quotations and figures. In Codex, invoke with $article-digest <URL>. In Claude Code, use /article-digest <URL>. Vietnamese request: tóm tắt bài báo hoặc bài blog kèm dẫn chứng."
 disable-model-invocation: true
 metadata:
   origin: "Original workflow (2026-11-30), based on a three-CLI trial with one public blog post. Trial notes: agent-board/docs/agent-coordination-summarizer-test.md."
