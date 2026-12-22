@@ -13,15 +13,11 @@ import json
 import os
 import re
 import sys
-import time
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import core  # noqa: E402
 import telemetry  # noqa: E402
 
-SETTLE_SECONDS = 3600  # request không có stop_reason: chờ file đứng yên bấy lâu rồi mới ghi
-STATE_VERSION = 1
 NORM = {"Bash": "shell", "BashOutput": "shell", "KillShell": "shell", "Read": "read", "NotebookRead": "read",
         "Edit": "edit", "MultiEdit": "edit", "NotebookEdit": "edit", "Write": "write", "Grep": "search",
         "Glob": "search", "LS": "search", "ToolSearch": "search", "WebFetch": "web", "WebSearch": "web",
@@ -38,33 +34,6 @@ def _ms(start, end):
         return max(0, round((b - a).total_seconds() * 1000))
     except (AttributeError, TypeError, ValueError):
         return None
-
-
-def provider_of(model):
-    local = [p.strip() for p in os.environ.get("AGENT_TELEMETRY_LOCAL_MODELS", "").split(",") if p.strip()]
-    if any(model.startswith(p) for p in local):
-        return "local"
-    return "anthropic" if "claude" in model else "unknown"
-
-
-def price(rates, e):
-    """(cost_usd, cost_source) của đúng một request. report.py gọi lại khi bảng giá có thêm model."""
-    if e.get("provider") == "local":
-        return 0.0, "local_zero"
-    model = re.sub(r"(\[1m\]|-\d{8})+$", "", e.get("model") or "")
-    cost = core.request_cost(rates, model, e["tokens_in"], e["cache_read"], e["cache_write"], e["tokens_out"],
-                             write_1h=e.get("cache_write_1h") or 0)
-    if cost is None:
-        return None, "unpriced"
-    if e.get("speed") == "fast":
-        mult = rates["models"][model].get("fast_mult")
-        if not mult:
-            return None, "unpriced"
-        cost *= mult
-    if e.get("inference_geo") == "us":
-        cost *= rates.get("us_inference_mult", 1)
-    cost += (e.get("web_searches") or 0) * rates.get("web_search_usd", 0)
-    return round(cost, 8), "estimated"
 
 
 def error_of(block, result):
@@ -95,13 +64,11 @@ def common(o, kind, eid, repos):
     cwd = o.get("cwd")
     if cwd not in repos:
         repos[cwd] = telemetry.repo_name(cwd)
-    return {"schema_version": telemetry.SCHEMA_VERSION, "event_id": eid, "ts": o["timestamp"], "kind": kind,
-            "host": telemetry.host(), "agent": "claude", "profile": "default", "session_id": o.get("sessionId"),
-            "agent_id": o.get("agentId"), "is_sidechain": bool(o.get("isSidechain")), "repo": repos[cwd],
-            "task_id": None, "attempt_id": None}
+    return telemetry.envelope("claude", kind, eid, o["timestamp"], o.get("sessionId"), o.get("agentId"),
+                              bool(o.get("isSidechain")), repos[cwd])
 
 
-def usage_event(o, rates, repos):
+def usage_event(o, repos):
     m, rid = o["message"], o.get("requestId")
     u = m["usage"]
     split = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
@@ -112,12 +79,12 @@ def usage_event(o, rates, repos):
            telemetry.event_id("claude", "turn_usage_msg", str(m.get("id") or o.get("uuid"))))
     model = str(m.get("model") or "")
     e = common(o, "turn_usage", eid, repos)
-    e.update(request_id=rid, provider=provider_of(model), endpoint_host=None, model=model,
+    e.update(request_id=rid, provider=telemetry.provider_of(model), endpoint_host=None, model=model,
              tokens_in=new + read + write, input_new=new, cache_read=read, cache_write=write,
              cache_write_5m=write - w1, cache_write_1h=w1, tokens_out=_int(u.get("output_tokens")),
              speed=u.get("speed"), inference_geo=u.get("inference_geo"),
              web_searches=_int((u.get("server_tool_use") or {}).get("web_search_requests")))
-    e["cost_usd"], e["cost_source"] = price(rates, e)
+    e["cost_usd"], e["cost_source"] = telemetry.price(e)
     return e
 
 
@@ -141,9 +108,9 @@ def tool_event(o, use, started, done, repos):
     return e
 
 
-def scan_file(path, settled, rates, repos):
-    """(sự kiện, còn request ghi dở?, là phiên fork?)"""
-    requests, uses, started, results, derived = {}, {}, {}, {}, False
+def scan_file(path, settled):
+    """(sự kiện, còn request ghi dở?, là phiên fork?, cảnh báo)"""
+    requests, uses, started, results, repos, derived = {}, {}, {}, {}, {}, False
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             try:
@@ -178,72 +145,17 @@ def scan_file(path, settled, rates, repos):
                 if key and (key not in requests or rank >= requests[key][0]):
                     requests[key] = (rank, o)
     ready = [o for rank, o in requests.values() if rank[0] or settled]
-    events = [usage_event(o, rates, repos) for o in ready]
+    events = [usage_event(o, repos) for o in ready]
     events += [tool_event(o, b, started.get(i), results[i], repos) for i, (o, b) in uses.items() if i in results]
-    return events, len(ready) < len(requests), derived
+    return events, len(ready) < len(requests), derived, None
 
 
-def load_state(path):
-    try:
-        with open(path, encoding="utf-8") as f:
-            s = json.load(f)
-        if s["version"] == STATE_VERSION and isinstance(s["files"], dict):
-            return s["files"]
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-    return {}
-
-
-def ingest(full=False):
-    """{'files', 'new'}, hoặc None khi tiến trình khác đang quét. OSError khi không ghi được."""
+def paths():
     root = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(telemetry.real_home(), ".claude")
-    with telemetry.lock() as mine:
-        if not mine:
-            return None
-        state_path = os.path.join(telemetry.base_dir(), "state", "claude-files.json")
-        known = {e["event_id"] for e in telemetry.read_events()}
-        state = {} if full or not known else load_state(state_path)  # mất events/ thì dựng lại từ đầu
-        rates, repos, best, seen, scanned = core.load_rates(), {}, {}, {}, 0
-        for path in sorted(glob.glob(os.path.join(glob.escape(root), "projects", "**", "*.jsonl"), recursive=True)):
-            try:
-                st = os.stat(path)
-                mark = [st.st_size, st.st_mtime_ns]
-                if state.get(path) == mark:
-                    seen[path] = mark
-                    continue
-                events, pending, derived = scan_file(path, time.time() - st.st_mtime > SETTLE_SECONDS, rates, repos)
-            except OSError:
-                continue
-            scanned += 1
-            if not pending:
-                seen[path] = mark
-            for e in events:
-                # cùng ID ở nhiều phiên: giữ phiên gốc (không có derived-from), rồi tới tên phiên
-                rank = (derived, str(e["session_id"]), str(e["agent_id"] or ""))
-                if e["event_id"] not in known and (e["event_id"] not in best or rank < best[e["event_id"]][0]):
-                    best[e["event_id"]] = (rank, e)
-        if best:
-            telemetry.append([e for _, e in best.values()])
-        tmp = state_path + ".tmp"  # ghi state SAU sự kiện: đứt giữa chừng thì lần sau quét lại, không mất
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"version": STATE_VERSION, "files": seen}, f)
-        os.replace(tmp, state_path)
-        return {"files": scanned, "new": len(best)}
+    return glob.glob(os.path.join(glob.escape(root), "projects", "**", "*.jsonl"), recursive=True)
 
 
-def main(argv):
-    if any(a != "--full" for a in argv):
-        print(__doc__.strip())
-        return 0 if argv in (["-h"], ["--help"]) else 2
-    try:
-        r = ingest("--full" in argv)
-    except OSError as e:
-        print(f"[telemetry] LỖI: không ghi được: {e}", file=sys.stderr)
-        return 1
-    print("[telemetry] tiến trình khác đang quét, bỏ qua" if r is None else
-          f"[telemetry] đọc {r['files']} file, thêm {r['new']} sự kiện → {telemetry.base_dir()}")
-    return 0
-
+SOURCE = telemetry.Source("claude", paths, scan_file)
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(telemetry.main([SOURCE], __doc__, sys.argv[1:]))

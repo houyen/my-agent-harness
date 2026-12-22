@@ -1,6 +1,6 @@
 # SPEC: Local-First Telemetry dùng chung cho Claude Code, Antigravity (`agy`) và nhiều máy
 
-> Trạng thái: Pha 1 `done`, Pha 2 `chờ payload agy` · Cập nhật: 2026-12-22
+> Trạng thái: Pha 1 `done`, Pha 2 `done` · Cập nhật: 2026-12-22
 
 ## Yêu cầu
 
@@ -56,9 +56,10 @@ Xây dựng lớp thu thập và báo cáo telemetry gọn nhẹ, local-first (k
   - `README.md`, `README.vi.md` — bổ sung hướng dẫn quét transcript và chạy báo cáo telemetry.
 - **Không đổi ở Pha 1:** `bin/usage/claude.py` (giữ nguyên làm `statusLine` hiển thị 2 dòng), `bin/usage/antigravity.py`, `bin/usage/codex_mcp.py`, `~/.claude/settings.json` hooks, `~/.gemini/config/hooks.json`.
 
-### Pha 2 (chỉ bắt đầu sau khi đã bắt và kiểm chứng payload thật của `agy`)
-- Thu thập mẫu payload thật của `agy` cho `PreToolUse`, `PostToolUse` và `statusLine` (cùng kiểm tra xem `agy` có file transcript local ổn định hay không).
-- Bổ sung adapter `agy` đổ vào cùng `telemetry.py` và mở rộng `install.py` để gắn hook cho `agy` mà không đè `orca-status` / `on_wakeup`.
+### Pha 2 (Antigravity, đọc lịch sử local, không hook)
+- `bin/usage/agy_ingest.py` — đọc chỉ-đọc `conversations/*.db` của mọi profile; chứng cứ và số trường ở [telemetry-agy-payloads.md](telemetry-agy-payloads.md).
+- `bin/usage/telemetry.py` — nhận phần dùng chung (khoá, bookmark, khử trùng, tính giá) tách từ `claude_ingest.py`.
+- `bin/usage/rates.json`, `core.py` — giá Gemini chính thức, và `changes` để đổi giá theo ngày của request.
 
 ## Rủi ro phụ
 
@@ -108,7 +109,8 @@ Xây dựng lớp thu thập và báo cáo telemetry gọn nhẹ, local-first (k
   - **Claude `turn_usage`:** `sha256("v1|claude|turn_usage|" + request_id)`; thiếu `requestId`: `sha256("v1|claude|turn_usage_msg|" + (message_id or uuid))`.
   - **Claude `tool_call`:** `sha256("v1|claude|tool_call|" + tool_use_id)`.
   - **Khi một ID có ở nhiều phiên:** giữ phiên không có dòng `derived-from`, rồi tới `session_id` nhỏ nhất; không phụ thuộc thứ tự quét file.
-  - **Antigravity `agy` (Pha 2):** chỉ chốt sau khi biết ID của `agy` có duy nhất toàn cục hay không.
+  - **Antigravity `turn_usage`:** `sha256("v1|agy|turn_usage|" + response_id)`; thiếu thì `"v1|agy|turn_usage_step|" + orig_trajectory_id:orig_step_idx`.
+  - **Antigravity `tool_call`:** `sha256("v1|agy|tool_call|" + step_uuid)`; DB cũ không có UUID thì `"v1|agy|tool_call_step|" + orig_trajectory_id:orig_step_idx`. Không dùng `toolCall.id`: đo thật thấy bị trùng giữa các lệnh khác nhau.
 - **FR-004 (Quét transcript Claude — `turn_usage`):** `claude_ingest.py` PHẢI quét đệ quy `~/.claude/projects/**/*.jsonl` bao gồm `subagents/*.jsonl`. Với các dòng `type = "assistant"` có cùng `requestId`, PHẢI gom thành đúng **1** bản ghi `turn_usage` (chỉ đọc `usage`/`tool_use` từ dòng `type = "assistant"`, bỏ model `<synthetic>`; ưu tiên dòng có `stop_reason` khác `null`, sau đó dòng có `output_tokens` lớn nhất / xuất hiện sau cùng). Ghi: `request_id`, `provider` (`anthropic` | `local` | `unknown`), `endpoint_host` (tuỳ chọn cho local model), `model`, `tokens_in` (tổng `input_tokens + cache_read + cache_write`), `input_new` (`input_tokens`), `cache_read`, `cache_write`, `cache_write_5m`, `cache_write_1h`, `tokens_out`, `speed`, `inference_geo`, `web_searches`, `cost_usd`, `cost_source`.
 - **FR-005 (Tính chi phí per-request và `cost_source`):** Hệ thống KHÔNG được ghi `turn_cost` tính bằng delta từ state tạm vào lịch sử telemetry. Chi phí từng `turn_usage` PHẢI được tính độc lập cho riêng request đó theo thứ tự:
   1. `provider == "local"` → `cost_usd = 0.0`, `cost_source = "local_zero"`.
@@ -127,6 +129,7 @@ Xây dựng lớp thu thập và báo cáo telemetry gọn nhẹ, local-first (k
   - Bảng công cụ theo `tool_norm`: tổng lượt, số lỗi, tỷ lệ lỗi %, p50/p90 `duration_ms` tách theo `duration_source` kèm số mẫu.
   - Nhãn chi phí: "ước tính theo giá API".
   - Bộ lọc `--since`, `--host`, `--agent`, `--repo`, `--subagents all|only|none`, và `--json`.
+- **FR-011 (Quét `agy`):** Exit code của `run_command` phải đọc từ payload vì lệnh lỗi vẫn có status DONE; không rõ thì `ok = null` và báo cáo đếm riêng, không tính là thành công. `duration_ms` tính từ lần RUNNING cuối nên không gồm thời gian chờ cấp quyền. DB không đọc được, hoặc có lời đáp mà không giải mã được token, phải in cảnh báo và không được bookmark.
 - **FR-009 (Điều kiện cổng sang Pha 2 — `agy`):** Trước khi viết bất kỳ mã collector nào cho `agy`, PHẢI ghi nhận mẫu payload thực tế của `agy` cho `PreToolUse`, `PostToolUse` (gồm cả 1 ca thành công và 1 ca lỗi) và `statusLine` vào tài liệu kiểm chứng để chốt công thức `event_id`, cách nhận diện lỗi và nguồn chi phí.
 
 ## Tiêu chí thành công
@@ -155,8 +158,9 @@ Xây dựng lớp thu thập và báo cáo telemetry gọn nhẹ, local-first (k
 
 ## Nợ mở
 
-- **Payload thực tế của Antigravity (`agy`) cho Pha 2:** chưa bắt mẫu JSON thực tế của `PreToolUse`, `PostToolUse` (ca thành công và ca lỗi) và `statusLine` trên phiên bản `agy` đang cài; cũng chưa kiểm xem `agy` có lưu transcript local ổn định hay không. Việc kiểm chứng này là điều kiện bắt buộc trước khi mở Pha 2.
-- **Bảng giá Gemini trong `rates.json`:** hoãn sang Pha 2. Giá Claude đã kiểm 2026-12-22 và khớp `costUSD` Claude Code tự ghi.
+- **Cấu trúc `.db` của `agy` là protobuf nội bộ:** có thể đổi khi nâng cấp. Bộ quét cảnh báo khi không giải mã được token; các trường khác đổi nghĩa thì chưa tự phát hiện được.
+- **Ghi cache qua `agy`:** không có số token riêng, nên chi phí thấp hơn thực tế với model Claude, và với Gemini 4 từ 2027-01-12.
+- **`gemini-default` và request thiếu tên model:** ghi `unpriced`.
 - **Worktree đã xoá:** không còn `.git` để tra, nên `repo` là tên thư mục worktree.
 - **Tích hợp `task_id` / `attempt_id` từ `agent-board`:** hiện `agent-board` chưa truyền biến môi trường này cho agent; giữ trường tuỳ chọn (`null`) trong schema v1 để nối sau mà không đổi schema.
 - **Tích hợp `codex_mcp.py`:** tạm hoãn, mở lại khi có nhu cầu thống kê song song Codex.
@@ -171,7 +175,7 @@ Xây dựng lớp thu thập và báo cáo telemetry gọn nhẹ, local-first (k
 - [x] Cập nhật `bin/usage/install.py` (chép các module mới vào `~/.agent-usage/`, không thêm hook Claude).
 - [x] Viết `test-telemetry.sh` phủ đủ các ca: tool lỗi, `requestId` lặp, subagent, mất state rồi resume, quét lại 2 lần, đa máy/local model, fail-open; chạy xanh `test-usage.sh`, `test-telemetry.sh`, `test-broad.sh`, `test-public-hygiene.sh` và cập nhật `README.md` / `README.vi.md`.
 
-### Pha 2 — Antigravity (`agy`, chỉ bắt đầu sau khi có mẫu payload thật)
-- [ ] Bắt và ghi lại mẫu payload thực tế của `agy` cho `PreToolUse`, `PostToolUse` (thành công + lỗi), `statusLine` và kiểm tra khả năng đọc transcript local của `agy`.
-- [ ] Cập nhật SPEC phụ / chốt công thức `event_id` + nguồn chi phí cho `agy`, cập nhật bảng giá Gemini nếu cần.
-- [ ] Triển khai adapter `agy`, cập nhật `install.py` (merge hook an toàn, giữ `orca-status` và `on_wakeup`) và bổ sung ca kiểm thử `agy` vào `test-telemetry.sh`.
+### Pha 2 — Antigravity
+- [x] Kiểm chứng nguồn dữ liệu trên máy (FR-009): `docs/telemetry-agy-payloads.md`.
+- [x] Chốt `event_id`, nguồn chi phí, giá Gemini.
+- [x] `agy_ingest.py`, phần dùng chung trong `telemetry.py`, test trong `test-telemetry.sh`. Không cài hook.

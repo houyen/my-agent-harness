@@ -107,7 +107,7 @@ cache: read R · write W · new N · hit H% · K req | phiên: Q req, P% từ ca
 | `bin/usage/claude.py` | Vỏ Claude: `statusLine` gọi, payload qua stdin; chi phí lấy từ Claude; vẫn chuyển payload cho hook Orca |
 | `bin/usage/antigravity.py` | Vỏ Antigravity CLI: `statusLine` gọi, payload qua stdin; chi phí/hạn mức từ rates.json; chuyển payload cho hook Orca |
 | `bin/usage/codex_mcp.py` | Vỏ Codex: MCP stdio làm `tui.status_line_provider`; token đọc từ log phiên `$CODEX_HOME/sessions` |
-| `bin/usage/rates.json` | Bảng giá duy nhất (USD/1M token) cho Codex + Antigravity + telemetry Claude; model chưa có giá hiện "chưa có giá" |
+| `bin/usage/rates.json` | Bảng giá duy nhất (USD/1M token) cho Codex + Antigravity + telemetry; model chưa có giá hiện "chưa có giá" |
 | `bin/usage/install.py` | `install [--replace] [--only claude\|codex\|antigravity]` · `uninstall` · `status` |
 
 - Cài: `install.sh --with-statusline` (không thuộc `--full`) hoặc `python3 bin/usage/install.py install`. File chép vào `~/.agent-usage/`.
@@ -115,19 +115,21 @@ cache: read R · write W · new N · hit H% · K req | phiên: Q req, P% từ ca
 - Codex: chỉ sửa khối có đánh dấu `# >>> agent-usage` và một dòng `status_line_provider ... # agent-usage` trong `[tui]`; kiểm TOML bằng `tomllib` trước khi ghi, config hỏng sẵn thì không động vào (exit 1). Bản sao đầu tiên: `config.toml.bak-agent-usage`.
 - Giá Codex đổi → sửa `rates.json` rồi chạy lại `install`.
 
-### Telemetry local (Claude Code)
+### Telemetry local (Claude Code + Antigravity)
 
-Đọc transcript Claude Code, gồm cả subagent, thành JSONL chỉ ghi thêm. Không hook, không daemon, không gửi gì ra ngoài.
+Đọc transcript Claude Code và DB hội thoại của Antigravity (`agy`, mọi profile), gồm cả subagent, thành JSONL chỉ ghi thêm. Không hook, không daemon, không gửi gì ra ngoài.
 
 ```bash
-python3 bin/usage/report.py --since 7d              # quét transcript mới rồi báo cáo
+python3 bin/usage/report.py --since 7d              # quét dữ liệu mới rồi báo cáo
 python3 bin/usage/report.py --repo demo --json      # thêm --host, --agent, --subagents all|only|none, --no-ingest
-python3 bin/usage/claude_ingest.py [--full]         # chỉ quét
+python3 bin/usage/claude_ingest.py [--full]         # chỉ quét Claude Code
+python3 bin/usage/agy_ingest.py [--full]            # chỉ quét Antigravity
 ```
 
 - Sự kiện nằm ở `~/.agent-telemetry/events/<host>/YYYY-MM.jsonl`, giữ vĩnh viễn. Đổi chỗ và tên máy bằng `AGENT_TELEMETRY_DIR`, `AGENT_TELEMETRY_HOST`. Gộp nhiều máy: chỉ đồng bộ `events/`; mỗi máy ghi thư mục riêng, bản trùng bị loại theo `event_id`.
 - Có lưu: token, model, chi phí, tên repo, tên tool, exit code, thời lượng, `tool_use_id`. Không lưu: prompt, lời đáp, lệnh, output của tool.
 - Chi phí là ước tính theo giá API trong `rates.json`, không phải tiền gói thuê bao. Đặt `AGENT_TELEMETRY_LOCAL_MODELS="qwen,llama"` để tính model local là $0.
+- DB của Antigravity chỉ được mở để đọc. Đây là định dạng nội bộ, có thể đổi; bộ quét cảnh báo khi không giải mã được. Xem `docs/telemetry-agy-payloads.md`.
 - Claude Code tự xoá transcript cũ (`cleanupPeriodDays`), nên cần chạy báo cáo trước hạn đó.
 
 ## Rule đang gác

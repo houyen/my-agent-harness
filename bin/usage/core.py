@@ -8,6 +8,7 @@ Chỉ dùng thư viện chuẩn: thanh trạng thái không được hỏng vì 
 
 import json
 import os
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RATES_PATH = os.path.join(HERE, "rates.json")
@@ -39,15 +40,19 @@ def load_rates(path=RATES_PATH):
         return {"models": {}}
 
 
-def request_cost(rates, model, tokens, read, write, output, write_1h=0):
+def request_cost(rates, model, tokens, read, write, output, write_1h=0, day=None):
     """USD cho một request; None khi model chưa có giá. Bảng giá: USD / 1M token.
 
     write gồm cả write_1h (phần ghi cache 1 giờ, giá riêng nếu bảng có cache_write_1h).
     long_context trong dòng model thay ngưỡng chung; null = model không có phụ phí.
+    changes = các đợt đổi giá [{"from": "YYYY-MM-DD", ...}] tăng dần; day = ngày của request, mặc định hôm nay.
     """
     row = (rates.get("models") or {}).get(model or "")
     if not row:
         return None
+    for change in row.get("changes", ()):
+        if (day or time.strftime("%Y-%m-%d", time.gmtime())) >= change["from"]:
+            row = {**row, **change}
     rin, rread, rwrite, rout = (row.get(k, 0) for k in ("input", "cache_read", "cache_write", "output"))
     rwrite_1h = row.get("cache_write_1h", rwrite)
     lc = row.get("long_context", rates.get("long_context")) or {}

@@ -24,7 +24,7 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parent
 FILES = ("core.py", "claude.py", "codex_mcp.py", "antigravity.py", "rates.json",
-         "telemetry.py", "claude_ingest.py", "report.py")
+         "telemetry.py", "claude_ingest.py", "agy_ingest.py", "report.py")
 SERVER = "agent-usage"
 BEGIN = "# >>> agent-usage (my-agent-harness) >>>"
 END = "# <<< agent-usage <<<"

@@ -110,19 +110,21 @@ cache: read R · write W · new N · hit H% · K req | phiên: Q req, P% từ ca
 - `bin/usage/install.py install [--replace] [--only claude|codex|antigravity]` · `uninstall` · `status`. Also `install.sh --with-statusline` (not part of `--full`). Files go to `~/.agent-usage/`.
 - An existing statusLine / status_line_provider is kept unless `--replace`; the previous value is saved in `~/.agent-usage/previous.json` and restored by `uninstall`. Codex edits are a marked block plus one tagged `[tui]` line, validated with `tomllib` before writing.
 
-### Local telemetry (Claude Code)
+### Local telemetry (Claude Code + Antigravity)
 
-Reads Claude Code transcripts, subagents included, into append-only JSONL. No hook, no daemon, nothing leaves the machine.
+Reads Claude Code transcripts and Antigravity (`agy`, every profile) conversation databases, subagents included, into append-only JSONL. No hook, no daemon, nothing leaves the machine.
 
 ```bash
-python3 bin/usage/report.py --since 7d              # scan new transcripts, then report
+python3 bin/usage/report.py --since 7d              # scan new data, then report
 python3 bin/usage/report.py --repo demo --json      # also --host, --agent, --subagents all|only|none, --no-ingest
-python3 bin/usage/claude_ingest.py [--full]         # scan only
+python3 bin/usage/claude_ingest.py [--full]         # scan Claude Code only
+python3 bin/usage/agy_ingest.py [--full]            # scan Antigravity only
 ```
 
 - Events go to `~/.agent-telemetry/events/<host>/YYYY-MM.jsonl` and are kept forever. `AGENT_TELEMETRY_DIR` and `AGENT_TELEMETRY_HOST` override the location and host name. To combine machines, sync only `events/`: each machine writes its own folder, and duplicates are dropped by `event_id`.
 - Stored: tokens, model, cost, repo name, tool name, exit code, duration, `tool_use_id`. Never stored: prompts, replies, commands, tool output.
 - Costs are estimates at API prices from `rates.json`, not subscription charges. Set `AGENT_TELEMETRY_LOCAL_MODELS="qwen,llama"` to count local models as $0.
+- Antigravity databases are opened read-only. Their format is internal and may change; the scanner warns when it cannot decode a file. See `docs/telemetry-agy-payloads.md`.
 - Claude Code deletes old transcripts (`cleanupPeriodDays`), so run a report before then.
 
 ## Active rules

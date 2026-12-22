@@ -1,4 +1,4 @@
-"""Báo cáo telemetry từ events/ của mọi máy. Mặc định quét transcript Claude mới trước khi báo cáo.
+"""Báo cáo telemetry từ events/ của mọi máy. Mặc định quét dữ liệu mới của Claude Code và agy trước khi báo cáo.
 
   python3 bin/usage/report.py --since 7d
   python3 bin/usage/report.py --since 2026-12-01 --repo demo --subagents only --json
@@ -12,6 +12,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import agy_ingest  # noqa: E402
 import claude_ingest  # noqa: E402
 import core  # noqa: E402
 import telemetry  # noqa: E402
@@ -59,14 +60,13 @@ def add(row, e, cost):
 
 
 def build(events):
-    rates = core.load_rates()
     total, by, sources, tools = new_row(), {d: {} for d in DIMS}, {}, {}
     for e in events:
         if e["kind"] == "turn_usage":
             cost, source = e.get("cost_usd"), e.get("cost_source")
             if cost is None:  # bảng giá có thể đã thêm model sau lúc quét
                 try:
-                    cost, source = claude_ingest.price(rates, e)
+                    cost, source = telemetry.price(e)
                 except (KeyError, TypeError):
                     source = "unpriced"
             add(total, e, cost)
@@ -76,9 +76,11 @@ def build(events):
             s["requests"] += 1
             s["cost"] += cost or 0
         elif e["kind"] == "tool_call":
-            t = tools.setdefault(str(e.get("tool_norm")), {"calls": 0, "errors": 0, "error_kinds": {}, "duration": {}})
+            t = tools.setdefault(str(e.get("tool_norm")), {"calls": 0, "errors": 0, "unknown": 0, "error_kinds": {}, "duration": {}})
             t["calls"] += 1
-            if e.get("ok") is False:
+            if e.get("ok") is None:
+                t["unknown"] += 1
+            elif not e["ok"]:
                 t["errors"] += 1
                 k = str(e.get("error_kind"))
                 t["error_kinds"][k] = t["error_kinds"].get(k, 0) + 1
@@ -127,10 +129,13 @@ def show(d):
     for k, t in sorted(d["tools"].items(), key=lambda kv: -kv[1]["calls"]):
         cells = [f"{seconds(x['p50_ms'])} / {seconds(x['p90_ms'])} ({x['n']:,})" if (x := t["duration"].get(s)) else "–"
                  for s, _ in SOURCES]
-        rows.append([k, f"{t['calls']:,}", f"{t['errors']:,}", f"{t['errors'] / t['calls']:.1%}"] + cells)
+        rows.append([k, f"{t['calls']:,}", f"{t['errors']:,}",
+                     f"{t['errors'] / known:.1%}" if (known := t["calls"] - t["unknown"]) else "–"] + cells)
     print()
     table(["Công cụ", "lượt", "lỗi", "% lỗi"] + [f"p50 / p90 {label}" for _, label in SOURCES], rows)
     print("  * có thể gồm thời gian chờ cấp quyền; trong ngoặc là số mẫu")
+    if n := sum(t["unknown"] for t in d["tools"].values()):
+        print(f"  {n:,} lượt không rõ thành công hay lỗi, không tính vào % lỗi")
     kinds = {}
     for t in d["tools"].values():
         for k, n in t["error_kinds"].items():
@@ -145,12 +150,15 @@ def main(argv):
     for d in ("host", "agent", "repo"):
         ap.add_argument("--" + d)
     ap.add_argument("--subagents", choices=("all", "only", "none"), default="all")
-    ap.add_argument("--no-ingest", action="store_true", help="không quét transcript mới")
+    ap.add_argument("--no-ingest", action="store_true", help="không quét dữ liệu mới")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.no_ingest:
         try:
-            if claude_ingest.ingest() is None:
+            r = telemetry.ingest([claude_ingest.SOURCE, agy_ingest.SOURCE])
+            if r:
+                telemetry.warn(r["warnings"])
+            else:
                 print("[telemetry] tiến trình khác đang quét; báo cáo dùng dữ liệu đã có", file=sys.stderr)
         except OSError as e:
             print(f"[telemetry] CẢNH BÁO: không quét được, báo cáo dùng dữ liệu đã có: {e}", file=sys.stderr)
