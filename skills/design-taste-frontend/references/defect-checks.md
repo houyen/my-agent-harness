@@ -8,7 +8,9 @@ Faults a user can hit, as opposed to taste. Run them on the rendered page, on ev
 |---|---|
 | Copy points to a tab, button, page or feature that is gone or renamed | Collect every in-UI mention of another place ("open the X tab", "press Y") and find each target by its current label. Search the source too: help text, empty states, error messages |
 | Product name differs between places | Compare header, footer, copyright line, `<title>`, meta tags and app manifest |
-| The same fact appears several times on one screen | Read the screenshot top to bottom and list repeats |
+| The same fact appears several times on one screen | Read the screenshot top to bottom and list repeats. Count suspects in `document.body.innerText`: a summary, a side panel and a lead sentence often restate the same values |
+| Running text is too wide to read | `longLines` from the script (over 90 characters on a line). Aim for 55–75; cap the text, not its panel |
+| A button or link label makes no sense read alone | List the labels without their surroundings. Each names an action and its object, and does what it says |
 
 ## Actions
 
@@ -17,6 +19,8 @@ Faults a user can hit, as opposed to taste. Run them on the rendered page, on ev
 | Two buttons or links lead to the same destination on one screen | `duplicateLinks` from the script; compare button handlers by hand |
 | A filled button in the global header competes with the screen's own primary action | Count filled buttons in the first viewport |
 | On a tool page the main content starts below the fold | Run `../../ui-ux-designer/scripts/measure.js` with `window.__uxMain` set; compare `mainTop` with the viewport height |
+| A short form hides its submit button below the first screen on a phone | `submitsPastFold` from the script at the top of the page. First fold away fields that are optional or prefilled |
+| Controls in the header or a toolbar touch each other | `crowdedControls` from the script |
 
 ## Rendering
 
@@ -24,17 +28,39 @@ Faults a user can hit, as opposed to taste. Run them on the rendered page, on ev
 |---|---|
 | Browser default styles left over: blue or purple links, native checkbox and radio, default focus ring | `browserDefaults` from the script, then tab through the page and look |
 | Contrast or type breaks in one theme | Repeat the script and the captures in every theme, not only the default |
+| The shared header changes shape between routes | At each viewport, compare header height, number of rows and brand wrapping on every route. One header needs one layout |
 | Empty, error and loading states missing or unstyled | Trigger each one (no data, bad input, slow or failed request). Not triggered means not checked |
 | Stacked diacritics clipped or mismatched | Check `line-height`, fallback fonts (a theme using `system-ui` renders differently per OS), uppercase transforms, and look at real screenshots with accented text |
 
+## States and edge data
+
+Trigger these where the screen has data, a form or a save. What you did not trigger is not checked.
+
+| Check | How |
+|---|---|
+| Pending, stale, unavailable and zero look the same | Cause each one. A failed load must not read as "0" or "none", and old data says it is old |
+| Refresh blanks the work on screen | Reload the data: the previous result stays visible until the new one arrives |
+| A rejected save loses what the user typed | Make the save fail: the draft stays, the message names the item and the smallest fix |
+| A second fast click writes twice | Double-click the action with a slow response |
+| Submitting an invalid form leaves the user searching | Focus moves to the first invalid field, and each error sits beside its field |
+| Closing a dialog drops the user's place | Focus returns to the control that opened it, or to its nearest valid neighbour |
+| Layout holds only for tidy data | Try a very long name, an empty result, one item, and the last item in a filter |
+| Totals and rates disagree with the filtered rows | Recompute from the visible rows; round once, at the end |
+
+Never trigger a save, payment or delete against production data. Use a local or test instance.
+
 ## Script
 
-Evaluate [../scripts/check.js](../scripts/check.js) in the page with the browser tool's eval. It returns JSON: horizontal overflow of the page and of inner scroll areas (`overflowX.scrollers`), font-size spread, tight line-height, `transition: all`, boxes inside boxes, small touch targets, low contrast, browser defaults, font stacks, duplicate link targets.
+Evaluate [../scripts/check.js](../scripts/check.js) in the page with the browser tool's eval. It returns JSON: horizontal overflow of the page and of inner scroll areas (`overflowX.scrollers`), font-size spread, tight line-height, `transition: all`, boxes inside boxes, small touch targets, low contrast, browser defaults, font stacks, duplicate link targets, long text lines, crowded controls, submit buttons past the first screen.
+
+With a dialog open, set `window.__uxScope` to its selector first. Otherwise the page behind it is measured too and its hits land in the dialog's results. Clear it afterwards.
 
 Limits:
 
 - Every hit is a lead. Confirm it on a screenshot before reporting it.
 - It reads the current state only: closed menus, other themes, other routes and hover or focus styles need their own run or a manual check.
+- Wait for transitions to end before running it. Colors and boxes read in mid-transition give false hits: repeat a surprising result once before reporting it.
+- `crowdedControls` compares neighbours only and skips joined segments that share a tag and first class.
 - Focus visibility cannot be measured when the tab does not have focus.
 - Narrow widths measured in an iframe or a resized window do not emulate touch or a mobile user agent.
 - `overflowX.scrollers` skips code blocks. A table that scrolls sideways may be intended: check that no needed column is hidden without a hint.

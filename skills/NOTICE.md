@@ -439,6 +439,14 @@ https://github.com/google-gemini/demolab). The text was rewritten for this repos
 `design-taste-frontend/references/defect-checks.md`, `design-taste-frontend/scripts/check.js` and
 `ui-ux-designer/references/audit-report.md` are original to this repository (MIT).
 
+## design-taste-frontend update (2026-12-22)
+
+The "States and edge data" table and the button-label check in `design-taste-frontend/references/defect-checks.md`, with the matching
+line in its `SKILL.md`, adapt ideas from Leonxlnx/taste-skill (MIT, commit `bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb`,
+https://github.com/Leonxlnx/taste-skill): `subskills/operations`, `subskills/workspace` and `references/writing.md`. The text was
+rewritten; no text or code was copied, and its scripts and `Stop` hook were not installed. The header, line-length, crowded-control and
+submit-position checks come from an audit made with this repository's own skill.
+
 ## testing vocabulary update (2026-12-11)
 
 The oracle, property-test and test-purpose guidance added to `tdd` (`SKILL.md`, `tests.md`) and `ba-test-design` (`SKILL.md`)

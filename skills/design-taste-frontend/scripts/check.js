@@ -1,7 +1,10 @@
 // Run in the page (browser eval). Read-only. Every hit is a lead to confirm on a screenshot.
+// Optional: set window.__uxScope to a CSS selector (an open dialog, one panel) to check only that part.
 (() => {
   const LIMIT = 15;
-  const all = [...document.body.querySelectorAll('*')];
+  const scope = window.__uxScope ? document.querySelector(window.__uxScope) : document.body;
+  if (!scope) return JSON.stringify({ error: `__uxScope matches nothing: ${window.__uxScope}` });
+  const all = [...scope.querySelectorAll('*')];
   const visible = (e) => {
     const r = e.getBoundingClientRect();
     // checkVisibility also rejects opacity 0 on any ancestor (hidden-checkbox toggles).
@@ -71,6 +74,29 @@
     }
   }
 
+  // Characters on the first rendered line of wrapped running text.
+  const longLines = [];
+  for (const e of textEls) {
+    if (e.closest('pre,code,table') || (e.innerText ?? '').trim().length < 90) continue;
+    const range = document.createRange();
+    const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    let top = null;
+    let count = 0;
+    let wrapped = false;
+    for (let n = walker.nextNode(); n && !wrapped; n = walker.nextNode()) {
+      for (let i = 0; i < n.length; i++) {
+        range.setStart(n, i);
+        range.setEnd(n, i + 1);
+        const r = range.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        top ??= r.top;
+        if (r.top > top + r.height * 0.8) { wrapped = true; break; }
+        count++;
+      }
+    }
+    if (wrapped && count > 90) longLines.push(`${count} ${name(e)}`);
+  }
+
   const transitionAll = shown.filter((e) => {
     const s = getComputedStyle(e);
     const props = s.transitionProperty.split(', ');
@@ -102,6 +128,28 @@
     return `${Math.round(r.width)}x${Math.round(r.height)} ${name(e)}`;
   });
 
+  // Neighbours in one row whose boxes almost touch or overlap.
+  const crowded = [];
+  for (const e of controls) {
+    const next = e.nextElementSibling ?? e.parentElement.nextElementSibling;
+    const other = next && (controls.includes(next) ? next : controls.find((c) => next.contains(c)));
+    if (!other || inProse(e)) continue;
+    const a = e.getBoundingClientRect();
+    const b = other.getBoundingClientRect();
+    const sameRow = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
+    const gap = Math.round(b.left - a.right);
+    // Joined segments (tabs, toggles) share an edge on purpose: same tag, same class.
+    const joined = e.tagName === other.tagName && e.classList[0] === other.classList[0];
+    if (sameRow && b.left > a.left && gap < 4 && !joined) crowded.push(`${gap}px ${name(e)} | ${name(other)}`);
+  }
+
+  // Submit buttons not fully inside the first screen. Meaningful with the page scrolled to the top.
+  const submitsPastFold = controls
+    .filter((e) => e.matches('form button:not([type=button]):not([type=reset]),form input[type=submit]'))
+    .map((e) => ({ e, bottom: Math.round(e.getBoundingClientRect().bottom + window.scrollY) }))
+    .filter(({ bottom }) => bottom > window.innerHeight)
+    .map(({ e, bottom }) => `bottom ${bottom} of ${window.innerHeight} ${name(e)}`);
+
   const browserDefaults = [];
   for (const e of controls) {
     const s = getComputedStyle(e);
@@ -128,6 +176,7 @@
   const scrollWidth = document.documentElement.scrollWidth;
   return JSON.stringify({
     url: location.href,
+    scope: window.__uxScope ?? 'body',
     viewport: [window.innerWidth, window.innerHeight],
     title: document.title,
     overflowX: {
@@ -139,6 +188,9 @@
     },
     fontSizes: sizes,
     tightLineHeight: sample(tight),
+    longLines: sample(longLines),
+    crowdedControls: sample(crowded),
+    submitsPastFold: sample(submitsPastFold),
     transitionAll: sample(transitionAll),
     nestedBoxes: sample(nested),
     targetsUnder24: sample(targets(24)),

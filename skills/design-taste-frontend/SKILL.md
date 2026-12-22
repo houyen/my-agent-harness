@@ -52,7 +52,9 @@ Mark each item pass, fail or not checked. An item you could not observe is not c
 - [ ] Text has sufficient contrast in every theme the product ships (one theme: check that one).
 - [ ] Keyboard users can reach every button and link, and can see focus.
 - [ ] At 360 px there is no horizontal scrolling; images have `width`/`height` or `aspect-ratio`.
-- [ ] Each screen has exactly one prominent primary action.
+- [ ] Each screen has exactly one prominent primary action. On a phone, a short form shows it on the first screen.
+- [ ] Every route uses the same header layout at a given width.
+- [ ] Loading, empty, error and zero look different from each other, and a failed save keeps the user's input.
 - [ ] Nothing on the "Cut these" list remains.
 - [ ] Sections below the fold keep the ambition of the first screen.
 - [ ] Captured the first viewport, lower sections and a 390x844 view (a common phone; 360 px above is the narrowest width to support).

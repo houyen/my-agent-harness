@@ -73,6 +73,6 @@ Mục "Chưa xác minh" ở cuối liệt kê những gì tôi chưa đọc, đ�
 ## Chưa xác minh
 
 - `langchain-ai/deepagents` (31.648 sao, MIT), `ruvnet/ruflo` (82.579 sao), `HKUDS/OpenHarness` (16.250 sao), `agentsmd/agents.md` (25.743 sao), `anthropics/skills` (201.747 sao, GitHub không ghi giấy phép ở cấp repo): mới đọc thông tin repo, **chưa đọc README hay mã**. Chưa so sánh được.
-- `Leonxlnx/taste-skill` (khoảng 122 nghìn sao): chưa kiểm giấy phép; README repo riêng cũ ghi `design-taste-frontend` bắt nguồn từ đây, nên bản trong repo này đã viết lại độc lập.
+- `Leonxlnx/taste-skill` (132.104 sao, MIT, commit `bada7b70`, kiểm 2026-12-22): không cài nguyên bộ vì trùng tên `design-taste-frontend`, tự khai báo hook `Stop` (tối đa 600 giây) và script mở Chrome headless. Mới quét bằng mẫu và đọc một phần, chưa đọc hết script. Chỉ lấy ý tưởng, viết lại vào `defect-checks.md` (xem `skills/NOTICE.md`).
 - Số sao và số issue thay đổi từng ngày; bảng trên đúng tại thời điểm khảo sát.
 - Tôi chưa cài hay chạy thử bất kỳ harness nào ở trên; mô tả chỉ dựa vào README.
