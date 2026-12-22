@@ -110,6 +110,21 @@ cache: read R · write W · new N · hit H% · K req | phiên: Q req, P% từ ca
 - `bin/usage/install.py install [--replace] [--only claude|codex|antigravity]` · `uninstall` · `status`. Also `install.sh --with-statusline` (not part of `--full`). Files go to `~/.agent-usage/`.
 - An existing statusLine / status_line_provider is kept unless `--replace`; the previous value is saved in `~/.agent-usage/previous.json` and restored by `uninstall`. Codex edits are a marked block plus one tagged `[tui]` line, validated with `tomllib` before writing.
 
+### Local telemetry (Claude Code)
+
+Reads Claude Code transcripts, subagents included, into append-only JSONL. No hook, no daemon, nothing leaves the machine.
+
+```bash
+python3 bin/usage/report.py --since 7d              # scan new transcripts, then report
+python3 bin/usage/report.py --repo demo --json      # also --host, --agent, --subagents all|only|none, --no-ingest
+python3 bin/usage/claude_ingest.py [--full]         # scan only
+```
+
+- Events go to `~/.agent-telemetry/events/<host>/YYYY-MM.jsonl` and are kept forever. `AGENT_TELEMETRY_DIR` and `AGENT_TELEMETRY_HOST` override the location and host name. To combine machines, sync only `events/`: each machine writes its own folder, and duplicates are dropped by `event_id`.
+- Stored: tokens, model, cost, repo name, tool name, exit code, duration, `tool_use_id`. Never stored: prompts, replies, commands, tool output.
+- Costs are estimates at API prices from `rates.json`, not subscription charges. Set `AGENT_TELEMETRY_LOCAL_MODELS="qwen,llama"` to count local models as $0.
+- Claude Code deletes old transcripts (`cleanupPeriodDays`), so run a report before then.
+
 ## Active rules
 
 | ID | Name | Type | Blocks? | What it does |
@@ -237,6 +252,7 @@ bash test-plan.sh      # 31 cases: harness-plan (risk scoring, installed project
 bash test-rules.sh     # rules-pull (including the standard / with_local_overrides verdict)
 bash test-propose.sh   # rules-propose
 bash test-usage.sh     # 44 cases: usage statusline (core, Claude shell, Codex MCP shell, installer)
+bash test-telemetry.sh # local telemetry: pricing, transcript scan, deduplication, multi-machine report
 bash test-doctor.sh    # read-only diagnostics, JSON, and exit codes
 bash test-reflect.sh   # read-only passive reflection over audit, decisions, and skill-hint logs
 bash test-skill-eval.sh # offline 0-token Blind A/B skill-eval core, fixtures, scrub_env, cache & mock E2E

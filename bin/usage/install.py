@@ -4,7 +4,7 @@
   python3 bin/usage/install.py uninstall
   python3 bin/usage/install.py status
 
-- Chép core.py, claude.py, codex_mcp.py, antigravity.py, rates.json vào ~/.agent-usage/ (AGENT_USAGE_HOME để đổi).
+- Chép các file trong FILES vào ~/.agent-usage/ (AGENT_USAGE_HOME để đổi). Telemetry không cài hook nào.
 - Claude: `statusLine` trong ~/.claude/settings.json.
 - Antigravity: `statusLine` trong ~/.gemini/antigravity-cli/settings.json.
 - Codex: khối có đánh dấu `[mcp_servers.agent-usage]` + dòng `status_line_provider` trong [tui]
@@ -23,7 +23,8 @@ import tomllib
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent
-FILES = ("core.py", "claude.py", "codex_mcp.py", "antigravity.py", "rates.json")
+FILES = ("core.py", "claude.py", "codex_mcp.py", "antigravity.py", "rates.json",
+         "telemetry.py", "claude_ingest.py", "report.py")
 SERVER = "agent-usage"
 BEGIN = "# >>> agent-usage (my-agent-harness) >>>"
 END = "# <<< agent-usage <<<"

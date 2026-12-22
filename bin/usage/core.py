@@ -39,18 +39,23 @@ def load_rates(path=RATES_PATH):
         return {"models": {}}
 
 
-def request_cost(rates, model, tokens, read, write, output):
-    """USD cho một request; None khi model chưa có giá. Bảng giá: USD / 1M token."""
+def request_cost(rates, model, tokens, read, write, output, write_1h=0):
+    """USD cho một request; None khi model chưa có giá. Bảng giá: USD / 1M token.
+
+    write gồm cả write_1h (phần ghi cache 1 giờ, giá riêng nếu bảng có cache_write_1h).
+    long_context trong dòng model thay ngưỡng chung; null = model không có phụ phí.
+    """
     row = (rates.get("models") or {}).get(model or "")
     if not row:
         return None
     rin, rread, rwrite, rout = (row.get(k, 0) for k in ("input", "cache_read", "cache_write", "output"))
-    lc = rates.get("long_context") or {}
+    rwrite_1h = row.get("cache_write_1h", rwrite)
+    lc = row.get("long_context", rates.get("long_context")) or {}
     if lc and tokens > lc.get("threshold", float("inf")):
         m_in, m_out = lc.get("input_mult", 1), lc.get("output_mult", 1)
-        rin, rread, rwrite, rout = rin * m_in, rread * m_in, rwrite * m_in, rout * m_out
+        rin, rread, rwrite, rwrite_1h, rout = rin * m_in, rread * m_in, rwrite * m_in, rwrite_1h * m_in, rout * m_out
     new = max(0, tokens - read - write)
-    return (new * rin + read * rread + write * rwrite + output * rout) / 1_000_000
+    return (new * rin + read * rread + (write - write_1h) * rwrite + write_1h * rwrite_1h + output * rout) / 1_000_000
 
 
 def compact(n):

@@ -107,13 +107,28 @@ cache: read R · write W · new N · hit H% · K req | phiên: Q req, P% từ ca
 | `bin/usage/claude.py` | Vỏ Claude: `statusLine` gọi, payload qua stdin; chi phí lấy từ Claude; vẫn chuyển payload cho hook Orca |
 | `bin/usage/antigravity.py` | Vỏ Antigravity CLI: `statusLine` gọi, payload qua stdin; chi phí/hạn mức từ rates.json; chuyển payload cho hook Orca |
 | `bin/usage/codex_mcp.py` | Vỏ Codex: MCP stdio làm `tui.status_line_provider`; token đọc từ log phiên `$CODEX_HOME/sessions` |
-| `bin/usage/rates.json` | Bảng giá duy nhất (USD/1M token) cho Codex + Antigravity; model chưa có giá hiện "chưa có giá" |
+| `bin/usage/rates.json` | Bảng giá duy nhất (USD/1M token) cho Codex + Antigravity + telemetry Claude; model chưa có giá hiện "chưa có giá" |
 | `bin/usage/install.py` | `install [--replace] [--only claude\|codex\|antigravity]` · `uninstall` · `status` |
 
 - Cài: `install.sh --with-statusline` (không thuộc `--full`) hoặc `python3 bin/usage/install.py install`. File chép vào `~/.agent-usage/`.
 - Máy đã có statusLine / status_line_provider khác → giữ nguyên và báo; `--replace` mới thay, giá trị cũ cất ở `~/.agent-usage/previous.json` để `uninstall` trả lại.
 - Codex: chỉ sửa khối có đánh dấu `# >>> agent-usage` và một dòng `status_line_provider ... # agent-usage` trong `[tui]`; kiểm TOML bằng `tomllib` trước khi ghi, config hỏng sẵn thì không động vào (exit 1). Bản sao đầu tiên: `config.toml.bak-agent-usage`.
 - Giá Codex đổi → sửa `rates.json` rồi chạy lại `install`.
+
+### Telemetry local (Claude Code)
+
+Đọc transcript Claude Code, gồm cả subagent, thành JSONL chỉ ghi thêm. Không hook, không daemon, không gửi gì ra ngoài.
+
+```bash
+python3 bin/usage/report.py --since 7d              # quét transcript mới rồi báo cáo
+python3 bin/usage/report.py --repo demo --json      # thêm --host, --agent, --subagents all|only|none, --no-ingest
+python3 bin/usage/claude_ingest.py [--full]         # chỉ quét
+```
+
+- Sự kiện nằm ở `~/.agent-telemetry/events/<host>/YYYY-MM.jsonl`, giữ vĩnh viễn. Đổi chỗ và tên máy bằng `AGENT_TELEMETRY_DIR`, `AGENT_TELEMETRY_HOST`. Gộp nhiều máy: chỉ đồng bộ `events/`; mỗi máy ghi thư mục riêng, bản trùng bị loại theo `event_id`.
+- Có lưu: token, model, chi phí, tên repo, tên tool, exit code, thời lượng, `tool_use_id`. Không lưu: prompt, lời đáp, lệnh, output của tool.
+- Chi phí là ước tính theo giá API trong `rates.json`, không phải tiền gói thuê bao. Đặt `AGENT_TELEMETRY_LOCAL_MODELS="qwen,llama"` để tính model local là $0.
+- Claude Code tự xoá transcript cũ (`cleanupPeriodDays`), nên cần chạy báo cáo trước hạn đó.
 
 ## Rule đang gác
 
@@ -238,6 +253,7 @@ bash test-plan.sh      # 31 case: harness-plan (chấm rủi ro, dự án đã c
 bash test-rules.sh     # rules-pull (kể cả verdict standard / with_local_overrides)
 bash test-propose.sh   # rules-propose
 bash test-usage.sh     # 44 case: thanh usage (lõi, vỏ Claude, vỏ Codex MCP, installer)
+bash test-telemetry.sh # telemetry local: giá, quét transcript, khử trùng, báo cáo đa máy
 bash test-doctor.sh    # chẩn đoán chỉ đọc, JSON và mã thoát
 bash test-reflect.sh   # phản hồi bị động chỉ đọc trên audit, decisions và skill-hint log
 bash test-skill-eval.sh # kiểm offline 0 token lõi Blind A/B skill-eval, 4 fixture, scrub_env, cache & mock E2E
