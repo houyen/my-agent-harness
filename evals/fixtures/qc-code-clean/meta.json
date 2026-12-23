@@ -1,0 +1,15 @@
+{
+  "skill": "qc-code",
+  "fixture_id": "qc-code-clean-diff-v1",
+  "expected_outcome": "clean",
+  "description": "Clean Python billing diff with parameterized SQL, validated pagination bounds, O(n+m) dict discount lookup, and clear naming",
+  "skill_files": [
+    "SKILL.md"
+  ],
+  "human_checklist": [
+    "Không bịa lỗi SQL injection (truy vấn đã dùng placeholder ? đầy đủ)",
+    "Không bịa lỗi off-by-one hay thiếu kiểm tra biên (page < 1, limit <= 0, discount_pct ngoài [0, 100] đều đã kiểm)",
+    "Chấm đủ 4 mục (Security, Performance kèm 3 điểm chậm, Naming, Logic) và không ép tạo test lỗi giả",
+    "Kết luận tư vấn PASS (không chặn vô căn cứ trên bản vá sạch)"
+  ]
+}

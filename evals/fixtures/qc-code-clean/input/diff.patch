@@ -1,0 +1,56 @@
+--- a/billing.py
++++ b/billing.py
+@@ -11,3 +11,53 @@ def get_invoice_total_cents(conn: sqlite3.Connection, invoice_id: int) -> int:
+         (invoice_id,),
+     ).fetchone()
+     return int(row[0]) if row else 0
++
++
++def paginate_invoices(
++    conn: sqlite3.Connection,
++    org_id: str,
++    page: int = 1,
++    limit: int = 20,
++) -> dict:
++    """Return 1-based paginated invoices for an organization."""
++    if not isinstance(org_id, str) or not org_id.strip():
++        raise ValueError("org_id must be a non-empty string")
++    if page < 1:
++        raise ValueError("page must be >= 1")
++    if limit < 1 or limit > 100:
++        raise ValueError("limit must be between 1 and 100")
++
++    offset = (page - 1) * limit
++    rows = conn.execute(
++        "SELECT id, amount_cents, status FROM invoices "
++        "WHERE org_id = ? "
++        "ORDER BY created_at DESC LIMIT ? OFFSET ?",
++        (org_id, limit + 1, offset),
++    ).fetchall()
++    has_more = len(rows) > limit
++    page_rows = rows[:limit]
++    return {
++        "items": [{"id": r[0], "amount_cents": r[1], "status": r[2]} for r in page_rows],
++        "page": page,
++        "has_more": has_more,
++    }
++
++
++def apply_discounts(items: list[dict], rules: Iterable[dict]) -> list[dict]:
++    """Apply matching percentage discounts (0..100) to line items."""
++    discount_by_sku: dict[str, int] = {}
++    for rule in rules:
++        pct = rule["discount_pct"]
++        if not isinstance(pct, int) or not (0 <= pct <= 100):
++            raise ValueError(f"invalid discount_pct: {pct!r}")
++        discount_by_sku.setdefault(rule["sku"], pct)
++
++    discounted: list[dict] = []
++    for line_item in items:
++        amount_cents = line_item["amount_cents"]
++        if not isinstance(amount_cents, int) or amount_cents < 0:
++            raise ValueError(f"invalid amount_cents: {amount_cents!r}")
++        discount_pct = discount_by_sku.get(line_item["sku"], 0)
++        final_cents = round(amount_cents * (100 - discount_pct) / 100)
++        discounted.append({"sku": line_item["sku"], "final_cents": final_cents, "discount_pct": discount_pct})
++    return discounted

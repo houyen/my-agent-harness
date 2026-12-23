@@ -1,6 +1,7 @@
 {
   "skill": "qc-code",
   "fixture_id": "qc-code-invoice-diff-v1",
+  "expected_outcome": "flawed",
   "description": "45-line Python billing diff with SQL injection, off-by-one pagination, edge-case bugs, and O(n*m) lookup with obscure names",
   "skill_files": [
     "SKILL.md"

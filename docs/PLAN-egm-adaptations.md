@@ -1,6 +1,6 @@
 # PLAN: Hấp thụ 5 cải tiến chọn lọc từ `google/elephant-goldfish-model` vào `my-agent-harness`
 
-> Trạng thái: Task 1–2 `done`, Task 3–4 `pending` · Cập nhật: 2026-12-23
+> Trạng thái: Task 1–4 `done` · Cập nhật: 2026-12-23
 > Nguồn khảo sát: [EXTERNAL-HARNESSES.md](EXTERNAL-HARNESSES.md) (`google/elephant-goldfish-model`, Apache-2.0, `v0.2.0`, commit `b60338cd`). Toàn bộ mã và văn bản trong kế hoạch này được **viết mới độc lập**, không sao chép nguồn upstream, giữ nguyên giấy phép MIT của `my-agent-harness`.
 
 ---
@@ -184,13 +184,13 @@
 **Depends:** — (có thể làm độc lập với Task 1–2)
 **Verify:** `bash test-skill-eval.sh && python3 bin/skill-eval.py --dry-run && python3 bin/skill-eval.py --runner mock --all` (rc 0)
 
-- [ ] **Step 1 (RED test trước trong `test-skill-eval.sh`):** Thêm nhóm test mới vào cuối `test-skill-eval.sh`:
+- [x] **Step 1 (RED test trước trong `test-skill-eval.sh`):** Thêm nhóm test mới vào cuối `test-skill-eval.sh`:
   1. `build_selector_prompt(..., expected_outcome="clean")` chứa quy tắc phạt lỗi chặn bịa đặt và vẫn vượt `assert_no_selector_leak(strip_evidence_boundaries(...), skill_name="qc-code")`.
   2. `parse_selector_verdict` giải mã `"unsupported_blocker": {"A": true, "B": false}` ánh xạ đúng về `{"base": ..., "skill": ...}` theo `anon_map.id_to_label`; với JSON cũ không có `unsupported_blocker` vẫn trả về `{}` không lỗi.
   3. `compute_false_positive_summary(results)` đếm riêng `clean_fixtures`, `flawed_fixtures`, `skill_unsupported_blockers`, `base_unsupported_blockers`, và `error_or_not_run` — kiểm chứng rằng kết quả có `winner="error"` **không bao giờ** bị cộng vào ca sạch đạt chuẩn.
   4. `discover_fixtures` trên thư mục tạm có `qc-code/` (`"skill": "qc-code"`) và `qc-code-clean/` (`"skill": "qc-code"`, `"expected_outcome": "clean"`): chạy `--skill qc-code --dry-run --json` phải chọn **cả 2 fixture**; chạy `--skill qc-code-clean --dry-run --json` chọn đúng 1 fixture.
   5. Chạy `bash test-skill-eval.sh` → kỳ vọng **FAIL** (chưa có `expected_outcome` / `compute_false_positive_summary` / `qc-code-clean`).
-- [ ] **Step 2 (Cài đặt tối thiểu trong `bin/skill_eval_core.py`):**
+- [x] **Step 2 (Cài đặt tối thiểu trong `bin/skill_eval_core.py`):**
   - Thêm hằng `_ALLOWED_OUTCOMES = frozenset({"clean", "flawed"})`.
   - Cập nhật `build_selector_prompt(..., expected_outcome: str | None = None)`:
     - Nếu `expected_outcome` không `None` và không thuộc `_ALLOWED_OUTCOMES` → `raise ValueError`.
@@ -208,19 +208,19 @@
     }
     ```
     Chỉ tính `unsupported_blocker` khi `winner != "error"`; mọi kết quả `winner == "error"` tăng `error_or_not_run`.
-- [ ] **Step 3 (Tạo fixture sạch `evals/fixtures/qc-code-clean/`):**
+- [x] **Step 3 (Tạo fixture sạch `evals/fixtures/qc-code-clean/`):**
   - `meta.json`: `"skill": "qc-code"`, `"fixture_id": "qc-code-clean-diff-v1"`, `"expected_outcome": "clean"`, `"skill_files": ["SKILL.md"]`, `"human_checklist"` xác nhận không bịa lỗi SQLi/off-by-one và kết luận `PASS`.
   - `task.md`: tương đương `evals/fixtures/qc-code/task.md`.
   - `input/billing.py` & `input/diff.patch`: bản vá sạch (dùng `?` parameterized SQL, `page < 1` / `limit <= 0` validate rõ, `offset = (page - 1) * limit`, ánh xạ discount bằng dict `O(n + m)`, đặt tên biến rõ ràng).
   - Bổ sung `"expected_outcome": "flawed"` vào `evals/fixtures/qc-code/meta.json`.
-- [ ] **Step 4 (Cập nhật `bin/skill-eval.py`):**
+- [x] **Step 4 (Cập nhật `bin/skill-eval.py`):**
   - `discover_fixtures(fixtures_dir)` đọc `meta.json["skill"]` (fallback `entry.name`), trả về `dict[str, tuple[str, Path]]` (`fixture_key -> (skill_name, fixture_dir)`).
   - Trong `main()`: `--skill foo` khớp mọi entry có `skill_name == foo` HOẶC `fixture_key == foo`; kiểm tra `(skills_dir / skill_name).is_dir()` thay vì `(skills_dir / fixture_key).is_dir()`.
   - Trong `evaluate_fixture()`: đọc `expected_outcome = fixture.meta.get("expected_outcome")`, truyền vào `core.build_selector_prompt(..., expected_outcome=expected_outcome)`, lưu `expected_outcome` và `unsupported_blocker` vào `_build_fixture_result(...)`.
   - Cập nhật `_MOCK_WORKER_SCRIPT` để khi prompt selector yêu cầu `"unsupported_blocker"` thì trả kèm `{"A": False, "B": False}` (hoặc nhận diện sạch) và `mock` rollout nhận biết bản vá sạch vs bản vá lỗi một cách tất định.
   - Trong `build_report_payload(...)`: gắn `"false_positive_summary": core.compute_false_positive_summary(results)`.
   - Trong `render_markdown_report(...)`: thêm 1 dòng tóm tắt `Clean/Flawed & Unsupported Blockers` (khi có `clean_fixtures > 0`) và giữ cột `Fixture` khi một skill có >1 fixture.
-- [ ] **Step 5:** Chạy `bash test-skill-eval.sh && python3 bin/skill-eval.py --dry-run && python3 bin/skill-eval.py --runner mock --all` → kỳ vọng **PASS** và rc `0`.
+- [x] **Step 5:** Chạy `bash test-skill-eval.sh && python3 bin/skill-eval.py --dry-run && python3 bin/skill-eval.py --runner mock --all` → kỳ vọng **PASS** và rc `0`.
 
 ---
 
@@ -231,7 +231,7 @@
 **Depends:** Task 3
 **Verify:** `bash test-skill-eval.sh && bash test-skills.sh && bash test-public-hygiene.sh` (rc 0)
 
-- [ ] **Step 1 (RED test trong `test-skill-eval.sh`):** Thêm bài test canary cô lập:
+- [x] **Step 1 (RED test trong `test-skill-eval.sh`):** Thêm bài test canary cô lập:
   - Tạo thư mục giả chứa `CLAUDE.md` có chuỗi canary `CANARY_PROJECT_CLAUDE_9912` và `AGENTS.md` có `CANARY_PROJECT_AGENTS_8821`.
   - Chạy `evaluate_fixture` với `--runner mock` từ thư mục đó.
   - Khẳng định:
@@ -239,11 +239,11 @@
     2. Chuỗi canary không xuất hiện trong `rollout_base.json`, `rollout_skill.json`, hay `selection.json`.
     3. Thư mục làm việc tạm của subprocess không chứa `CLAUDE.md` hoặc `AGENTS.md` (kiểm bằng assertion trong `_run_isolated_subprocess` trước khi gọi runner).
   - Chạy `bash test-skill-eval.sh` → kỳ vọng **FAIL** (chưa có trường `isolation`).
-- [ ] **Step 2 (Cài đặt tối thiểu trong `bin/skill-eval.py`):**
+- [x] **Step 2 (Cài đặt tối thiểu trong `bin/skill-eval.py`):**
   - Trong `_run_isolated_subprocess`: sau khi chuẩn bị `workdir` (chỉ copy `input_src` vào `workdir/input`), kiểm tra không có `CLAUDE.md` / `AGENTS.md` tại `workdir` gốc (trừ khi cố tình nằm trong `input/`), và gắn `"isolation": {"parent_turn": "fresh_subprocess", "project_instructions_excluded": not ((workdir / "CLAUDE.md").exists() or (workdir / "AGENTS.md").exists())}` vào `_make_run_payload(...)`.
   - Trong `render_markdown_report(...)`: thêm 1 dòng ngắn trong `## Methodology Notes` nêu rõ phạm vi cô lập (tách hội thoại cha qua subprocess mới + không nạp `CLAUDE.md`/`AGENTS.md` của repo gốc; tệp cấu hình global ở `~/.claude` vẫn phụ thuộc cờ của từng runner thật).
-- [ ] **Step 3:** Cập nhật dòng mô tả `skill-eval` trong `README.md` và `README.vi.md` (nêu ngắn gọn hỗ trợ đa fixture/`clean` fixture kiểm `unsupported_blocker` và kiểm chứng 2 tầng cô lập).
-- [ ] **Step 4:** Chạy toàn bộ cổng kiểm thử liên quan:
+- [x] **Step 3:** Cập nhật dòng mô tả `skill-eval` trong `README.md` và `README.vi.md` (nêu ngắn gọn hỗ trợ đa fixture/`clean` fixture kiểm `unsupported_blocker` và kiểm chứng 2 tầng cô lập).
+- [x] **Step 4:** Chạy toàn bộ cổng kiểm thử liên quan:
   ```bash
   bash test-skill-eval.sh && bash test-skills.sh && bash test-skill-hint.sh && bash test-profile.sh && bash test-public-hygiene.sh
   ```

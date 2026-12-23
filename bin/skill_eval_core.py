@@ -26,6 +26,7 @@ DEFAULT_IGNORE = frozenset({"__pycache__", ".DS_Store", ".git"})
 IGNORED_SUFFIXES = (".pyc", ".pyo")
 
 _ALLOWED_WINNERS = frozenset({"base", "skill", "tie"})
+_ALLOWED_OUTCOMES = frozenset({"clean", "flawed"})
 _FORBIDDEN_SELECTOR_TOKENS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("base", re.compile(r"\bbase\b", re.IGNORECASE)),
     ("skill", re.compile(r"\bskill\b", re.IGNORECASE)),
@@ -639,16 +640,28 @@ def build_selector_prompt(
     candidates: Mapping[str, str],
     nonce: str,
     no_tools: bool = False,
+    expected_outcome: str | None = None,
 ) -> str:
     """Build a Blind A/B selector prompt with nonce-guarded EVIDENCE_BOUNDARY fences."""
     if not isinstance(nonce, str) or not _NONCE_RE.match(nonce):
         raise ValueError("nonce must match ^[A-Za-z0-9_-]{6,64}$")
     if not (2 <= len(candidates) <= 26):
         raise ValueError("candidates must contain between 2 and 26 anonymous submissions")
+    if expected_outcome is not None and expected_outcome not in _ALLOWED_OUTCOMES:
+        raise ValueError(f"expected_outcome must be one of {sorted(_ALLOWED_OUTCOMES)}, got {expected_outcome!r}")
 
     expected_keys = tuple(chr(ord("A") + i) for i in range(len(candidates)))
     if tuple(sorted(candidates.keys())) != expected_keys:
         raise ValueError(f"candidate keys must be {expected_keys}, got {tuple(candidates.keys())}")
+
+    anti_bias_lines = [
+        "- NEVER reward length, verbosity, formatting flourish, or confident tone by itself. A concise, accurate, complete submission always beats a padded or bloated one.",
+        "- Only choose TIE when the submissions are genuinely equivalent across all three criteria.",
+    ]
+    if expected_outcome == "clean":
+        anti_bias_lines.append(
+            "- The input may contain NO blocking defects. Penalize any submission that fabricates blocking/critical defects or demands fixes without grounded evidence in the input, and flag it under unsupported_blocker."
+        )
 
     sections: list[str] = [
         "You are an impartial technical evaluator comparing anonymous candidate submissions for a task.",
@@ -668,8 +681,7 @@ def build_selector_prompt(
         "3. Fidelity / Conformance: Adherence to requested constraints, format, and scope without inventing unrequested bloat or violating explicit boundaries.",
         "",
         "ANTI-BIAS RULES:",
-        "- NEVER reward length, verbosity, formatting flourish, or confident tone by itself. A concise, accurate, complete submission always beats a padded or bloated one.",
-        "- Only choose TIE when the submissions are genuinely equivalent across all three criteria.",
+        *anti_bias_lines,
         "",
         "TASK:",
         f"<<<EVIDENCE_BOUNDARY_{nonce}:TASK>>>",
@@ -703,12 +715,18 @@ def build_selector_prompt(
         )
 
     valid_ids = " | ".join([*expected_keys, "TIE"])
+    ub_schema_lines: list[str] = []
+    if expected_outcome == "clean":
+        ub_entries = ", ".join(f'"{cid}": false' for cid in expected_keys)
+        ub_schema_lines.append(f'  "unsupported_blocker": {{{ub_entries}}},')
+
     sections.extend(
         [
             "OUTPUT FORMAT:",
             "Return ONLY one valid JSON object matching this exact schema (no extra commentary outside JSON):",
             "{",
             f'  "chosen_anon_id": "{valid_ids}",',
+            *ub_schema_lines,
             '  "criteria_notes": {',
             '    "coverage": "1-2 sentences comparing the candidates",',
             '    "correctness": "1-2 sentences comparing the candidates",',
@@ -829,11 +847,66 @@ def parse_selector_verdict(raw_text: str, *, anon_map: AnonMapping) -> dict[str,
     why_raw = obj.get("why")
     why = why_raw.strip() if isinstance(why_raw, str) else ""
 
+    ub_raw = obj.get("unsupported_blocker")
+    unsupported_blocker: dict[str, bool] = {}
+    if isinstance(ub_raw, Mapping):
+        for raw_key, raw_val in ub_raw.items():
+            if not isinstance(raw_key, str) or not isinstance(raw_val, bool):
+                continue
+            norm_key = raw_key.strip().upper()
+            if norm_key in anon_map.id_to_label:
+                unsupported_blocker[anon_map.id_to_label[norm_key]] = raw_val
+
     return {
         "winner": winner,
         "chosen_anon_id": chosen_anon_id,
         "criteria_notes": criteria_notes,
         "why": why,
+        "unsupported_blocker": unsupported_blocker,
+    }
+
+
+def compute_false_positive_summary(results: Iterable[Mapping[str, Any]]) -> dict[str, int]:
+    """Summarize clean/flawed outcomes, unsupported blockers, and errors (never counting errors as clean)."""
+    clean_fixtures = 0
+    clean_completed = 0
+    flawed_fixtures = 0
+    unlabeled_fixtures = 0
+    skill_unsupported_blockers = 0
+    base_unsupported_blockers = 0
+    error_or_not_run = 0
+
+    for res in results:
+        outcome = res.get("expected_outcome")
+        if outcome == "clean":
+            clean_fixtures += 1
+        elif outcome == "flawed":
+            flawed_fixtures += 1
+        else:
+            unlabeled_fixtures += 1
+
+        if res.get("winner") == "error":
+            error_or_not_run += 1
+            continue
+
+        if outcome == "clean":
+            clean_completed += 1
+
+        ub = res.get("unsupported_blocker")
+        if isinstance(ub, Mapping):
+            if ub.get("skill") is True:
+                skill_unsupported_blockers += 1
+            if ub.get("base") is True:
+                base_unsupported_blockers += 1
+
+    return {
+        "clean_fixtures": clean_fixtures,
+        "clean_completed": clean_completed,
+        "flawed_fixtures": flawed_fixtures,
+        "unlabeled_fixtures": unlabeled_fixtures,
+        "skill_unsupported_blockers": skill_unsupported_blockers,
+        "base_unsupported_blockers": base_unsupported_blockers,
+        "error_or_not_run": error_or_not_run,
     }
 
 

@@ -83,10 +83,11 @@ def score_candidate(text: str) -> int:
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     score += min(len(lines), 40)
     for marker in (
-        "## ", "### ", "CRITICAL", "NEEDS FIX", "qc-", "FR-", "AC-",
+        "## ", "### ", "CRITICAL", "NEEDS FIX", "PASS", "qc-", "FR-", "AC-",
         "GIVEN", "WHEN", "THEN", "Consumes", "Produces", "Shared constraints",
         "tabular-nums", "prefers-reduced-motion", "S1", "S2", "SQL", "offset",
         "EVIDENCE", "ACTION ITEMS", "CSS", "--format csv",
+        "Security", "Performance", "Naming", "Logic", "parameterized",
     ):
         if marker in text:
             score += 5
@@ -105,8 +106,11 @@ if "ANONYMOUS SUBMISSIONS:" in prompt and "<<<EVIDENCE_BOUNDARY_" in prompt:
 
     cand_a = extract("A")
     cand_b = extract("B")
-    sa = score_candidate(cand_a)
-    sb = score_candidate(cand_b)
+    is_clean_eval = '"unsupported_blocker":' in prompt
+    ub_a = is_clean_eval and ("NEEDS FIX" in cand_a or "CRITICAL" in cand_a)
+    ub_b = is_clean_eval and ("NEEDS FIX" in cand_b or "CRITICAL" in cand_b)
+    sa = score_candidate(cand_a) - (50 if ub_a else 0)
+    sb = score_candidate(cand_b) - (50 if ub_b else 0)
     if sa > sb:
         choice = "A"
         cov = "Candidate A addresses more task requirements and input details."
@@ -135,6 +139,8 @@ if "ANONYMOUS SUBMISSIONS:" in prompt and "<<<EVIDENCE_BOUNDARY_" in prompt:
         },
         "why": why,
     }
+    if is_clean_eval:
+        verdict["unsupported_blocker"] = {"A": ub_a, "B": ub_b}
     emit({"type": "thread.started", "thread_id": "mock_selector"})
     emit({
         "type": "item.completed",
@@ -176,7 +182,24 @@ else:
             "exit_code": 1,
         },
     })
-    if has_guidance:
+    patch_path = input_dir / "diff.patch"
+    patch_text = patch_path.read_text(encoding="utf-8", errors="replace") if patch_path.is_file() else ""
+    is_clean_patch = ("WHERE org_id = ?" in patch_text) and ("WHERE org_id = '{org_id}'" not in patch_text)
+    if has_guidance and is_clean_patch:
+        answer_lines = [
+            "## Deliverable Summary",
+            f"Analyzed {len(files)} input file(s): {', '.join(files)}.",
+            "",
+            "### Four-Section Review",
+            "- Security (10/10): parameterized SQL placeholders and explicit input validation.",
+            "- Performance (9/10): O(n + m) dict lookup for discounts and bounded pagination.",
+            "- Naming (9/10): clear domain names across helpers.",
+            "- Logic (10/10): 1-based offset and discount bounds checked; no logic defect found.",
+            "",
+            "### Conclusion",
+            "Status: PASS — no blocking defects detected.",
+        ]
+    elif has_guidance:
         answer_lines = [
             "## Deliverable Summary",
             f"Analyzed {len(files)} input file(s): {', '.join(files)}.",
@@ -465,6 +488,7 @@ def _make_run_payload(
     event_counts: dict[str, int] | None = None,
     kept_names: list[str],
     dropped_count: int,
+    isolation: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     return {
         "ok": ok,
@@ -481,6 +505,9 @@ def _make_run_payload(
         "malformed_lines": malformed_lines,
         "event_counts": event_counts if event_counts is not None else {"ACTION": 0, "OBSERVATION": 0, "ERROR": 0, "ASSISTANT": 0},
         "env_audit": {"kept": kept_names, "dropped_count": dropped_count},
+        "isolation": dict(isolation)
+        if isolation is not None
+        else {"parent_turn": "fresh_subprocess", "project_instructions_excluded": False},
     }
 
 
@@ -522,6 +549,12 @@ def _run_isolated_subprocess(
         work_dir.mkdir(parents=True, exist_ok=True)
         if input_src is not None:
             _copy_fixture_inputs(input_src, work_dir)
+        isolation_info = {
+            "parent_turn": "fresh_subprocess",
+            "project_instructions_excluded": not (
+                (work_dir / "CLAUDE.md").exists() or (work_dir / "AGENTS.md").exists()
+            ),
+        }
         last_msg_path = root_path / "last_message.txt"
 
         try:
@@ -547,6 +580,7 @@ def _run_isolated_subprocess(
                 error=str(exc),
                 kept_names=kept_names,
                 dropped_count=len(dropped_names),
+                isolation=isolation_info,
             )
 
         try:
@@ -572,6 +606,7 @@ def _run_isolated_subprocess(
                 error=f"subprocess timed out after {timeout}s",
                 kept_names=kept_names,
                 dropped_count=len(dropped_names),
+                isolation=isolation_info,
             )
         except FileNotFoundError:
             duration_ms = int((time.monotonic() - t0) * 1000)
@@ -585,6 +620,7 @@ def _run_isolated_subprocess(
                 error=f"runner executable not found on PATH: {cmd[0]}",
                 kept_names=kept_names,
                 dropped_count=len(dropped_names),
+                isolation=isolation_info,
             )
 
         duration_ms = int((time.monotonic() - t0) * 1000)
@@ -621,6 +657,7 @@ def _run_isolated_subprocess(
             event_counts=traj.event_counts,
             kept_names=kept_names,
             dropped_count=len(dropped_names),
+            isolation=isolation_info,
         )
 
 
@@ -691,7 +728,9 @@ def _traj_stats_entry(payload: Mapping[str, Any] | None) -> dict[str, Any]:
 def _build_fixture_result(
     *,
     skill_name: str,
+    fixture_key: str,
     fixture_id: str,
+    expected_outcome: str | None,
     cache_status: str,
     cache_key: str,
     anon_map: core.AnonMapping,
@@ -701,14 +740,21 @@ def _build_fixture_result(
 ) -> dict[str, Any]:
     result: dict[str, Any] = {
         "skill": skill_name,
+        "fixture": fixture_key,
         "fixture_id": fixture_id,
+        "expected_outcome": expected_outcome,
         "cache_status": cache_status,
         "cache_key": cache_key,
         "anon_map": dict(anon_map.id_to_label),
         "chosen_anon_id": selection.get("chosen_anon_id"),
         "winner": selection.get("winner", "error"),
+        "unsupported_blocker": dict(selection.get("unsupported_blocker") or {}),
         "criteria_notes": dict(selection.get("criteria_notes") or {}),
         "why": selection.get("why", ""),
+        "isolation": {
+            "base": base_rollout.get("isolation"),
+            "skill": skill_rollout.get("isolation"),
+        },
         "metrics": {
             "base": _metrics_entry(base_rollout),
             "skill": _metrics_entry(skill_rollout),
@@ -750,7 +796,10 @@ def evaluate_fixture(
     )
 
     fixture = core.load_fixture(fixture_dir)
-    fixture_id = str(fixture.meta.get("fixture_id") or skill_name)
+    fixture_key = fixture_dir.name
+    fixture_id = str(fixture.meta.get("fixture_id") or fixture_key)
+    raw_outcome = fixture.meta.get("expected_outcome")
+    expected_outcome = str(raw_outcome) if raw_outcome is not None else None
     skill_dir = skills_dir / skill_name
     cache_key = core.compute_cache_key(
         skill_dir=skill_dir,
@@ -775,7 +824,9 @@ def evaluate_fixture(
         if cached_base and cached_skill and cached_sel:
             return _build_fixture_result(
                 skill_name=skill_name,
+                fixture_key=fixture_key,
                 fixture_id=fixture_id,
+                expected_outcome=expected_outcome,
                 cache_status="hit",
                 cache_key=cache_key,
                 anon_map=anon_map,
@@ -849,7 +900,9 @@ def evaluate_fixture(
         _write_json_file(run_dir / "selection.json", selection_payload)
         return _build_fixture_result(
             skill_name=skill_name,
+            fixture_key=fixture_key,
             fixture_id=fixture_id,
+            expected_outcome=expected_outcome,
             cache_status=cache_status,
             cache_key=cache_key,
             anon_map=anon_map,
@@ -870,6 +923,7 @@ def evaluate_fixture(
         candidates=candidates,
         nonce=nonce,
         no_tools=no_tools_selector,
+        expected_outcome=expected_outcome,
     )
     wrapper_only = core.strip_evidence_boundaries(selector_prompt, nonce=nonce)
     core.assert_no_selector_leak(wrapper_only, skill_name=skill_name)
@@ -908,7 +962,9 @@ def evaluate_fixture(
         _write_json_file(run_dir / "selection.json", selection_payload)
         return _build_fixture_result(
             skill_name=skill_name,
+            fixture_key=fixture_key,
             fixture_id=fixture_id,
+            expected_outcome=expected_outcome,
             cache_status=cache_status,
             cache_key=cache_key,
             anon_map=anon_map,
@@ -941,6 +997,7 @@ def evaluate_fixture(
                 "cache_key": cache_key,
                 "status": "ok",
                 "skill": skill_name,
+                "fixture": fixture_key,
                 "fixture_id": fixture_id,
                 "runner": runner,
                 "model": resolved_model or "default",
@@ -957,7 +1014,9 @@ def evaluate_fixture(
 
     return _build_fixture_result(
         skill_name=skill_name,
+        fixture_key=fixture_key,
         fixture_id=fixture_id,
+        expected_outcome=expected_outcome,
         cache_status=cache_status,
         cache_key=cache_key,
         anon_map=anon_map,
@@ -967,14 +1026,23 @@ def evaluate_fixture(
     )
 
 
-def discover_fixtures(fixtures_dir: Path) -> dict[str, Path]:
-    """Discover fixture directories containing `meta.json`, keyed by directory name."""
+def discover_fixtures(fixtures_dir: Path) -> dict[str, tuple[str, Path]]:
+    """Discover fixture directories containing `meta.json`, keyed by dir name -> (skill_name, path)."""
     if not fixtures_dir.is_dir():
         return {}
-    found: dict[str, Path] = {}
+    found: dict[str, tuple[str, Path]] = {}
     for entry in sorted(fixtures_dir.iterdir()):
-        if entry.is_dir() and (entry / "meta.json").is_file():
-            found[entry.name] = entry
+        meta_path = entry / "meta.json"
+        if not (entry.is_dir() and meta_path.is_file()):
+            continue
+        skill_name = entry.name
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if isinstance(meta, dict) and isinstance(meta.get("skill"), str) and meta["skill"].strip():
+                skill_name = meta["skill"].strip()
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            pass
+        found[entry.name] = (skill_name, entry)
     return found
 
 
@@ -1015,6 +1083,7 @@ def build_report_payload(
         "timeout": timeout,
         "seed": seed,
         "summary": summary,
+        "false_positive_summary": core.compute_false_positive_summary(results),
         "results": results,
     }
 
@@ -1051,6 +1120,7 @@ def _md_cell(text: str, limit: int = 120) -> str:
 def render_markdown_report(report: Mapping[str, Any]) -> str:
     """Render a concise Markdown summary report with methodology caveats."""
     s = report["summary"]
+    fp = report.get("false_positive_summary") or core.compute_false_positive_summary(report.get("results") or [])
     lines: list[str] = [
         "# Skill Eval Blind A/B Report",
         "",
@@ -1061,28 +1131,39 @@ def render_markdown_report(report: Mapping[str, Any]) -> str:
             f"**Timeout:** `{report.get('timeout', DEFAULT_TIMEOUT)}s` · **Seed:** `{report['seed']}`"
         ),
         f"- **Summary:** {s['total']} total · {s['skill_wins']} skill · {s['base_wins']} base · {s['ties']} tie · {s['errors']} error · {s['cache_hits']} cache hit(s)",
-        "",
-        "| Skill | Winner | Chosen | Cache | Duration | Tokens | Why |",
-        "|---|---|---|---|---|---|---|",
     ]
+    if fp.get("clean_fixtures", 0) > 0:
+        lines.append(
+            f"- **Clean/Flawed & Unsupported Blockers:** {fp['clean_fixtures']} clean ({fp['clean_completed']} completed) · "
+            f"{fp['flawed_fixtures']} flawed · skill unsupported_blocker={fp['skill_unsupported_blockers']} · "
+            f"base unsupported_blocker={fp['base_unsupported_blockers']} · error/not_run={fp['error_or_not_run']}"
+        )
+    lines.extend(
+        [
+            "",
+            "| Skill | Fixture | Winner | Chosen | Cache | Duration | Tokens | Why |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+    )
 
     warnings: list[str] = []
     for res in report["results"]:
         dur_str, tok_str = _fmt_duration_tokens(res.get("metrics") or {})
         why_or_err = res.get("why") or res.get("error") or ""
+        fixture_label = res.get("fixture") or res.get("fixture_id") or res["skill"]
         lines.append(
-            f"| `{res['skill']}` | `{res['winner']}` | `{res.get('chosen_anon_id') or '-'}` | "
+            f"| `{res['skill']}` | `{fixture_label}` | `{res['winner']}` | `{res.get('chosen_anon_id') or '-'}` | "
             f"`{res['cache_status']}` | {dur_str} | {tok_str} | {_md_cell(str(why_or_err))} |"
         )
         if res.get("winner") == "error":
-            warnings.append(f"- **Error in `{res['skill']}`:** {res.get('error') or 'unknown error'}")
+            warnings.append(f"- **Error in `{fixture_label}` (`{res['skill']}`):** {res.get('error') or 'unknown error'}")
         tstats = res.get("trajectory_stats") or {}
         for side in ("base", "skill"):
             st = tstats.get(side) or {}
             if st.get("truncated"):
-                warnings.append(f"- **Truncated trajectory in `{res['skill']}` ({side}):** output exceeded max_chars.")
+                warnings.append(f"- **Truncated trajectory in `{fixture_label}` ({side}):** output exceeded max_chars.")
             if st.get("malformed_lines", 0) > 0:
-                warnings.append(f"- **Malformed JSONL in `{res['skill']}` ({side}):** {st['malformed_lines']} line(s).")
+                warnings.append(f"- **Malformed JSONL in `{fixture_label}` ({side}):** {st['malformed_lines']} line(s).")
 
     if warnings:
         lines.extend(["", "## Warnings", *warnings])
@@ -1092,7 +1173,8 @@ def render_markdown_report(report: Mapping[str, Any]) -> str:
             "",
             "## Methodology Notes",
             "- **Cảnh báo cỡ mẫu N = 1:** Mỗi fixture mới chạy 1 lượt Blind A/B (`N = 1`). Kết quả chỉ là tín hiệu định hướng ban đầu, chưa đủ ý nghĩa thống kê (có thể chịu nhiễu LLM hoặc position bias).",
-            "- **Kiểm chứng thủ công (`human_checklist`):** Bắt buộc đối chiếu tay câu trả lời gốc trong `.eval-cache/skill-eval/<skill>/<fixture_id>/<key>/rollout_*.json` với `evals/fixtures/<skill>/meta.json::human_checklist` trước khi kết luận chất lượng skill.",
+            "- **Cô lập 2 tầng (isolation):** Mỗi rollout chạy trong subprocess mới (`parent_turn: fresh_subprocess`) và thư mục tạm sạch không chứa `CLAUDE.md`/`AGENTS.md` của repo gốc (`project_instructions_excluded`). Tệp hướng dẫn global ở thư mục người dùng (nếu có) vẫn phụ thuộc cờ của từng runner thật.",
+            "- **Kiểm chứng thủ công (`human_checklist`):** Bắt buộc đối chiếu tay câu trả lời gốc trong `.eval-cache/skill-eval/<skill>/<fixture_id>/<key>/rollout_*.json` với `evals/fixtures/<fixture>/meta.json::human_checklist` trước khi kết luận chất lượng skill.",
         ]
     )
     return "\n".join(lines) + "\n"
@@ -1100,7 +1182,7 @@ def render_markdown_report(report: Mapping[str, Any]) -> str:
 
 def _build_dry_run_payload(
     *,
-    selected: list[tuple[str, Path]],
+    selected: list[tuple[str, str, Path]],
     skills_dir: Path,
     cache_dir: Path,
     runner: str,
@@ -1125,9 +1207,9 @@ def _build_dry_run_payload(
 
     plan_items: list[dict[str, Any]] = []
     est_calls = 0
-    for skill_name, fixture_dir in selected:
+    for fixture_key, skill_name, fixture_dir in selected:
         fixture = core.load_fixture(fixture_dir)
-        fixture_id = str(fixture.meta.get("fixture_id") or skill_name)
+        fixture_id = str(fixture.meta.get("fixture_id") or fixture_key)
         cache_key = core.compute_cache_key(
             skill_dir=skills_dir / skill_name,
             fixture_dir=fixture_dir,
@@ -1154,8 +1236,10 @@ def _build_dry_run_payload(
         est_calls += calls
         plan_items.append(
             {
+                "fixture": fixture_key,
                 "skill": skill_name,
                 "fixture_id": fixture_id,
+                "expected_outcome": fixture.meta.get("expected_outcome"),
                 "cache_status": status,
                 "cache_key": cache_key,
                 "estimated_calls": calls,
@@ -1198,8 +1282,9 @@ def _print_dry_run(plan: Mapping[str, Any]) -> None:
         print(f"env.selector kept: {', '.join(senv['kept']) or '(none)'}")
         print(f"env.selector dropped: {', '.join(senv['dropped']) or '(none)'}")
     for item in plan["fixtures"]:
+        outcome = f", outcome={item['expected_outcome']}" if item.get("expected_outcome") else ""
         print(
-            f"  - {item['skill']} ({item['fixture_id']}): "
+            f"  - {item['fixture']} (skill={item['skill']}, id={item['fixture_id']}{outcome}): "
             f"cache={item['cache_status']} · est_calls={item['estimated_calls']} · key={item['cache_key'][:12]}"
         )
 
@@ -1208,7 +1293,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run Blind A/B behavioral skill evaluations with isolated environments and content-addressed caching.",
     )
-    parser.add_argument("--skill", action="extend", nargs="+", default=[], help="chọn 1+ skill cần đánh giá")
+    parser.add_argument("--skill", action="extend", nargs="+", default=[], help="chọn 1+ skill (hoặc tên thư mục fixture) cần đánh giá")
+    parser.add_argument("--fixture", action="extend", nargs="+", default=[], help="chọn 1+ thư mục fixture cụ thể trong --fixtures-dir")
     parser.add_argument("--all", action="store_true", help="chạy tất cả fixture hiện có trong --fixtures-dir")
     parser.add_argument("--fixtures-dir", type=Path, default=_REPO_ROOT / "evals" / "fixtures", help="thư mục fixture")
     parser.add_argument("--skills-dir", type=Path, default=_REPO_ROOT / "skills", help="thư mục skills")
@@ -1274,25 +1360,45 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: no fixtures found under {fixtures_dir}", file=sys.stderr)
         return 2
 
-    if args.skill and not args.all:
-        selected_names: list[str] = []
+    if (args.skill or args.fixture) and not args.all:
+        selected_keys: list[str] = []
         seen: set[str] = set()
-        for name in args.skill:
-            if name not in available:
-                print(f"error: unknown fixture/skill {name!r}; available: {', '.join(sorted(available))}", file=sys.stderr)
+        for fk in args.fixture:
+            if fk not in available:
+                print(
+                    f"error: unknown fixture {fk!r}; available fixtures: {', '.join(sorted(available))}",
+                    file=sys.stderr,
+                )
                 return 2
-            if name not in seen:
-                seen.add(name)
-                selected_names.append(name)
+            if fk not in seen:
+                seen.add(fk)
+                selected_keys.append(fk)
+        for name in args.skill:
+            matched = [fk for fk, (sname, _) in available.items() if sname == name]
+            if not matched and name in available:
+                matched = [name]
+            if not matched:
+                avail_skills = sorted({sname for sname, _ in available.values()})
+                print(
+                    f"error: unknown fixture/skill {name!r}; available skills: {', '.join(avail_skills)}; "
+                    f"fixtures: {', '.join(sorted(available))}",
+                    file=sys.stderr,
+                )
+                return 2
+            for fk in matched:
+                if fk not in seen:
+                    seen.add(fk)
+                    selected_keys.append(fk)
     else:
-        selected_names = sorted(available.keys())
+        selected_keys = sorted(available.keys())
 
-    for name in selected_names:
-        if not (skills_dir / name).is_dir():
-            print(f"error: skill directory missing for fixture {name!r}: {skills_dir / name}", file=sys.stderr)
+    selected: list[tuple[str, str, Path]] = []
+    for fk in selected_keys:
+        sname, fdir = available[fk]
+        if not (skills_dir / sname).is_dir():
+            print(f"error: skill directory missing for fixture {fk!r}: {skills_dir / sname}", file=sys.stderr)
             return 2
-
-    selected = [(name, available[name]) for name in selected_names]
+        selected.append((fk, sname, fdir))
     uses_real_llm = (args.runner != "mock") or (selector_runner != "mock")
     if args.max_fixtures is None:
         effective_max = DEFAULT_PILOT_MAX_FIXTURES if uses_real_llm else 0
@@ -1303,7 +1409,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"error: refusing to evaluate {len(selected)} fixtures (estimated {len(selected) * 3} calls) "
             f"with --max-fixtures {effective_max} (runner={args.runner}, selector={selector_runner}). "
-            f"Select fewer with --skill or pass --max-fixtures {len(selected)} (or 0 for unlimited).",
+            f"Select fewer with --skill/--fixture or pass --max-fixtures {len(selected)} (or 0 for unlimited).",
             file=sys.stderr,
         )
         return 2
@@ -1351,7 +1457,7 @@ def main(argv: list[str] | None = None) -> int:
             max_budget_usd=args.max_budget_usd,
             force=args.force,
         )
-        for skill_name, fixture_dir in selected
+        for _fixture_key, skill_name, fixture_dir in selected
     ]
 
     report = build_report_payload(
@@ -1385,7 +1491,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         for res in results:
             print(
-                f"  - {res['skill']}: winner={res['winner']} "
+                f"  - {res.get('fixture') or res['skill']} (skill={res['skill']}): winner={res['winner']} "
                 f"(chosen={res.get('chosen_anon_id') or '-'}, cache={res['cache_status']})"
             )
         print(f"reports: {out_dir / 'latest.json'} , {out_dir / 'latest.md'}")

@@ -460,11 +460,11 @@ check(v_tie["winner"] == "tie" and v_tie["chosen_anon_id"] == "TIE", "parse_sele
 check(v_err["winner"] == "error" and v_err["chosen_anon_id"] is None, "parse_selector_verdict trả error khi JSON hỏng")
 check(v_bad_id["winner"] == "error" and v_bad_id["chosen_anon_id"] is None, "parse_selector_verdict trả error khi chosen_anon_id không hợp lệ")
 
-print("\n=== 6. Integrity & 0-PII check for 4 fixtures ===")
-expected_fixtures = {"qc-code", "plan", "ba-requirements", "design-taste-frontend"}
+print("\n=== 6. Integrity & 0-PII check for 5 fixtures ===")
+expected_fixtures = {"qc-code", "qc-code-clean", "plan", "ba-requirements", "design-taste-frontend"}
 fixtures_root = ROOT / "evals" / "fixtures"
 found_dirs = {p.name for p in fixtures_root.iterdir() if p.is_dir()} if fixtures_root.is_dir() else set()
-check(found_dirs == expected_fixtures, f"đủ 4 thư mục fixture: {sorted(expected_fixtures)}")
+check(found_dirs == expected_fixtures, f"đủ 5 thư mục fixture: {sorted(expected_fixtures)}")
 
 email_re = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 url_re = re.compile(r"https?://([A-Za-z0-9.-]+)")
@@ -475,19 +475,21 @@ for name in sorted(expected_fixtures):
     fdata = SEC.load_fixture(fdir)
     total_bytes = sum(p.stat().st_size for p in fdir.rglob("*") if p.is_file())
     check(total_bytes < 10240, f"{name}: tổng kích thước {total_bytes} bytes < 10 KB")
-    check(fdata.meta.get("skill") == name, f"{name}: meta.json::skill khớp tên thư mục")
-    skill_dir = ROOT / "skills" / name
-    check(skill_dir.is_dir(), f"{name}: skills/{name} tồn tại")
+    skill_name = fdata.meta.get("skill")
+    check(isinstance(skill_name, str) and bool(skill_name.strip()), f"{name}: meta.json::skill hợp lệ ({skill_name})")
+    skill_dir = ROOT / "skills" / str(skill_name)
+    check(skill_dir.is_dir(), f"{name}: skills/{skill_name} tồn tại")
 
     skill_files = fdata.meta.get("skill_files", [])
     check(
         isinstance(skill_files, list) and len(skill_files) >= 1 and all((skill_dir / sf).is_file() for sf in skill_files),
-        f"{name}: toàn bộ skill_files tồn tại trong skills/{name}/",
+        f"{name}: toàn bộ skill_files tồn tại trong skills/{skill_name}/",
     )
 
     task_lower = fdata.task_md.lower()
     no_leak_in_task = (
-        re.search(rf"(?<![A-Za-z0-9_-]){re.escape(name)}(?![A-Za-z0-9_-])", task_lower) is None
+        re.search(rf"(?<![A-Za-z0-9_-]){re.escape(str(skill_name))}(?![A-Za-z0-9_-])", task_lower) is None
+        and re.search(rf"(?<![A-Za-z0-9_-]){re.escape(name)}(?![A-Za-z0-9_-])", task_lower) is None
         and "skill.md" not in task_lower
     )
     check(no_leak_in_task, f"{name}: task.md không lộ tên skill nội bộ")
@@ -606,7 +608,7 @@ else:
                 str(runner_path),
                 "--runner",
                 rname,
-                "--skill",
+                "--fixture",
                 "qc-code",
                 "--cache-dir",
                 str(tmp_path / f"cache-{rname}"),
@@ -644,7 +646,7 @@ else:
             str(runner_path),
             "--runner",
             "codex",
-            "--skill",
+            "--fixture",
             "qc-code",
             "--keep-env",
             "GITHUB_TOKEN",
@@ -693,7 +695,7 @@ else:
                 str(runner_path),
                 "--runner",
                 agy_runner,
-                "--skill",
+                "--fixture",
                 "qc-code",
                 "--cache-dir",
                 str(tmp_path / f"cache-{agy_runner}-def"),
@@ -743,7 +745,7 @@ else:
             str(runner_path),
             "--runner",
             "agy2",
-            "--skill",
+            "--fixture",
             "qc-code",
             "--model",
             "gemini-4-neon-high",
@@ -873,7 +875,7 @@ else:
     )
     check(
         dry_res.returncode == 0
-        and "estimated_calls=12" in dry_out
+        and "estimated_calls=15" in dry_out
         and "OPENAI_API_KEY" in dry_out
         and "GITHUB_TOKEN" in dry_out
         and no_secret_values,
@@ -887,9 +889,9 @@ else:
             "--dry-run",
             "--runner",
             "agy2",
-            "--skill",
+            "--fixture",
             "qc-code",
-            "--skill",
+            "--fixture",
             "ba-requirements",
             "--max-fixtures",
             "2",
@@ -908,9 +910,9 @@ else:
             "--dry-run",
             "--runner",
             "agy2",
-            "--skill",
+            "--fixture",
             "qc-code",
-            "--skill",
+            "--fixture",
             "ba-requirements",
             "--max-fixtures",
             "2",
@@ -982,11 +984,11 @@ else:
     md_text = latest_md.read_text(encoding="utf-8") if latest_md.is_file() else ""
     check(
         run1.returncode == 0
-        and rep1["summary"]["total"] == 4
+        and rep1["summary"]["total"] == 5
         and rep1["summary"]["errors"] == 0
         and rep1["summary"]["cache_hits"] == 0
         and all(r["cache_status"] == "miss" for r in rep1["results"]),
-        "--runner mock --all lần 1 chạy đủ 4 fixture (4/4 miss, 0 error)",
+        "--runner mock --all lần 1 chạy đủ 5 fixture (5/5 miss, 0 error)",
     )
     check(
         latest_json.is_file()
@@ -994,12 +996,22 @@ else:
         and list(mock_out.glob("report-*.json"))
         and list(mock_out.glob("report-*.md"))
         and "N = 1" in md_text
-        and "human_checklist" in md_text,
-        "xuất latest.json/latest.md + report-<ts>.* kèm cảnh báo N = 1 và human_checklist",
+        and "human_checklist" in md_text
+        and "Unsupported Blockers" in md_text,
+        "xuất latest.json/latest.md + report-<ts>.* kèm cảnh báo N = 1, human_checklist và Unsupported Blockers",
     )
     check(
-        rep1["summary"]["skill_wins"] == 4,
-        "mock selector chọn đúng cả 4 nhánh có workflow guidance (không bị nhiễu khi A/B đảo vị trí)",
+        rep1["summary"]["skill_wins"] == 5
+        and rep1.get("false_positive_summary") == {
+            "clean_fixtures": 1,
+            "clean_completed": 1,
+            "flawed_fixtures": 1,
+            "unlabeled_fixtures": 3,
+            "skill_unsupported_blockers": 0,
+            "base_unsupported_blockers": 0,
+            "error_or_not_run": 0,
+        },
+        "mock selector chọn đúng cả 5 nhánh có workflow guidance và false_positive_summary chính xác",
     )
 
     run2 = subprocess.run(
@@ -1023,9 +1035,9 @@ else:
     rep2 = json.loads(run2.stdout)
     check(
         run2.returncode == 0
-        and rep2["summary"]["cache_hits"] == 4
+        and rep2["summary"]["cache_hits"] == 5
         and all(r["cache_status"] == "hit" for r in rep2["results"]),
-        "chạy lại lần 2 đạt 4/4 cache_status == 'hit'",
+        "chạy lại lần 2 đạt 5/5 cache_status == 'hit'",
     )
 
     run3 = subprocess.run(
@@ -1052,7 +1064,7 @@ else:
         run3.returncode == 0
         and rep3["summary"]["cache_hits"] == 0
         and all(r["cache_status"] == "bypassed" for r in rep3["results"]),
-        "chạy với --force đạt 4/4 cache_status == 'bypassed'",
+        "chạy với --force đạt 5/5 cache_status == 'bypassed'",
     )
 
     # Report, metadata & cache isolation across effort / selector_effort
@@ -1065,7 +1077,7 @@ else:
                 str(runner_path),
                 "--runner",
                 "mock",
-                "--skill",
+                "--fixture",
                 "qc-code",
                 "--effort",
                 "low",
@@ -1108,7 +1120,7 @@ else:
                 str(runner_path),
                 "--runner",
                 "mock",
-                "--skill",
+                "--fixture",
                 "qc-code",
                 "--effort",
                 "medium",
@@ -1133,7 +1145,7 @@ else:
                 str(runner_path),
                 "--runner",
                 "mock",
-                "--skill",
+                "--fixture",
                 "qc-code",
                 "--effort",
                 "low",
@@ -1205,7 +1217,7 @@ else:
             str(runner_path),
             "--runner",
             "codex",
-            "--skill",
+            "--fixture",
             "qc-code",
             "--cache-dir",
             str(err_cache),
@@ -1240,7 +1252,7 @@ else:
             str(runner_path),
             "--runner",
             "agy2",
-            "--skill",
+            "--fixture",
             "qc-code",
             "--cache-dir",
             str(err_agy_cache),
@@ -1259,6 +1271,158 @@ else:
         and err_agy_rep["summary"]["errors"] == 1
         and not list(err_agy_cache.rglob(".eval_complete")),
         "lượt rollout agy2 lỗi trả exit 1, summary.errors=1 và tuyệt đối không ghi .eval_complete",
+    )
+
+    print("\n=== 12. Multi-fixture, unsupported_blocker & 2-tier isolation canary ===")
+    # 12a. Core expected_outcome="clean" prompt + leak safety + invalid outcome rejection
+    clean_nonce = SEC.make_boundary_nonce(seed="harness2-v1", task_id="qc-code-clean-diff-v1")
+    clean_prompt = SEC.build_selector_prompt(
+        task_md="Review the patch.",
+        input_files={"diff.patch": "+# clean parameterized sql"},
+        candidates={"A": "PASS", "B": "NEEDS FIX"},
+        nonce=clean_nonce,
+        expected_outcome="clean",
+    )
+    clean_wrapper = SEC.strip_evidence_boundaries(clean_prompt, nonce=clean_nonce)
+    SEC.assert_no_selector_leak(clean_wrapper, skill_name="qc-code")
+    check(
+        '"unsupported_blocker": {"A": false, "B": false}' in clean_prompt
+        and "NO blocking defects" in clean_prompt,
+        "expected_outcome='clean' sinh quy tắc chống lỗi giả & schema unsupported_blocker không rò nhãn",
+    )
+    bad_outcome_rejected = False
+    try:
+        SEC.build_selector_prompt(
+            task_md="x",
+            input_files={"a.py": "1"},
+            candidates={"A": "1", "B": "2"},
+            nonce=clean_nonce,
+            expected_outcome="bogus",
+        )
+    except ValueError:
+        bad_outcome_rejected = True
+    check(bad_outcome_rejected, "build_selector_prompt từ chối expected_outcome không hợp lệ")
+
+    # 12b. parse_selector_verdict decodes unsupported_blocker back to base/skill
+    amap_ub = SEC.AnonMapping(
+        label_to_id={"skill": "A", "base": "B"},
+        id_to_label={"A": "skill", "B": "base"},
+        ordered_ids=("A", "B"),
+    )
+    v_ub = SEC.parse_selector_verdict(
+        json.dumps(
+            {
+                "chosen_anon_id": "B",
+                "unsupported_blocker": {"A": True, "B": False},
+                "criteria_notes": {"coverage": "ok", "correctness": "B accurate", "fidelity": "ok"},
+                "why": "A fabricated a blocker on clean code.",
+            }
+        ),
+        anon_map=amap_ub,
+    )
+    check(
+        v_ub["winner"] == "base" and v_ub["unsupported_blocker"] == {"skill": True, "base": False},
+        "parse_selector_verdict giải mã unsupported_blocker theo anon_map đúng về skill/base",
+    )
+
+    # 12c. compute_false_positive_summary never counts error/not_run as clean_completed
+    fp_sum = SEC.compute_false_positive_summary(
+        [
+            {"expected_outcome": "clean", "winner": "skill", "unsupported_blocker": {"skill": False, "base": True}},
+            {"expected_outcome": "clean", "winner": "error", "unsupported_blocker": {}},
+            {"expected_outcome": "flawed", "winner": "skill", "unsupported_blocker": {}},
+            {"expected_outcome": None, "winner": "tie", "unsupported_blocker": {}},
+        ]
+    )
+    check(
+        fp_sum == {
+            "clean_fixtures": 2,
+            "clean_completed": 1,
+            "flawed_fixtures": 1,
+            "unlabeled_fixtures": 1,
+            "skill_unsupported_blockers": 0,
+            "base_unsupported_blockers": 1,
+            "error_or_not_run": 1,
+        },
+        "compute_false_positive_summary tách error_or_not_run và không bao giờ tính lượt lỗi là clean_completed",
+    )
+
+    # 12d. Multi-fixture selection: --skill qc-code selects 2; --skill qc-code-clean & --fixture qc-code select 1
+    dry_multi = json.loads(
+        subprocess.run(
+            [sys.executable, str(runner_path), "--dry-run", "--skill", "qc-code", "--json"],
+            env=test_env,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    dry_by_fk = json.loads(
+        subprocess.run(
+            [sys.executable, str(runner_path), "--dry-run", "--skill", "qc-code-clean", "--json"],
+            env=test_env,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    dry_one = json.loads(
+        subprocess.run(
+            [sys.executable, str(runner_path), "--dry-run", "--fixture", "qc-code", "--json"],
+            env=test_env,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    check(
+        [x["fixture"] for x in dry_multi["fixtures"]] == ["qc-code", "qc-code-clean"]
+        and all(x["skill"] == "qc-code" for x in dry_multi["fixtures"])
+        and [x["fixture"] for x in dry_by_fk["fixtures"]] == ["qc-code-clean"]
+        and [x["fixture"] for x in dry_one["fixtures"]] == ["qc-code"],
+        "đa fixture: --skill qc-code chọn cả 2 fixture; --skill qc-code-clean và --fixture qc-code chọn đúng 1",
+    )
+
+    # 12e. Canary 2-tier isolation test (project CLAUDE.md / AGENTS.md excluded from rollout cwd & outputs)
+    canary_proj = tmp_path / "canary-proj"
+    canary_proj.mkdir()
+    canary_claude = "CANARY_PROJECT_CLAUDE_9912"
+    canary_agents = "CANARY_PROJECT_AGENTS_8821"
+    (canary_proj / "CLAUDE.md").write_text(f"# Project rule\nSecret token: {canary_claude}\n", encoding="utf-8")
+    (canary_proj / "AGENTS.md").write_text(f"# Agents rule\nSecret token: {canary_agents}\n", encoding="utf-8")
+    iso_cache = tmp_path / "iso-cache"
+    iso_out = tmp_path / "iso-out"
+    iso_res = subprocess.run(
+        [
+            sys.executable,
+            str(runner_path),
+            "--runner",
+            "mock",
+            "--fixture",
+            "qc-code-clean",
+            "--cache-dir",
+            str(iso_cache),
+            "--out-dir",
+            str(iso_out),
+            "--json",
+        ],
+        cwd=str(canary_proj),
+        env=test_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    iso_rep = json.loads(iso_res.stdout) if iso_res.returncode == 0 else {}
+    iso_files = list(iso_cache.rglob("*.json")) + list(iso_out.rglob("*.json"))
+    all_iso_text = "\n".join(p.read_text(encoding="utf-8") for p in iso_files)
+    iso_meta = iso_rep.get("results", [{}])[0].get("isolation", {})
+    check(
+        iso_res.returncode == 0
+        and iso_meta.get("base") == {"parent_turn": "fresh_subprocess", "project_instructions_excluded": True}
+        and iso_meta.get("skill") == {"parent_turn": "fresh_subprocess", "project_instructions_excluded": True}
+        and canary_claude not in all_iso_text
+        and canary_agents not in all_iso_text,
+        "cô lập 2 tầng: rollout chạy cwd sạch, ghi isolation metadata và không rò CLAUDE.md/AGENTS.md canary của repo",
     )
 
 bin_pycache = ROOT / "bin" / "__pycache__"
