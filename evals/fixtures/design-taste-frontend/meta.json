@@ -4,7 +4,7 @@
   "description": "Single-file internal Webhook Delivery Inspector tool brief in Vietnamese testing tool-first opening screen, tabular-nums, Vietnamese line-height, and anti-clutter rules",
   "skill_files": [
     "SKILL.md",
-    "references/format-and-clutter-rules.md"
+    "references/defect-checks.md"
   ],
   "human_checklist": [
     "Mở thẳng vào không gian công cụ và bảng log giao nhận ở màn hình đầu tiên (không đặt hero banner marketing 100vh)",

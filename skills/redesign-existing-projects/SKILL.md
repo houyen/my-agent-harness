@@ -7,6 +7,8 @@ description: Restyle an existing website or app without breaking behavior: find 
 
 Principle: **do not change behavior**. Each pass changes presentation only and has before/after screenshots.
 
+Read `~/.claude/taste/TASTE.md` first if it exists: approved entries there beat the defaults below. When the user corrects the look, use `learn-taste`.
+
 ## Workflow
 
 1. **Capture the current state** at 360, 768, and 1280 px with the browser tool the project allows. Save these as the baseline. If the tool lacks a capability, stop and ask.

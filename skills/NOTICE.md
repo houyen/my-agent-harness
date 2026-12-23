@@ -452,3 +452,12 @@ submit-position checks come from an audit made with this repository's own skill.
 The oracle, property-test and test-purpose guidance added to `tdd` (`SKILL.md`, `tests.md`) and `ba-test-design` (`SKILL.md`)
 draws on ideas from Alperen Keles, "A Better Vocabulary for Testing" (2025-08-16,
 https://alperenkeles.com/posts/vocab-for-testing/). The text was written for this repository; no text was copied.
+
+## design-taste-frontend update and learn-taste (2026-12-23)
+
+`design-taste-frontend/references/capture-review.md` and the new skill `learn-taste` adapt ideas from the projects below. The text was
+written for this repository; no text or code was copied, and none of their scripts or hooks were installed. Both skills stay under this
+repository's MIT License.
+
+- Nutlope/hallmark (MIT, commit `04977e15f3dfd6ee4b74c887dac3eb52665d6c92`): a reviewer who sees only captures.
+- emilkowalski/skills `learn-taste` (MIT, commit `82d613b20ae1ef6e8c1951232d8f8edabf784f95`): corrections into rules.
