@@ -26,5 +26,6 @@
   "wait-what": {"invoke": "/wait-what", "why": "nói lại ngắn gọn, đúng thuật ngữ", "phrases": ["không hiểu", "chưa hiểu", "nói lại đi", "wait what", "giải thích lại"]},
   "orca-handover": {"invoke": "/orca-handover", "why": "viết file bàn giao cho phiên khác", "phrases": ["viết bàn giao", "tạo file bàn giao", "viết handover", "write a handover", "sắp hết phiên", "để phiên sau làm tiếp", "ghi lại để mai"]},
   "agent-reach": {"invoke": "/agent-reach", "why": "đọc/tìm trên Reddit, X, YouTube, LinkedIn... (gửi truy vấn qua Exa/r.jina.ai)", "phrases": ["reddit", "twitter", "youtube", "bilibili", "xiaohongshu", "linkedin", "thảo luận cộng đồng", "người ta nói gì về"]},
-  "graph-mode": {"invoke": "/graph-mode", "why": "bắt mọi lập luận kết thúc ở chứng cứ xem được (nặng token)", "phrases": ["graph mode", "evidence mode", "dẫn chứng"]}
+  "graph-mode": {"invoke": "/graph-mode", "why": "bắt mọi lập luận kết thúc ở chứng cứ xem được (nặng token)", "phrases": ["graph mode", "evidence mode", "dẫn chứng"]},
+  "doc-drift": {"invoke": "/doc-drift", "why": "kiểm tra lệch giữa tài liệu thiết kế/README và mã nguồn (chỉ đọc)", "phrases": ["doc drift", "spec drift", "kiểm tra lệch tài liệu", "docs còn khớp code không", "tài liệu còn khớp code"]}
 }

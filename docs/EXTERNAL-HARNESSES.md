@@ -70,7 +70,24 @@ Mục "Chưa xác minh" ở cuối liệt kê những gì tôi chưa đọc, đ�
   1. Từ `memory-benchmark` (preload tại harness giảm độ trễ cộng thêm so với MCP tool call; lưu nguyên văn giữ độ chính xác cao hơn auto-extract): xây `bin/memory-preload.py` (nạp sẵn đoạn trích nguyên văn từ `self-docs/` theo prompt + `--check-fidelity`) và tích hợp vào `R19` trong `bin/harness-events.py` trước khi fallback sang `knowledgelib-nudge`.
   2. Từ `agents-build-their-own-tools` (tool tự tạo chỉ được tái sử dụng xuyên session khi vào startup skill catalog, nhưng *"A saved tool saves its bugs too"*): xây `bin/skill-promote.py` (`check` / `promote` / `history` / `rollback`) gác cổng tĩnh + red-team + chống script không có kiểm chứng, kèm snapshot phiên bản và rollback tức thì cùng cập nhật `SHA256SUMS`.
 
+## Khảo sát bổ sung: google/elephant-goldfish-model (2026-12-23)
+
+- **Thông tin cơ bản:** `google/elephant-goldfish-model` (EGM; 28.031 sao, 139 issue mở, bản phát hành `v0.2.0` ngày 2026-12-04, commit `main` `b60338cd` ngày 2026-12-22, giấy phép **Apache-2.0**). Là bộ plugin gồm 9 skill + 10 persona subagent + rubric cho quy trình thiết kế và review spec (*Elephant* giữ ngữ cảnh dài để viết/giải quyết; *Goldfish* là subagent ngữ cảnh sạch để phản biện 5 tầng).
+- **Phạm vi đã đọc:** `README.md`, cây tệp repo, `docs/designs/architecture.md`, `docs/harnesses.md`, `TESTING.md`, `skills/{egm-review,egm-review-loop,egm-resolve,egm-drift-report}/SKILL.md`, `agents/{comprehension,design_critic,implementation_readiness,synthesizer}.md`, `scripts/score_review_evals.py`, `tests/integration/test_claude.py`.
+- **Vì sao không cài nguyên bộ plugin:**
+  - Nặng token và chậm cho quy trình cá nhân: một vòng `/egm-review` đầy đủ chạy 5 tầng với 7–8 persona subagent (còn có chế độ chạy đôi A/B mỗi reviewer).
+  - Trùng vai trò trực tiếp với chuỗi skill gọn nhẹ sẵn có trong `my-agent-harness` (`grilling` / `propose` / `plan` / `qc-code`).
+  - Lớp đa-manifest (6–7 harness) và `Format Modules` (`classic` vs OpenSpec) dư thừa khi repo này đã giữ `policy.yaml` → `gen-converters.py` làm nguồn chân lý duy nhất. Ngoài ra `docs/harnesses.md` của EGM cũng ghi nhận trên Antigravity CLI (`agy`) subagent mặc định chỉ đọc nên `egm-synthesizer` không tự gọi subagent lồng nhau hay ghi file được.
+- **5 ý tưởng rút ra để viết lại độc lập cho `my-agent-harness`** (không sao chép văn bản hay mã; kế hoạch triển khai ở [PLAN-egm-adaptations.md](PLAN-egm-adaptations.md)):
+  1. **Paraphrase First** (từ `agents/comprehension.md`): bắt reviewer ngữ cảnh sạch diễn giải lại mục tiêu + cách hệ thống hiện tại vận hành trước khi liệt kê lỗi; không diễn giải được là `Blocker`, diễn giải sai là lỗi tài liệu.
+  2. **Kỷ luật phản biện 4 nhãn** (từ `egm-resolve`): `PROPOSE FIX | CONTEST | ESCALATE | DECLINE` — `CONTEST` bắt buộc dẫn chứng đọc được từ tệp, `ESCALATE` đẩy bối cảnh ngoài repo lên người dùng thay vì nhồi chữ thừa vào tài liệu, không tự hạ mức độ nghiêm trọng.
+  3. **Kiểm tra lệch tài liệu–mã nguồn** (từ `egm-drift-report`): skill gọn chỉ đọc (`doc-drift`), báo duy nhất điểm lệch kèm đủ 2 vế bằng chứng (`Design: doc:line` + `Code: file:line` hoặc tìm kiếm rỗng), phân 3 loại (`Missing implementation` / `Intentional deviation` / `Unexplained deviation`).
+  4. **Đo `unsupported_blocker` (false positive trên ca sạch)** (từ `scripts/score_review_evals.py`): mở rộng `bin/skill-eval.py` / `bin/skill_eval_core.py` hỗ trợ nhiều fixture cho cùng một skill và phát hiện reviewer bịa lỗi chặn trên fixture sạch.
+  5. **Phân biệt `not run` với `0 lỗi` & 2 tầng cô lập** (từ `egm-review-loop`, `TESTING.md`, `tests/integration/test_claude.py`): reviewer lỗi/timeout không bao giờ tính là sạch; tách rõ *parent-turn isolation* với *instruction-file exclusion* khi kiểm chứng.
+
 ## Chưa xác minh
+
+- `google/elephant-goldfish-model` (2026-12-23): chưa cài hay chạy thử plugin; chưa đọc `skills/{egm,egm-brainstorm,egm-draft,egm-bootstrap,egm-lite}`, `resources/document_standards/*`, `resources/formats/*`, `adapters/opencode/` và `site/`.
 
 - `langchain-ai/deepagents` (31.648 sao, MIT), `ruvnet/ruflo` (82.579 sao), `HKUDS/OpenHarness` (16.250 sao), `agentsmd/agents.md` (25.743 sao), `anthropics/skills` (201.747 sao, GitHub không ghi giấy phép ở cấp repo): mới đọc thông tin repo, **chưa đọc README hay mã**. Chưa so sánh được.
 - `Leonxlnx/taste-skill` (132.104 sao, MIT, commit `bada7b70`, kiểm 2026-12-22): không cài nguyên bộ vì trùng tên `design-taste-frontend`, tự khai báo hook `Stop` (tối đa 600 giây) và script mở Chrome headless. Mới quét bằng mẫu và đọc một phần, chưa đọc hết script. Chỉ lấy ý tưởng, viết lại vào `defect-checks.md` (xem `skills/NOTICE.md`).

@@ -4,7 +4,7 @@ description: "Expand an APPROVED SPEC into an execution plan that an agent witho
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "2.0.0-personal"
-  origin: "rheinmir/setup plan 1.0.0, tái chế 2026-11-27 bỏ llmwiki/orca dispatch/validator"
+  origin: "rheinmir/setup plan 1.0.0, tái chế 2026-11-27 bỏ llmwiki/orca dispatch/validator; 2026-12-23 nâng cấp 6b với Paraphrase First, 4 nhãn phản biện và not run (ý tưởng từ google/elephant-goldfish-model, Apache-2.0, viết lại)"
 ---
 
 ## Output language
@@ -40,7 +40,17 @@ If something is not in the PLAN, the executing agent does not have it. A low-cos
    ```
    Code-changing steps must include actual code; commands must be exact and include expected output. For new tests or config, state the expected behavior or values and cite the closest existing file when available. Use that reference for fixtures, imports, or structure. Review the diff and run the verification command before reporting completion. Follow existing patterns; do not opportunistically refactor.
 6. **Self-review and fix in place:** (a) every `FR-xxx` is assigned to a task; (b) no placeholders: `TBD`, "handle errors appropriately", "write tests for the above" without code, "same as Task N"; (c) function/type names match across tasks.
-6b. **Independent review** — only when the plan spans several subsystems, or goes to an agent that cannot ask questions. Give the plan and the repository to a reviewer that did not write it: a fresh session, a subagent, or another model. The reviewer reads the real code and returns findings only, each with file:line, the `FR-xxx`/`SC-xxx` affected, and a command that shows the problem; it does not edit the plan. The author fixes the plan. A finding that needs a different scope or approach sends the work back to `/propose`. → Complete when each finding is fixed or answered in the plan, or the review is skipped with the reason stated.
+6b. **Independent review** — only when the plan spans several subsystems, or goes to an agent that cannot ask questions. Give the plan and the repository to a reviewer that did not write it: a fresh session, a subagent, or another model. (Note two isolation tiers: a fresh session/subagent gives *parent-turn isolation*—no author conversation—but still reads repo `CLAUDE.md`/`AGENTS.md`; *instruction-file exclusion* is a separate check when testing strict self-containment.)
+   - **Paraphrase first:** before listing findings, the reviewer writes two short sections (2–4 sentences each): **What this proposes** and **How the existing system works, per this plan**. If a section cannot be paraphrased from the plan alone, report it as a `Blocker`. A wrong paraphrase means the plan is unclear—never contest a comprehension gap.
+   - **Findings only:** the reviewer reads the real code and returns findings only, each with `file:line`, the `FR-xxx`/`SC-xxx` affected, severity (`Blocker`/`Major`/`Nit`), and a command that shows the problem; it does not edit the plan.
+   - **Failed reviewer:** if the review session errors, times out, or returns an empty response, retry once; if it fails again, record `not run`. Never count a failed or missing review as zero findings.
+   - **Resolving findings (author):** classify each finding with exactly one label:
+     - `PROPOSE FIX` — valid defect; fix the plan in place (a finding that requires a different scope or approach sends the work back to `/propose`).
+     - `CONTEST` — inaccurate critique; **must** cite checkable evidence the reviewer could read (a file:line, symbol, or decision recorded in the plan). "This was intentional" is not evidence.
+     - `ESCALATE` — the critique relies on facts outside every file the reviewer could read (such as an unwritten convention or verbal decision); hand it to the user rather than padding the plan solely to appease a zero-context reviewer.
+     - `DECLINE` — `Nit` only; record and leave unchanged.
+     Do not silently downgrade a severity; to dispute a severity, `CONTEST` it with evidence.
+   - → Complete when every finding is resolved (`PROPOSE FIX`/`CONTEST`/`ESCALATE`/`DECLINE`) with no reviewer left `not run`, or the review is skipped with the reason stated.
 7. **Task brief** (when assigning another agent) — one brief per task; copy the task and `Shared constraints` VERBATIM, do not summarize. Include: **what to do · completion condition (one measurable command) · prohibitions · budget · report**. Follow repo-specific dispatch rules (for example, `AGENTS.md` or worktrees).
 
 ## Reverse gate — /plan may reject the SPEC

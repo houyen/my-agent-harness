@@ -65,6 +65,10 @@ o="$(run 'tách backlog thành các việc nhỏ và viết user story' s23)"
 ok "có dấu → to-tickets" '[[ "$o" == *"/to-tickets"* ]]'
 o="$(run 'chia backlog thanh ticket cho sprint toi' s24)"
 ok "không dấu → to-tickets" '[[ "$o" == *"/to-tickets"* ]]'
+o="$(run 'kiểm tra lệch tài liệu trong docs và README giúp tôi' s25)"
+ok "có dấu → doc-drift" '[[ "$o" == *"/doc-drift"* ]]'
+o="$(run 'chay doc drift xem tai lieu con khop code khong' s26)"
+ok "không dấu → doc-drift" '[[ "$o" == *"/doc-drift"* ]]'
 
 ok "log không chứa nội dung prompt" '! grep -q "tính năng" "$HOME/.claude/skill-hint.log" && [ -s "$HOME/.claude/skill-hint.log" ]'
 ok "mọi skill trong hints có thật" 'python3 - <<PY

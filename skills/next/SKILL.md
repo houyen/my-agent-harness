@@ -49,10 +49,11 @@ Recommend the next skill for the current situation. Do not run it.
 | Starting a project and need to decide agile vs. waterfall, contract, and acceptance approach | `/ba-project-setup` |
 | Need test cases derived from requirements (many parameters) | `/ba-test-design` |
 | Implementation is complete | `/qc-code`, then `/verify-before-commit` |
+| Need to check whether design docs or READMEs still match code | `/doc-drift` |
 | Do not understand the previous message | `/wait-what` |
 | Want to understand something in depth | `/teach-me` |
 | Need in-depth research with citations | `research` |
 | Need to read Reddit, X, or YouTube | `/agent-reach` (sends queries externally) |
 | Session is ending soon | `/orca-handover` |
 
-This table reflects the state on 2026-11-27. Update it whenever a new skill is added to the harness.
+This table reflects the state on 2026-12-23. Update it whenever a new skill is added to the harness.

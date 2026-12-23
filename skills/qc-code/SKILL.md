@@ -12,7 +12,7 @@ description: >-
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "2.0.0-personal"
-  origin: "rheinmir/setup qc-code 1.0.0, tái chế 2026-11-27 bỏ qc-verdict.json/grounding-check/qc-regression; 2026-11-30 thêm Tầng 1 đúng yêu cầu (ý hai tầng duyệt của obra/superpowers, MIT, không chép văn bản)"
+  origin: "rheinmir/setup qc-code 1.0.0, tái chế 2026-11-27 bỏ qc-verdict.json/grounding-check/qc-regression; 2026-11-30 thêm Tầng 1 đúng yêu cầu (obra/superpowers, MIT); 2026-12-23 nâng cấp 1a và Receiving a review với 4 nhãn phản biện và not run (ý tưởng từ google/elephant-goldfish-model, Apache-2.0, viết lại)"
 ---
 
 ## Output language
@@ -77,7 +77,7 @@ Detailed steps (source of truth for W01–W05):
 
 #### Steps
 1. **Determine scope** — `git diff <base>..HEAD --stat` (or use the user-specified file). Read code within that scope.
-1a. **Load the project's standards.** Read the conventions that apply to the changed files (`CLAUDE.md`, `AGENTS.md`, style or architecture guides they point to) before judging, and cite the rule when a finding breaks one. If the session that wrote the code is also reviewing it, prefer a fresh session or subagent given only the requirement, the diff, and these standards; if that is not possible, say so in the report. → Complete when the standards read are listed, or "none found" is stated.
+1a. **Load the project's standards.** Read the conventions that apply to the changed files (`CLAUDE.md`, `AGENTS.md`, style or architecture guides they point to) before judging, and cite the rule when a finding breaks one. If the session that wrote the code is also reviewing it, prefer a fresh session or subagent given only the requirement, the diff, and these standards; if that is not possible, say so in the report. Note two isolation tiers: a fresh session/subagent provides *parent-turn isolation* (no author conversation), not *instruction-file exclusion* (it may still read repo `CLAUDE.md`/`AGENTS.md`). If a delegated reviewer errors, times out, or returns empty, retry at most once; if it fails again, record `not run`—never treat a failed reviewer as zero findings or `PASS`. → Complete when the standards read are listed, or "none found" is stated.
 1b. **Layer 1: requirement correctness.** If an original requirement exists (spec, ticket, user request), list each requirement and compare it with the diff: `MET` / `MISSING` / `EXTRA`, with file:line on each row. If any is `MISSING`, report it and stop before step 2. If no original requirement exists, write "Layer 1 skipped: no original requirement" and continue. → Complete when every requirement has a label.
 2. **Layer 2: score the four sections** (below). Each section needs **score/10 · most severe issue · fix**. → Complete when all four include all three parts.
 3. **Logic section: create a reproducer test** for each bug (see "Logic & bug" below). → Complete when each bug has a runnable RED test.
@@ -152,7 +152,12 @@ The reverse workflow applies when I receive a finding (from a person, an LLM rev
 
 1. **Read all feedback before reacting** — restate the request in your own words; if anything is unclear, ASK before fixing any item (items may be related; partial understanding leads to incorrect fixes).
 2. **Verify the claim against actual code** — run or read the cited location: is the claim true in THIS codebase, would the suggested fix break anything, and is there a reason the current code exists?
-3. **Fix only after confirming the defect yourself** — if a finding is wrong, respond with technical reasoning and evidence; do not silently ignore it or silently comply. If you cannot verify it, say plainly: "unable to check because X is missing."
+3. **Classify and act on each finding (four labels)** — assign exactly one label before editing:
+   - `PROPOSE FIX` — defect confirmed in actual code; fix it.
+   - `CONTEST` — finding is inaccurate; **must** cite checkable evidence the reviewer could read (file:line, symbol, test, or recorded spec). "This was intentional" is not evidence.
+   - `ESCALATE` — finding is wrong only because the deciding fact lives outside every file the reviewer could read (e.g., an unwritten team rule or verbal decision); hand it to the user instead of adding noise solely to satisfy a zero-context reviewer. If you cannot verify a claim, say plainly: "unable to check because X is missing."
+   - `DECLINE` — `[nit]`/`[suggestion]` only; record and leave unchanged.
+   Do not silently ignore a finding, do not silently downgrade a severity (`[blocking]` → `[nit]` requires a `CONTEST` with evidence), and do not contest a genuine comprehension gap in comments, docs, or naming.
 4. **Fix one item at a time and test each** — do not batch changes and hope.
 5. **Do not perform agreement theater** — "You're absolutely right!" / praising feedback instead of acting is a sign of blind compliance. Acknowledge the technical point or begin the work; do not perform.
 
