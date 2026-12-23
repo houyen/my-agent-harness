@@ -20,7 +20,7 @@ Flags:
 - `--no-verify`: skip running demo.sh + test-broad.sh after install
 - `--clean`: remove a previous install first
 - `--with-wiki`: seed an `llmwiki/` skeleton (raw/, wiki/..., index.md, log.md). Directories only; no rule guards the wiki any more
-- `--with-skills`: install the 61 bundled skills in `skills/` into `~/.agents/skills` with symlinks from `~/.claude/skills`. Offline, verified against `skills/SHA256SUMS`, no network or external source. `SKILLS_LIST=a,b` to pick a subset
+- `--with-skills`: install the 62 bundled skills in `skills/` into `~/.agents/skills` with symlinks from `~/.claude/skills`. Offline, verified against `skills/SHA256SUMS`, no network or external source. `SKILLS_LIST=a,b` to pick a subset
 - `--with-knowledgelib`: register the KnowledgeLib MCP server globally (see below)
 - `--with-rtk`: install the global rtk hook if the machine does not have it (`rtk init -g --auto-patch`)
 - `--no-hooks`: install without session hooks (no `.claude/settings.json` or `.codex/hooks.json` wiring). CI and pre-commit still install; R20 and R22 then no longer block while an agent runs. Idea borrowed from the `minimal` profile of ECC (see `docs/EXTERNAL-HARNESSES.md`)
@@ -36,7 +36,7 @@ One harness, four layers. Each layer works without the ones below it.
 | Layer | What | Where | Needs |
 |---|---|---|---|
 | 1. Policy | One `policy.yaml` generates the wiring (hooks, CI, pre-commit) and the rules R4, R8, R20, R22 that actually guard | `policy.yaml`, `gen-converters.py`, `out/` | nothing else |
-| 2. Skills | 61 skills, offline install, checksummed, provenance in `skills/NOTICE.md` | `skills/` | layer 1 is not required |
+| 2. Skills | 62 skills, offline install, checksummed, provenance in `skills/NOTICE.md` | `skills/` | layer 1 is not required |
 | 3. Machine profile | `~/.claude` settings, skill symlinks, tool list; checked by `profile.py` and `harness-doctor.py` | `profiles/personal/` | layers 1 and 2 |
 | 4. Optional add-ons | KnowledgeLib (R19-R21), usage statusline, a private repo for project memory | `--with-knowledgelib`, `--with-statusline`, `--private` | nothing is forced |
 
@@ -44,7 +44,7 @@ How other open-source harnesses (superpowers, ECC, addyosmani/agent-skills, Trel
 
 ## Bundled skills (`skills/`)
 
-61 skills ship with the repo and install **offline, with no external source**. Origin and license of each are in `skills/NOTICE.md`.
+62 skills ship with the repo and install **offline, with no external source**. Origin and license of each are in `skills/NOTICE.md`.
 
 English is the primary language for public skill guides. Existing Vietnamese trigger phrases and slash commands work as before. For example, “Write the test first for this feature” and “Viết test trước cho tính năng này” both invoke the `tdd` workflow in clients that support automatic skill invocation. To request a different output language, say “Viết test trước cho tính năng này và giải thích bằng tiếng Anh.” When no output language is specified, the skill follows the conversation language, including when you enter a slash command on its own. With no language context, it defaults to English. Code identifiers, machine-readable fields and verbatim quotations keep their required form.
 
@@ -70,6 +70,7 @@ English is the primary language for public skill guides. Existing Vietnamese tri
 | `ui-ux-designer` | Audit and simplify an existing UI; reads the project's `docs/UI-PROFILE.md`; agent in `agents/ui-ux-designer.md` (symlink into `~/.claude/agents/` by hand) | This repo, MIT; vendored references from impeccable (Apache-2.0), emilkowalski/skills (MIT), vercel-labs/web-interface-guidelines (MIT) |
 | `learn-taste` | Turns your reactions to designs into rules in a private `~/.claude/taste/TASTE.md` | This repo, MIT; ideas from emilkowalski/skills (MIT) |
 | `doc-drift` | Read-only check comparing design docs/plans/READMEs against live code with two-sided evidence | This repo, MIT; ideas from google/elephant-goldfish-model (Apache-2.0, rewritten, 2026-12-23) |
+| `archify-local` | Source-backed diagrams as one HTML file, and a coupling/complexity report, without a browser (manual `/archify-local`); its `setup` downloads the pinned engine | This repo, MIT; runs tt-a1i/archify v3.4.0 (Apache-2.0, not bundled) |
 
 - `caveman*` is a personal preference: installed, but the harness does not switch the mode on (`CLAUDE.md.template` does not force it).
 - `orca-cli` ships with the Orca app; `failure-flywheel` is not bundled because it writes into `llmwiki/wiki/` (rules removed).

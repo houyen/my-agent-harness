@@ -44,6 +44,7 @@ Recommend the next skill for the current situation. Do not run it.
 | Just finished a meeting and need minutes for attendees | `/ba-meeting-minutes` |
 | Need to track risks, assumptions, and dependencies or write a weekly report | `/ba-raid-log` |
 | Need to understand or design a business process | `/ba-process-map` |
+| Need an architecture or state diagram drawn from source code | `/archify-local` |
 | Client sent an RFP or brief and needs an estimate and proposal | `/ba-estimate-proposal` |
 | Preparing a release and need release notes | `/ba-release-notes` |
 | Starting a project and need to decide agile vs. waterfall, contract, and acceptance approach | `/ba-project-setup` |

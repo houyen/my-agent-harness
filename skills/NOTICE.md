@@ -465,3 +465,7 @@ repository's MIT License.
 ## plan, qc-code, and doc-drift update (2026-12-23)
 
 The Paraphrase First check, four-label review resolution (`PROPOSE FIX`/`CONTEST`/`ESCALATE`/`DECLINE`), and `not run` / two-tier isolation rules added to `plan/SKILL.md` and `qc-code/SKILL.md`, along with the new read-only `doc-drift` skill (`doc-drift/SKILL.md`), adapt workflow ideas from google/elephant-goldfish-model (Apache-2.0, release `v0.2.0`, commit `b60338cd`, https://github.com/google/elephant-goldfish-model): `agents/comprehension.md`, `skills/egm-resolve/SKILL.md`, `skills/egm-review-loop/SKILL.md`, `skills/egm-drift-report/SKILL.md`, and `TESTING.md`. All text was written from scratch for this repository; no text, scripts, manifests, or hooks were copied. `plan`, `qc-code`, and `doc-drift` remain under this repository's MIT License.
+
+## archify-local (2026-12-23)
+
+`archify-local` (self-authored, MIT License of this repository) wraps Archify, <https://github.com/tt-a1i/archify>, tag `v3.4.0`, commit `50e924bcff4a9c89feb831b3ba94539e9cd84f72`, Apache License 2.0. No Archify text or code is copied here: `archify_local.py setup` downloads that commit, with its own license files, to the user's data directory when the user asks. HTML files it renders contain Archify's viewer code under its own license.
