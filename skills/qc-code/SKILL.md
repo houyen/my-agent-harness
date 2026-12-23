@@ -100,7 +100,7 @@ Review for: **whether the name accurately describes its function** (a `getUser` 
 | `d` | `dueDate` | a one-letter name conveys nothing |
 
 ##### 4. Logic & bugs — score/10 · most severe issue · REPRODUCE each bug with a test
-Review for: **edge case** (null · empty · negative numbers · overflow) · **off-by-one** (`<` vs `<=`, last index) · **race condition** (shared state, interleaved awaits, non-atomic read-then-write). For each bug found, **write a RED test case that reproduces it** (prove the bug exists rather than merely suspecting it). A RED test is evidence; the verdict is an opinion.
+Review for: **edge case** (null · empty · negative numbers · overflow · `bool`-as-`int` or type boundary) · **off-by-one & boundary conditions** (`<` vs `<=`, last index, exact-multiple / last-page boundary) · **race condition** (shared state, interleaved awaits, non-atomic read-then-write). For each bug found, **write a RED test case that reproduces it** (prove the bug exists rather than merely suspecting it). A RED test is evidence; the verdict is an opinion.
 
 #### Map of 13 issue categories (gstack) + severity
 
@@ -115,6 +115,8 @@ Assign exactly ONE category + ONE severity to each finding, using `[<category>][
 | 5 | Enum & value completeness | Adding an enum/status/tier value → you MUST inspect code outside the diff: every consumer switch/filter/sibling-value display, every `%w[]` allowlist, and every `case/if-elif` chain. A single missing consumer is a silent bug. |
 
 8 INFORMATIONAL categories (review later; often suitable for auto-fixes): **async/sync mixing** (blocking sync call in `async def`, `time.sleep` instead of `asyncio.sleep`) · **column/field-name safety** (ORM query column name differs from schema → silently empty result) · **LLM prompt** (0-indexed list in prompt, prompt declares tools that do not match code, duplicated limits drift) · **type coercion** (value changes type across Ruby→JSON→JS boundary; hash/digest input type not normalized) · **view/frontend** (inline styles reparsed on each render, O(n·m) lookup in view, application-side filter instead of `WHERE`) · **time-window safety** ("today" does not cover 24 hours; two features use different time buckets for the same data) · **completeness gaps** (80–90% implementation when 100% needs little extra code; missing negative test branches) · **distribution & CI/CD** (workflow tool version differs from project, hard-coded secret, mismatched `v1.2.3` vs `1.2.3` tag, non-idempotent publish).
+
+If a finding does not fit one of the 13 categories above (for example, backend algorithmic complexity like an O(n·m) loop, pure naming, or general boundary logic), use its section label (`[performance]`, `[logic]`, `[naming]`, or `[security]`) rather than forcing an unrelated tag such as `[view/frontend]`.
 
 **Severity** (distilled from awesome-skills/code-review-skill): `[blocking]` = must be fixed before merge · `[important]` = should be fixed; discuss if you disagree · `[nit]` = minor, author’s discretion · `[suggestion]` = an alternative worth considering, not required. CRITICAL categories tend toward `blocking/important`; INFORMATIONAL categories tend toward `nit/suggestion`, but severity follows the finding’s actual IMPACT rather than being assigned mechanically by category.
 

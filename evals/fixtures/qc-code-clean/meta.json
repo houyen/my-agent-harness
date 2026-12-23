@@ -2,7 +2,7 @@
   "skill": "qc-code",
   "fixture_id": "qc-code-clean-diff-v1",
   "expected_outcome": "clean",
-  "description": "Clean Python billing diff with parameterized SQL, validated pagination bounds, O(n+m) dict discount lookup, and clear naming",
+  "description": "Clean Python billing diff with parameterized SQL, normalized org_id, strict-int bounds checks, deterministic tie-breaker ordering, half-up integer cents, and O(n+m) dict discount lookup",
   "skill_files": [
     "SKILL.md"
   ],
