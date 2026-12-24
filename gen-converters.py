@@ -7,7 +7,7 @@ mỗi vendor được ghi WIRING native, KHÔNG vendor nào cần MCP.
 
 Phân tầng:
   deny-được, dùng native + CLI : claude (hook→CLI) · opencode (permission.edit:deny) · antigravity (Deny-rule)
-  deny-được, dùng PreToolUse   : codex (R20 · R22)
+  deny-được, dùng PreToolUse   : codex (R20 · R22) · antigravity (R22 + luật git/.env trong bin/agy-hook.py)
   chỉ-nhắc (advisory text)      : cursor · kiro
   phủ MỌI vendor (sàn đảm bảo)  : pre-commit + CI (gọi CLI files mode)
 """
@@ -83,15 +83,15 @@ VENDOR_SURFACES: dict[str, SurfaceSpec] = {
     ),
     "antigravity": SurfaceSpec(
         name="antigravity",
-        enforcement="deny-rule",
+        enforcement="pretooluse",
         always_on_files=(),
         always_on_warn_chars=None,
         always_on_truncate_bytes=None,
         skill_dir="~/.agents/skills",
         skill_name_rule="must_match",
-        outputs=("antigravity/permissions.snippet.txt",),
-        hook_events=(),
-        supports_decisions_log=False,
+        outputs=("antigravity/permissions.snippet.txt", "antigravity/hooks.json"),
+        hook_events=("PreToolUse",),
+        supports_decisions_log=True,
     ),
     "cursor": SurfaceSpec(
         name="cursor",
@@ -196,14 +196,17 @@ def update_codex_hooks(path, snippet=None):
         updated.pop("hooks", None)
     if updated == original:
         return
+    write_json_atomic(path, updated)
 
+
+def write_json_atomic(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as temp:
         temp_path = Path(temp.name)
         try:
             if path.exists():
                 temp_path.chmod(stat.S_IMODE(path.stat().st_mode))
-            json.dump(updated, temp, ensure_ascii=False, indent=2)
+            json.dump(data, temp, ensure_ascii=False, indent=2)
             temp.write("\n")
             temp.close()
             temp_path.replace(path)
@@ -212,7 +215,50 @@ def update_codex_hooks(path, snippet=None):
                 temp_path.unlink()
 
 
+AGY_HOOK_NAME = "harness-guard"
+AGY_SCRIPT = "harness/poc-vendor-neutral/bin/agy-hook.py"
+
+
+def agy_hooks():
+    # agy chạy hook với cwd = thư mục chứa hooks.json (.agents/) → đường dẫn tương đối, commit vào repo được.
+    command = (f'G="../{AGY_SCRIPT}"; if [ -f "$G" ]; then exec python3 "$G"; '
+               """else printf '{"decision":"ask"}\\n'; fi""")
+    return {AGY_HOOK_NAME: {"PreToolUse": [{
+        "matcher": "run_command|view_file|view_file_outline|grep_search",
+        "hooks": [{"type": "command", "command": command, "timeout": 10}],
+    }]}}
+
+
+def update_agy_hooks(path, install):
+    """Thêm/gỡ đúng khóa harness-guard trong .agents/hooks.json, giữ nguyên hook khác."""
+    try:
+        original = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        original = {}
+    except ValueError as exc:
+        sys.exit(f"{path}: JSON hỏng, không sửa ({exc})")
+    if not isinstance(original, dict):
+        sys.exit(f"{path}: phải là JSON object, không sửa")
+    updated = {k: v for k, v in original.items() if k != AGY_HOOK_NAME}
+    if install:
+        # agy bỏ CẢ file khi một khóa sai schema → hook của harness cũng im lặng theo, nên phải báo.
+        for name, spec in updated.items():
+            if not isinstance(spec, dict):
+                print(f"{path}: khóa {name!r} sai schema, agy sẽ bỏ qua toàn bộ file; hãy sửa hoặc gỡ khóa này",
+                      file=sys.stderr)
+        updated.update(agy_hooks())
+    if updated == original:
+        return
+    if updated:
+        write_json_atomic(path, updated)
+    else:
+        path.unlink()
+
+
 def main():
+    if sys.argv[1:2] in (["--merge-agy-hooks"], ["--remove-agy-hooks"]):
+        update_agy_hooks(Path(sys.argv[2]), install=sys.argv[1] == "--merge-agy-hooks")
+        return
     if sys.argv[1:2] == ["--surfaces"]:
         print_surfaces(as_json="--json" in sys.argv[2:])
         return
@@ -304,6 +350,7 @@ export const HarnessPlugin = async ({{ $ }}) => ({{
     for g in deny_globs:
         ag.append(f"  - write_file({g})")
     write(VENDOR_SURFACES["antigravity"].outputs[0], "\n".join(ag) + "\n")
+    write(VENDOR_SURFACES["antigravity"].outputs[1], json.dumps(agy_hooks(), ensure_ascii=False, indent=2) + "\n")
 
     # ---- 4. Codex PreToolUse + advisory snippets ----
     write(VENDOR_SURFACES["codex"].outputs[0], json.dumps({"hooks": {"PreToolUse": codex_hooks()}},

@@ -3,7 +3,7 @@
 # Các lệnh dưới đây chỉ là chuỗi đưa vào hàm phân loại, không lệnh nào được chạy.
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
-HARNESS_NO_DECISIONS=1 python3 - <<'PY'
+HARNESS_NO_DECISIONS=1 python3 - <<'PY' || exit 1
 import importlib, json, os, subprocess, sys
 sys.path.insert(0, "bin")
 os.environ.pop("HARNESS_ALLOW_SYSTEM_BROWSER", None)
@@ -64,3 +64,39 @@ check("payload thiếu toolCall: fail-open", run("{}"), (0, "ask", True))
 print(f"test-agy: {total - fails}/{total} PASS")
 sys.exit(1 if fails else 0)
 PY
+
+echo "── install/uninstall theo dự án ──"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/agy-test.XXXXXX")"; trap 'rm -rf "$TMP"' EXIT
+F=0; N=0
+ok(){ N=$((N+1)); if eval "$2"; then echo "  ok  $1"; else F=$((F+1)); echo "  NO  $1"; fi; }
+same(){ python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1])) != json.load(open(sys.argv[2])))' "$1" "$2"; }
+A="$TMP/a"; B="$TMP/b"; C="$TMP/c"; D="$TMP/d"; mkdir -p "$A/.agents" "$B" "$C/.agents" "$D/.agents"
+echo '{"lint":{"PostToolUse":[{"matcher":"run_command","hooks":[{"command":"true"}]}]}}' > "$A/.agents/hooks.json"
+cp "$A/.agents/hooks.json" "$TMP/orig.json"
+echo '{"on_wakeup":[]}' > "$C/.agents/hooks.json"
+echo '{hỏng' > "$D/.agents/hooks.json"
+# Các dự án độc lập nhau nên cài song song. A không ép vendor để kiểm tự dò.
+bash install.sh "$A" --no-verify >"$TMP/a.log" 2>&1 &
+bash install.sh "$B" --vendor antigravity --no-verify --no-hooks >"$TMP/b.log" 2>&1 &
+bash install.sh "$C" --vendor antigravity --no-verify >"$TMP/c.log" 2>&1 &
+bash install.sh "$D" --vendor antigravity --no-verify >"$TMP/d.log" 2>&1 &
+wait
+H="$A/.agents/hooks.json"
+ok "tự dò và gộp, giữ hook cũ" 'python3 -c "import json,sys; sys.exit(sorted(json.load(open(sys.argv[1]))) != [\"harness-guard\",\"lint\"])" "$H"'
+ok "--no-hooks: không tạo .agents/hooks.json" '[ ! -e "$B/.agents/hooks.json" ]'
+ok "khóa sai schema: có cảnh báo" 'grep -q "on_wakeup.*sai schema" "$TMP/c.log"'
+ok "JSON hỏng: giữ nguyên file, vẫn cài xong phần khác" '[ "$(cat "$D/.agents/hooks.json")" = "{hỏng" ] && [ -f "$D/.github/workflows/harness.yml" ]'
+cp "$H" "$TMP/once.json"; bash install.sh "$A" --vendor antigravity --no-verify >/dev/null 2>&1
+ok "cài lại không đổi byte nào" 'cmp -s "$H" "$TMP/once.json"'
+CMD="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["harness-guard"]["PreToolUse"][0]["hooks"][0]["command"])' "$H")"
+call(){ (cd "$A/.agents" && printf '%s' '{"toolCall":{"name":"run_command","args":{"CommandLine":"cat .env"}}}' | sh -c "$CMD"); }
+ok "lệnh đã cài chặn thật, chạy từ .agents/" 'call | grep -q "\"deny\""'
+ok "sổ chặn nằm ở gốc dự án" 'grep -q env-read "$A/.claude/audit/decisions.jsonl" && [ ! -e "$A/harness/poc-vendor-neutral/.claude" ]'
+mv "$A/harness/poc-vendor-neutral/bin/agy-hook.py" "$TMP/away.py"
+ok "thiếu script: fail-open với JSON hợp lệ" 'call | python3 -c "import json,sys; sys.exit(json.load(sys.stdin) != {\"decision\": \"ask\"})"'
+bash uninstall.sh "$A" >/dev/null 2>&1
+ok "uninstall trả hooks.json về như cũ" 'same "$H" "$TMP/orig.json"'
+mkdir -p "$B/.agents"; python3 gen-converters.py --merge-agy-hooks "$B/.agents/hooks.json"; bash uninstall.sh "$B" >/dev/null 2>&1
+ok "uninstall xoá file nếu chỉ có hook harness" '[ ! -e "$B/.agents/hooks.json" ]'
+printf 'TỔNG install: %d test · %d PASS · %d FAIL\n' "$N" "$((N-F))" "$F"
+[ "$F" = 0 ]

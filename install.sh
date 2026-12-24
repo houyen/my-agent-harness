@@ -2,17 +2,17 @@
 # install.sh — cài PoC vendor-neutral harness vào 1 dự án bằng MỘT lệnh (luồng B0–B4).
 #
 # Usage:
-#   bash install.sh [project_root] [--vendor claude,opencode,cursor,codex,kiro] [--no-verify]
+#   bash install.sh [project_root] [--vendor claude,opencode,cursor,codex,antigravity,kiro] [--no-verify]
 #
 #   project_root       thư mục dự án đích (mặc định: thư mục hiện tại)
-#   --vendor           ép danh sách vendor; bỏ qua → tự DÒ (.claude/ · opencode.json · .cursor/ · .kiro/ · .codex)
+#   --vendor           ép danh sách vendor; bỏ qua → tự DÒ (.claude/ · opencode.json · .cursor/ · .kiro/ · .codex · .agents/hooks.json)
 #   --no-verify        bỏ bước chạy demo.sh + test-broad.sh
 #   --with-wiki        seed khung llmwiki/
 #   --with-skills      cài skill đi kèm trong skills/ (offline, SHA256SUMS; SKILLS_LIST=a,b để chọn)
 #   --with-knowledgelib  đăng ký MCP KnowledgeLib GLOBAL (~/.claude.json) — 1 kho dùng chung mọi repo.
 #                        Path lấy từ env KNOWLEDGELIB_HOME (default ~/.local/share/knowledgelib_data).
 #   --with-rtk         bật hook rtk GLOBAL nếu chưa có (rtk init -g --auto-patch; hook là của máy, không per-repo)
-#   --no-hooks         không cắm hook phiên (Claude settings, Codex hooks); R20/R22 không chặn lúc agent chạy, CI và pre-commit vẫn gác
+#   --no-hooks         không cắm hook phiên (Claude settings, Codex hooks, Antigravity hooks); R20/R22 không chặn lúc agent chạy, CI và pre-commit vẫn gác
 #   --full             bật --with-wiki --with-skills --with-rtk (KnowledgeLib tuỳ chọn, thêm --with-knowledgelib nếu cần)
 #   --profile NAME     cài hồ sơ ~/.claude từ profiles/NAME (skill, settings, CLAUDE.md) rồi THOÁT, không cài vào dự án.
 #                      Kèm được: --private DIR (repo riêng có skills/), --dry-run, --with-moli, --force-docs.
@@ -85,6 +85,8 @@ if [ -z "$VENDORS" ]; then
   [ -d "$ROOT/.cursor" ] && det="${det}cursor,"
   { [ -f "$ROOT/AGENTS.md" ] || [ -d "$ROOT/.codex" ]; } && det="${det}codex,"
   [ -d "$ROOT/.kiro" ] && det="${det}kiro,"
+  # .agents/ một mình chưa nói lên gì (nhiều công cụ để skill ở đó) → chỉ dò theo hooks.json của agy
+  [ -f "$ROOT/.agents/hooks.json" ] && det="${det}antigravity,"
   VENDORS="${det%,}"
   # harness chạy TRONG Claude Code → nếu không dò ra vendor nào, mặc định Claude
   # (tạo .claude/settings.json để wire PreToolUse hook, kể cả project chưa có .claude/)
@@ -123,7 +125,7 @@ else
 fi
 # Claude (merge hooks vào settings.json)
 if [ "$NO_HOOKS" = 1 ]; then
-  log "  · --no-hooks → bỏ cắm hook Claude/Codex (CI và pre-commit vẫn cài)"
+  log "  · --no-hooks → bỏ cắm hook Claude/Codex/Antigravity (CI và pre-commit vẫn cài)"
 elif has claude; then
   python3 - "$ROOT" "$OUT/claude/settings.snippet.json" <<'PY'
 import json,os,sys,shutil
@@ -224,6 +226,13 @@ if has codex && [ "$NO_HOOKS" = 0 ]; then
   python3 "$DEST/gen-converters.py" --merge-codex-hooks "$ROOT/.codex/hooks.json" "$OUT/codex/hooks.json"
   log "  ✓ Codex    → .codex/hooks.json (R20, R22)"
   warn "  Codex: duyệt (trust) hook qua /hooks trước khi hook chạy."
+fi
+if has antigravity && [ "$NO_HOOKS" = 0 ]; then
+  if python3 "$DEST/gen-converters.py" --merge-agy-hooks "$ROOT/.agents/hooks.json"; then
+    log "  ✓ Antigravity → .agents/hooks.json (R22, git, .env)"
+  else
+    warn "  Antigravity: chưa nối hook, xem lỗi ở trên"
+  fi
 fi
 
 # ── B4. Verify ──

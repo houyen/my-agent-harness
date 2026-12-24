@@ -15,7 +15,7 @@ bash /tmp/my-agent-harness/install.sh /path/to/target-project
 
 Cờ:
 
-- `--vendor claude,opencode,codex` — ép danh sách vendor (mặc định tự dò)
+- `--vendor claude,opencode,codex,antigravity` — ép danh sách vendor (mặc định tự dò)
 - `--no-verify` — bỏ chạy demo.sh + test-broad.sh sau khi cài
 - `--clean` — gỡ bản cũ trước khi cài
 - `--with-wiki` — seed khung llmwiki/ (raw/, wiki/..., index.md, log.md). Chỉ là thư mục; hiện KHÔNG còn rule nào gác wiki
@@ -96,6 +96,14 @@ Chạy `bash install.sh <project_root> --vendor codex` để gộp hook `PreTool
 Hook áp R22 cho lệnh Bash và kiểm R20 trên nội dung Markdown sau `apply_patch` trong phạm vi policy. Payload lỗi hoặc thiếu policy sẽ cho qua và báo stderr. Wrapper trả quyết định deny nếu thiếu script adapter.
 
 `bash uninstall.sh <project_root>` gỡ hook của harness và giữ các hook Codex khác. Chạy `bash test-codex.sh` để kiểm adapter cục bộ.
+
+## Antigravity adapter
+
+Chạy `bash install.sh <project_root> --vendor antigravity` để gộp hook `harness-guard` vào `.agents/hooks.json`. Chỉ tự dò khi file này đã có, vì công cụ khác cũng dùng `.agents/`.
+
+Hook áp R22 và chặn việc vượt git hook, xoá thay đổi chưa commit, đọc file `.env` (`.env.example` vẫn được). Lệnh khác trả `ask`, nên thiết lập quyền tool của bạn vẫn quyết định. Đây là lớp nhắc cho lỗi thường gặp, không phải ranh giới bảo mật: script tự mở `.env` vẫn lọt, và hook lỗi hoặc thiếu thì cho qua.
+
+agy bỏ cả file nếu có một khóa sai schema; trình cài sẽ cảnh báo khóa đó. Cài xong, xem log của agy có dòng `loaded N named hooks`. `uninstall.sh` chỉ gỡ `harness-guard`. Chạy `bash test-agy.sh` để kiểm adapter cục bộ.
 
 ## Thanh usage (statusline) Claude Code + Codex + Antigravity CLI (tuỳ chọn)
 

@@ -18,6 +18,8 @@ import shlex
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT.endswith(os.path.join("harness", "poc-vendor-neutral")):   # bản cài trong dự án → sổ ở gốc dự án
+    ROOT = os.path.dirname(os.path.dirname(ROOT))
 ASK_USER = " Dừng và hỏi người dùng, không tìm cách khác để vượt."
 
 WRAPPERS = {"sudo", "env", "command", "nohup", "exec", "time", "builtin", "rtk", "proxy", "xargs",

@@ -16,14 +16,14 @@ bash /tmp/my-agent-harness/install.sh /path/to/target-project
 ```
 
 Flags:
-- `--vendor claude,opencode,codex`: force the vendor list (default: auto-detect)
+- `--vendor claude,opencode,codex,antigravity`: force the vendor list (default: auto-detect)
 - `--no-verify`: skip running demo.sh + test-broad.sh after install
 - `--clean`: remove a previous install first
 - `--with-wiki`: seed an `llmwiki/` skeleton (raw/, wiki/..., index.md, log.md). Directories only; no rule guards the wiki any more
 - `--with-skills`: install the 62 bundled skills in `skills/` into `~/.agents/skills` with symlinks from `~/.claude/skills`. Offline, verified against `skills/SHA256SUMS`, no network or external source. `SKILLS_LIST=a,b` to pick a subset
 - `--with-knowledgelib`: register the KnowledgeLib MCP server globally (see below)
 - `--with-rtk`: install the global rtk hook if the machine does not have it (`rtk init -g --auto-patch`)
-- `--no-hooks`: install without session hooks (no `.claude/settings.json` or `.codex/hooks.json` wiring). CI and pre-commit still install; R20 and R22 then no longer block while an agent runs. Idea borrowed from the `minimal` profile of ECC (see `docs/EXTERNAL-HARNESSES.md`)
+- `--no-hooks`: install without session hooks (no `.claude/settings.json`, `.codex/hooks.json` or `.agents/hooks.json` wiring). CI and pre-commit still install; R20 and R22 then no longer block while an agent runs. Idea borrowed from the `minimal` profile of ECC (see `docs/EXTERNAL-HARNESSES.md`)
 - `--full`: wiki, skills and rtk. KnowledgeLib is **optional** and not part of `--full`; add `--with-knowledgelib` only if you have the store (without it R19 stays silent and R21 does nothing)
 - `--with-statusline`: install the GLOBAL usage statusline for Claude Code + Codex + Antigravity CLI (see below; not part of `--full`)
 
@@ -99,6 +99,14 @@ Run `bash install.sh <project_root> --vendor codex` to merge the `PreToolUse` ho
 The hook applies R22 to Bash commands and checks R20 against the Markdown content that `apply_patch` would produce for paths covered by the policy. Malformed input or a missing policy fails open with a diagnostic on stderr. The wrapper denies if the adapter script is missing.
 
 Run `bash uninstall.sh <project_root>` to remove the harness hook and preserve other Codex hooks. Run `bash test-codex.sh` to check the adapter locally.
+
+## Antigravity adapter
+
+Run `bash install.sh <project_root> --vendor antigravity` to merge the `harness-guard` hook into `.agents/hooks.json`. Auto-detection only applies when that file already exists, because other tools also use `.agents/`.
+
+The hook applies R22 and blocks skipping git hooks, discarding uncommitted work, and reading `.env` files (`.env.example` is allowed). Other calls return `ask`, so your own tool permission setting still decides. It is a guard for common mistakes, not a security boundary: a script that opens `.env` itself is not caught, and a broken or missing hook fails open.
+
+agy ignores the whole file if any key has the wrong schema; the installer warns about such keys. After installing, check the agy log for `loaded N named hooks`. `uninstall.sh` removes only `harness-guard`. Run `bash test-agy.sh` to check the adapter locally.
 
 ## Usage statusline for Claude Code + Codex + Antigravity CLI (optional)
 

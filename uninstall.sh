@@ -83,6 +83,12 @@ if [ -f "$ROOT/.codex/hooks.json" ]; then
   python3 "$(dirname "${BASH_SOURCE[0]}")/gen-converters.py" --remove-codex-hooks "$ROOT/.codex/hooks.json"
 fi
 
+# 5b. Antigravity: gỡ riêng khóa harness-guard (file chỉ có hook của harness thì xoá luôn).
+if [ -f "$ROOT/.agents/hooks.json" ]; then
+  python3 "$(dirname "${BASH_SOURCE[0]}")/gen-converters.py" --remove-agy-hooks "$ROOT/.agents/hooks.json" \
+    || warn "không gỡ được hook Antigravity tự động — sửa tay .agents/hooks.json"
+fi
+
 # advisory
 [ -f "$ROOT/.cursor/rules/harness.mdc" ] && { rm -f "$ROOT/.cursor/rules/harness.mdc"; log "✓ gỡ Cursor advisory"; }
 [ -f "$ROOT/.kiro/steering/harness.md" ] && { rm -f "$ROOT/.kiro/steering/harness.md"; log "✓ gỡ Kiro advisory"; }
