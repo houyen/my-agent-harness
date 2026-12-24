@@ -105,6 +105,9 @@ def replay(engine, project):
     try:
         for tool, subject, old, _ts in records(project):
             st["tổng"] += 1
+            if tool.startswith("agy:"):   # luật của agy-hook.py nằm ngoài policy.yaml → engine này không đo được
+                st["không đo được (agy)"] += 1
+                continue
             if tool == "apply_patch":   # bản ghi Codex: subject là đường dẫn, patch gốc không được lưu → không dựng lại được
                 st["không đo được (apply_patch)"] += 1
                 continue
