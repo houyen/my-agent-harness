@@ -34,7 +34,7 @@ Một bộ harness, bốn lớp. Mỗi lớp chạy được khi thiếu các l�
 |---|---|---|---|
 | 1. Policy | Một `policy.yaml` sinh wiring (hook, CI, pre-commit) và các rule R4, R8, R20, R22 chặn thật | `policy.yaml`, `gen-converters.py`, `out/` | không cần gì thêm |
 | 2. Skills | 62 skill, cài offline, có checksum, nguồn gốc ở `skills/NOTICE.md` | `skills/` | không bắt buộc lớp 1 |
-| 3. Hồ sơ máy | Cấu hình `~/.claude`, symlink skill, danh sách công cụ; kiểm bằng `profile.py` và `harness-doctor.py` | `profiles/personal/` | lớp 1 và 2 |
+| 3. Hồ sơ máy | Cấu hình `~/.claude`, symlink skill, danh sách công cụ; kiểm bằng `profile.py` và `harness-doctor.py` | `profiles/default/`, hoặc bản của bạn ở repo riêng | lớp 1 và 2 |
 | 4. Tuỳ chọn thêm | KnowledgeLib (R19-R21), thanh usage, repo riêng cho memory dự án | `--with-knowledgelib`, `--with-statusline`, `--private` | không ép buộc |
 
 Các harness mã nguồn mở khác (superpowers, ECC, addyosmani/agent-skills, Trellis) làm thế nào và ta học được gì: [docs/EXTERNAL-HARNESSES.md](docs/EXTERNAL-HARNESSES.md).
@@ -77,7 +77,9 @@ Hướng dẫn các skill public dùng tiếng Anh làm ngôn ngữ chính. Các
 
 ## Hồ sơ toàn cục (`profiles/`)
 
-`bash install.sh --profile personal --private <repo-riêng>` cài hồ sơ `~/.claude` (skill symlink về repo, `skillOverrides`, CLAUDE.md, gỡ hook llmwiki cũ) rồi thoát. Kiểm: `python3 bin/harness-doctor.py --profile personal`. Chi tiết và các bước máy mới: `profiles/personal/README.md`. Test: `bash test-profile.sh`.
+`bash install.sh --profile default` cài hồ sơ `~/.claude` (skill symlink về repo, `skillOverrides`, CLAUDE.md, gỡ hook llmwiki cũ) rồi thoát. Kiểm: `python3 bin/harness-doctor.py --profile default`. Chi tiết và các bước máy mới: `profiles/default/README.md`. Test: `bash test-profile.sh`.
+
+**Sở thích cá nhân để ngoài repo này.** Đặt `profiles/<tên>/` ở một repo riêng, chỉ gồm file muốn khác (`CLAUDE.md`, `settings.json`...); file thiếu thì lấy từ `profiles/default/`. Rồi chạy `bash install.sh --profile <tên> --private <repo-riêng>`, hoặc đặt `MAH_PRIVATE_DIR`. `settings.json` riêng thay hẳn bản mặc định, không gộp.
 
 ## rtk (tuỳ chọn)
 

@@ -1,26 +1,4 @@
 {
-  "model": "sonnet",
-  "effortLevel": "medium",
-  "modelSettings": {
-    "claude-sonnet-5": {
-      "effortLevel": "low"
-    },
-    "claude-opus-5-5": {
-      "effortLevel": "medium"
-    }
-  },
-  "theme": "auto",
-  "tui": "fullscreen",
-  "cleanupPeriodDays": 90,
-  "idleCompaction": false,
-  "deniedMcpServers": [
-    {
-      "serverName": "gitnexus"
-    },
-    {
-      "serverName": "easel"
-    }
-  ],
   "skillOverrides": {
     "agent-reach": "user-invocable-only",
     "blur": "user-invocable-only",
@@ -28,7 +6,6 @@
     "design-taste-frontend": "user-invocable-only",
     "gsap-scrolltrigger-pin": "user-invocable-only",
     "infinite-webgl-grid": "user-invocable-only",
-    "knowledgelib": "user-invocable-only",
     "lenis-smooth-scroll": "user-invocable-only",
     "mask-reveal-transition": "user-invocable-only",
     "orca-issue": "user-invocable-only",

@@ -419,7 +419,7 @@ def analyse_skill_hints(entries, top):
     max1h = {s: v[0] for s, v in burst.items()}
 
     def sug(s):
-        return f"Rà lại phrases của '{s}' trong profiles/personal/skill-hints.json (hoặc giữ nguyên nếu thực sự hữu ích)."
+        return f"Rà lại phrases của '{s}' trong profiles/default/skill-hints.json (hoặc giữ nguyên nếu thực sự hữu ích)."
 
     noisy = []
     for s, c in by_skill.items():

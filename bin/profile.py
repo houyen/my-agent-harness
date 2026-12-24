@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Cài và kiểm một hồ sơ Claude Code toàn cục (~/.claude) từ profiles/<tên>/.
 
-  profile.py install [--profile personal] [--private DIR] [--dry-run] [--keep-legacy-hooks] [--force-docs] [--with-moli]
-  profile.py check   [--profile personal] [--private DIR] [--json]
-  profile.py context [--profile personal]
+  Hồ sơ cá nhân nằm ở repo riêng: <private>/profiles/<tên>/. Chỉ cần đặt ở đó những file muốn khác;
+  file nào thiếu thì lấy từ profiles/<tên>/ rồi profiles/default/ của repo này.
+
+  profile.py install [--profile default] [--private DIR] [--dry-run] [--keep-legacy-hooks] [--force-docs] [--with-moli]
+  profile.py check   [--profile default] [--private DIR] [--json]
+  profile.py context [--profile default] [--private DIR]
 
 Chỉ dùng thư viện chuẩn. HOME lấy từ biến môi trường, nên test được bằng HOME tạm.
 """
@@ -19,6 +22,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 MOLI_INSTALLER = "https://github.com/lexmount/moli/releases/latest/download/moli-installer.sh"
 LEGACY_MARKERS = ("llmwiki/.harness-stamp", "/.claude/harness/")
+DEFAULT_PROFILE = "default"
 DOCS = ("CLAUDE.md", "RTK.md")
 HIDDEN = ("user-invocable-only", "off")
 HINT_MARKER = "bin/skill-hint.py"
@@ -28,13 +32,25 @@ def home():
     return Path(os.environ["HOME"])
 
 
-def load_profile(name):
-    pdir = REPO / "profiles" / name
-    if not pdir.is_dir():
-        sys.exit(f"không có profile: {pdir}")
-    spec = json.loads((pdir / "skills.json").read_text(encoding="utf-8"))
-    settings = json.loads((pdir / "settings.json").read_text(encoding="utf-8"))
-    return pdir, spec, settings
+class Profile:
+    """Một hồ sơ gồm nhiều lớp thư mục; mỗi file lấy từ lớp đầu tiên có nó."""
+
+    def __init__(self, layers):
+        self.layers = layers
+
+    def file(self, name):
+        return next((d / name for d in self.layers if (d / name).is_file()), self.layers[-1] / name)
+
+
+def load_profile(name, priv):
+    named = [root / "profiles" / name for root in (priv, REPO) if root]
+    layers = [d for d in named if d.is_dir()]
+    if not layers:
+        hint = "" if priv else " (hồ sơ cá nhân nằm ở repo riêng: thêm --private DIR hoặc đặt MAH_PRIVATE_DIR)"
+        sys.exit(f"không có profile {name!r} trong: {', '.join(map(str, named))}{hint}")
+    base = REPO / "profiles" / DEFAULT_PROFILE
+    prof = Profile(layers + [base] * (base not in layers))
+    return prof, read_json(prof.file("skills.json")), read_json(prof.file("settings.json"))
 
 
 def public_skills():
@@ -54,12 +70,14 @@ def wanted_links(spec, priv):
     return out
 
 
-def profile_bins(pdir):
+def profile_bins(prof):
     """Các script thực thi đi kèm profile (profiles/<tên>/bin/*) → cài symlink vào ~/.local/bin/."""
-    bdir = pdir / "bin"
-    if not bdir.is_dir():
-        return []
-    return sorted(p for p in bdir.iterdir() if p.is_file() and not p.name.startswith("."))
+    found = {}
+    for bdir in (d / "bin" for d in prof.layers):
+        for p in bdir.iterdir() if bdir.is_dir() else []:
+            if p.is_file() and not p.name.startswith("."):
+                found.setdefault(p.name, p)
+    return [found[n] for n in sorted(found)]
 
 
 def legacy_hooks(settings):
@@ -113,8 +131,8 @@ def read_json(path):
 
 def evaluate(profile, priv_arg):
     """Trả danh sách (mức, thông điệp). mức: error | warn | info."""
-    pdir, spec, want = load_profile(profile)
     priv = private_dir(priv_arg)
+    prof, spec, want = load_profile(profile, priv)
     sk = home() / ".claude/skills"
     issues = []
     for name, src in wanted_links(spec, priv).items():
@@ -141,7 +159,7 @@ def evaluate(profile, priv_arg):
     if not hint_installed(cur):
         issues.append(("error", "hook gợi ý skill (UserPromptSubmit) chưa cài"))
     known = set(wanted_links(spec, priv)) | set(spec.get("external", {}))
-    hints = read_json(pdir / "skill-hints.json")
+    hints = read_json(prof.file("skill-hints.json"))
     for name in hints:
         if not name.startswith("_") and name not in known:
             issues.append(("warn", f"skill-hints.json: skill {name} không có trong profile"))
@@ -149,9 +167,9 @@ def evaluate(profile, priv_arg):
         dst = home() / ".claude" / doc
         if not dst.exists():
             issues.append(("error", f"thiếu ~/.claude/{doc}"))
-        elif dst.read_bytes() != (pdir / doc).read_bytes():
+        elif dst.read_bytes() != prof.file(doc).read_bytes():
             issues.append(("warn", f"~/.claude/{doc} khác bản profile"))
-    for src in profile_bins(pdir):
+    for src in profile_bins(prof):
         dst = home() / ".local/bin" / src.name
         if not dst.is_symlink() or dst.resolve() != src.resolve():
             issues.append(("error", f"bin {src.name}: chưa link tới {src}"))
@@ -175,8 +193,8 @@ def backup(path, stamp):
 
 
 def install(args):
-    pdir, spec, want = load_profile(args.profile)
     priv = private_dir(args.private)
+    prof, spec, want = load_profile(args.profile, priv)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     sk = home() / ".claude/skills"
     changes = []
@@ -222,7 +240,7 @@ def install(args):
             sp.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for doc in DOCS:
         dst = home() / ".claude" / doc
-        src = pdir / doc
+        src = prof.file(doc)
         if dst.exists() and dst.read_bytes() == src.read_bytes():
             continue
         if dst.exists() and not args.force_docs:
@@ -234,7 +252,7 @@ def install(args):
             if dst.exists():
                 backup(dst, stamp)
             shutil.copy2(src, dst)
-    for src in profile_bins(pdir):
+    for src in profile_bins(prof):
         dst = home() / ".local/bin" / src.name
         if dst.is_symlink() and dst.resolve() == src.resolve():
             continue
@@ -245,7 +263,7 @@ def install(args):
             if moved:
                 changes.append(f"  bản cũ -> {moved}")
             dst.symlink_to(src)
-    agy_profile_src = pdir / "bin" / "agy-profile"
+    agy_profile_src = prof.file("bin/agy-profile")
     agy_conf = home() / ".config/agy-profiles.conf"
     if agy_profile_src.is_file() and agy_conf.is_file():
         env = dict(os.environ)
@@ -310,7 +328,7 @@ def estimate_tokens(text):
     return round(len(text) / 3)
 
 
-def expand_doc(path, seen=None):
+def expand_doc(path, prof, seen=None):
     seen = seen or set()
     if path in seen or not path.is_file():
         return ""
@@ -318,17 +336,17 @@ def expand_doc(path, seen=None):
     parts = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("@") and " " not in line.strip():
-            parts.append(expand_doc(path.parent / line[1:].strip(), seen))
+            parts.append(expand_doc(prof.file(line[1:].strip()), prof, seen))
         else:
             parts.append(line)
     return "\n".join(parts)
 
 
 def context(args):
-    pdir, spec, want = load_profile(args.profile)
     priv = private_dir(args.private)
+    prof, spec, want = load_profile(args.profile, priv)
     overrides = want.get("skillOverrides", {})
-    docs = expand_doc(pdir / "CLAUDE.md")
+    docs = expand_doc(prof.file("CLAUDE.md"), prof)
     rows = []
     for name, src in sorted(wanted_links(spec, priv).items()):
         mode = overrides.get(name, "on")
@@ -361,8 +379,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("install", "check", "context"):
         p = sub.add_parser(name)
-        p.add_argument("--profile", default="personal")
-        p.add_argument("--private", help="checkout repo riêng (có thư mục skills/); mặc định $MAH_PRIVATE_DIR")
+        p.add_argument("--profile", default=DEFAULT_PROFILE)
+        p.add_argument("--private", help="checkout repo riêng (có skills/ và profiles/); mặc định $MAH_PRIVATE_DIR")
         if name == "install":
             p.add_argument("--dry-run", action="store_true")
             p.add_argument("--keep-legacy-hooks", action="store_true", help="không gỡ hook llmwiki cũ")

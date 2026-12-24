@@ -1,6 +1,6 @@
-# Profile `personal`
+# Profile `default`
 
-Hồ sơ Claude Code toàn cục (`~/.claude`) cho máy cá nhân. Nguồn chân lý cho skill, chế độ hiển thị skill,
+Hồ sơ mẫu Claude Code toàn cục (`~/.claude`). Muốn khác thì đặt `profiles/<tên>/` ở repo riêng, chỉ gồm file cần đổi; file thiếu lấy từ đây. Nguồn cho skill, chế độ hiển thị skill,
 tuỳ chọn settings và hướng dẫn toàn cục. Mọi skill nay nằm trong repo này (13 skill giao diện đã viết lại độc lập, 2026-11-28), nên máy mới không cần repo riêng để có đủ skill.
 Chỉ memory dự án còn ở repo riêng; `--private DIR` hoặc `MAH_PRIVATE_DIR` là tuỳ chọn, dùng khi cần skill riêng chưa rõ giấy phép.
 
@@ -15,13 +15,13 @@ Chỉ memory dự án còn ở repo riêng; `--private DIR` hoặc `MAH_PRIVATE_
 
 ## Máy mới
 
-1. Cài Homebrew, rồi `brew bundle --file profiles/personal/Brewfile`.
+1. Cài Homebrew, rồi `brew bundle --file profiles/default/Brewfile`.
 2. Cài tay:
    - Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`.
    - Antigravity CLI (`agy`) nếu dùng.
    - Orca (ứng dụng). Orca tự cài `orca-cli`, `orca-computer-use` và hook của nó.
    - Codex (tuỳ chọn).
-3. `bash install.sh --profile personal --with-moli` (thêm `--private <private-repo>` nếu có skill riêng)
+3. `bash install.sh --profile default --with-moli` (có hồ sơ riêng: `--profile <tên> --private <private-repo>`)
    - Skill được symlink về checkout, nên về sau `git pull` là cập nhật xong.
    - Hook llmwiki cũ bị gỡ. Mọi thay đổi đều sao lưu vào `~/.claude/profile-backups/<giờ>/`.
    - `--with-moli` tải và chạy script cài chính thức của Moli (lexmount/moli). Bỏ cờ này thì `web-crawl` tự lùi về backend `builtin`.
@@ -41,7 +41,7 @@ Chỉ memory dự án còn ở repo riêng; `--private DIR` hoặc `MAH_PRIVATE_
    agent-handoff agent add --name work-claude --agent-cli claude \
      --launch terminal --terminal-title work-claude --launch-command work-claude
    ```
-9. Kiểm: `python3 bin/harness-doctor.py --profile personal`.
+9. Kiểm: `python3 bin/harness-doctor.py --profile default`.
 
 ## Lệnh
 

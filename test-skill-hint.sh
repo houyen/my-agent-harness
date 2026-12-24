@@ -74,8 +74,8 @@ ok "log không chứa nội dung prompt" '! grep -q "tính năng" "$HOME/.claude
 ok "mọi skill trong hints có thật" 'python3 - <<PY
 import json,sys
 from pathlib import Path
-h=json.load(open("profiles/personal/skill-hints.json"))
-spec=json.load(open("profiles/personal/skills.json"))
+h=json.load(open("profiles/default/skill-hints.json"))
+spec=json.load(open("profiles/default/skills.json"))
 known={p.name for p in Path("skills").iterdir() if (p/"SKILL.md").is_file()}|set(spec["private"])|set(spec["external"])
 bad=[k for k in h if not k.startswith("_") and k not in known]
 sys.exit(1 if bad else 0)

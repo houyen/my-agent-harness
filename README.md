@@ -37,7 +37,7 @@ One harness, four layers. Each layer works without the ones below it.
 |---|---|---|---|
 | 1. Policy | One `policy.yaml` generates the wiring (hooks, CI, pre-commit) and the rules R4, R8, R20, R22 that actually guard | `policy.yaml`, `gen-converters.py`, `out/` | nothing else |
 | 2. Skills | 62 skills, offline install, checksummed, provenance in `skills/NOTICE.md` | `skills/` | layer 1 is not required |
-| 3. Machine profile | `~/.claude` settings, skill symlinks, tool list; checked by `profile.py` and `harness-doctor.py` | `profiles/personal/` | layers 1 and 2 |
+| 3. Machine profile | `~/.claude` settings, skill symlinks, tool list; checked by `profile.py` and `harness-doctor.py` | `profiles/default/`, or your own in a private repo | layers 1 and 2 |
 | 4. Optional add-ons | KnowledgeLib (R19-R21), usage statusline, a private repo for project memory | `--with-knowledgelib`, `--with-statusline`, `--private` | nothing is forced |
 
 How other open-source harnesses (superpowers, ECC, addyosmani/agent-skills, Trellis) are built, and what we could learn from them: [docs/EXTERNAL-HARNESSES.md](docs/EXTERNAL-HARNESSES.md) (Vietnamese).
@@ -80,7 +80,9 @@ English is the primary language for public skill guides. Existing Vietnamese tri
 
 ## Global profile (`profiles/`)
 
-`bash install.sh --profile personal --private <private-repo>` installs the `~/.claude` profile (skills symlinked to this checkout, `skillOverrides`, CLAUDE.md, legacy llmwiki hooks removed) and exits. Check with `python3 bin/harness-doctor.py --profile personal`. Details and new-machine steps: `profiles/personal/README.md` (Vietnamese). Test: `bash test-profile.sh`.
+`bash install.sh --profile default` installs the `~/.claude` profile (skills symlinked to this checkout, `skillOverrides`, CLAUDE.md, legacy llmwiki hooks removed) and exits. Check with `python3 bin/harness-doctor.py --profile default`. Details and new-machine steps: `profiles/default/README.md` (Vietnamese). Test: `bash test-profile.sh`.
+
+**Your own preferences stay out of this repo.** Put `profiles/<name>/` in a private repo with only the files you want to change (`CLAUDE.md`, `settings.json`, ...); every missing file falls back to `profiles/default/`. Then run `bash install.sh --profile <name> --private <private-repo>`, or set `MAH_PRIVATE_DIR`. A private `settings.json` replaces the default one, it is not merged.
 
 ## rtk (optional)
 

@@ -16,7 +16,7 @@ ok(){ if eval "$2"; then PASS=$((PASS+1)); echo "  ok  $1"; else FAIL=$((FAIL+1)
 python3 - "$PRIV" <<'PY'
 import json, sys
 from pathlib import Path
-spec = json.loads(Path("profiles/personal/skills.json").read_text())
+spec = json.loads(Path("profiles/default/skills.json").read_text())
 for n in spec["private"]:
     d = Path(sys.argv[1]) / "skills" / n
     d.mkdir(parents=True)
@@ -40,8 +40,8 @@ ok "giữ hook khác" 'grep -q "keep-me" "$HOME/.claude/settings.json"'
 ok "hết hook llmwiki" '! grep -q "harness-stamp" "$HOME/.claude/settings.json"'
 ok "có sao lưu settings" 'ls "$HOME"/.claude/profile-backups/*/settings.json >/dev/null 2>&1'
 ok "cài hook gợi ý skill, giữ hook khác" 'grep -q "bin/skill-hint.py" "$HOME/.claude/settings.json" && grep -q "keep-me" "$HOME/.claude/settings.json"'
-ok "chép CLAUDE.md" 'cmp -s "$HOME/.claude/CLAUDE.md" profiles/personal/CLAUDE.md'
-ok "link bin/agy-profile về profile" '[ "$(readlink "$HOME/.local/bin/agy-profile")" = "$REPO/profiles/personal/bin/agy-profile" ] && [ -x "$HOME/.local/bin/agy-profile" ]'
+ok "chép CLAUDE.md" 'cmp -s "$HOME/.claude/CLAUDE.md" profiles/default/CLAUDE.md'
+ok "link bin/agy-profile về profile" '[ "$(readlink "$HOME/.local/bin/agy-profile")" = "$REPO/profiles/default/bin/agy-profile" ] && [ -x "$HOME/.local/bin/agy-profile" ]'
 ok "không tạo sẵn bin/agy2 khi chưa có conf" '[ ! -e "$HOME/.local/bin/agy2" ] && [ ! -L "$HOME/.local/bin/agy2" ]'
 
 # Kiểm agy-profile sync + launcher (gỡ symlink agy2 cũ, backup mcp_config.json, gh wrapper, chống lồng profile)
@@ -54,7 +54,7 @@ printf '{"mcpServers":{"shared":{}}}\n' > "$HOME/.gemini/config/mcp_config.json"
 printf '{"model":"seed-model","statusLine":{"type":"command","command":"echo sl"}}\n' > "$HOME/.gemini/antigravity-cli/settings.json"
 
 # Giả lập symlink agy2 cũ + file mcp_config.json + keychain agy2.keychain-db sẵn trong worker2
-ln -s "$REPO/profiles/personal/bin/agy2" "$HOME/.local/bin/agy2"
+ln -s "$REPO/profiles/default/bin/agy2" "$HOME/.local/bin/agy2"
 mkdir -p "$HOME/.gemini-profiles/worker2/.gemini/config"
 printf '{"mcpServers":{"old-local":{}}}\n' > "$HOME/.gemini-profiles/worker2/.gemini/config/mcp_config.json"
 printf '[credential "https://github.com"]\n\thelper = !/nonexistent/real-gh auth git-credential\n' > "$HOME/.gitconfig"
@@ -280,7 +280,7 @@ ok "check rc khác 0" '[ "$rc3" -ne 0 ]'
 ok "check báo symlink chết" '[[ "$out3" == *"symlink chết"* ]]'
 ok "check báo override lệch" '[[ "$out3" == *"lệch khoá skillOverrides"* ]]'
 
-out4="$(python3 bin/harness-doctor.py --profile personal --private "$PRIV" 2>&1)"
+out4="$(python3 bin/harness-doctor.py --profile default --private "$PRIV" 2>&1)"
 ok "doctor có khối Hồ sơ" '[[ "$out4" == *"── Hồ sơ ──"* && "$out4" == *"symlink chết"* ]]'
 
 out5="$(python3 bin/profile.py install --private "$PRIV" 2>&1)"
@@ -289,8 +289,23 @@ ok "install sửa lại được" '[[ "$out5" == *"gỡ symlink chết dangling"
 ctx="$(python3 bin/profile.py context --private "$PRIV" 2>&1)"
 ok "context in tổng" '[[ "$ctx" == *"Tổng phần profile nạp đầu phiên"* ]]'
 
-out6="$(bash install.sh --profile personal --private "$PRIV" --dry-run 2>&1)"
+out6="$(bash install.sh --profile default --private "$PRIV" --dry-run 2>&1)"
 ok "install.sh --profile chạy được" '[[ "$out6" == *"không có gì thay đổi"* ]]'
+
+# Hồ sơ cá nhân ở repo riêng: file có thì thắng, file thiếu lấy từ profiles/default
+H2="$TMP/home2"; PP="$TMP/private2"; mkdir -p "$H2" "$PP/profiles/mine/bin"
+printf '@RTK.md\nMY OWN RULES\n' > "$PP/profiles/mine/CLAUDE.md"
+printf '{"theme": "mine"}\n' > "$PP/profiles/mine/settings.json"
+printf '#!/bin/sh\necho mine\n' > "$PP/profiles/mine/bin/my-tool"; chmod +x "$PP/profiles/mine/bin/my-tool"
+HOME="$H2" python3 bin/profile.py install --profile mine --private "$PP" >/dev/null 2>&1
+ok "hồ sơ riêng: CLAUDE.md lấy từ repo riêng" 'cmp -s "$H2/.claude/CLAUDE.md" "$PP/profiles/mine/CLAUDE.md"'
+ok "hồ sơ riêng: file thiếu lấy từ default" 'cmp -s "$H2/.claude/RTK.md" profiles/default/RTK.md'
+ok "hồ sơ riêng: settings thay hẳn, không gộp" 'grep -q "\"theme\": \"mine\"" "$H2/.claude/settings.json" && ! grep -q skillOverrides "$H2/.claude/settings.json"'
+ok "hồ sơ riêng: có bin của cả hai lớp" '[ "$(readlink "$H2/.local/bin/my-tool")" = "$(cd "$PP" && pwd -P)/profiles/mine/bin/my-tool" ] && [ "$(readlink "$H2/.local/bin/agy-profile")" = "$REPO/profiles/default/bin/agy-profile" ]'
+ok "hồ sơ riêng: MAH_PRIVATE_DIR thay cho --private" '[[ "$(HOME="$H2" MAH_PRIVATE_DIR="$PP" python3 bin/profile.py install --profile mine 2>&1)" == *"không có gì thay đổi"* ]]'
+ok "hồ sơ riêng: context đếm cả RTK.md của default" 'HOME="$H2" python3 bin/profile.py context --profile mine --private "$PP" >/dev/null'
+miss_out="$(HOME="$H2" python3 bin/profile.py check --profile mine 2>&1)"; miss_rc=$?
+ok "thiếu repo riêng: báo rõ cách trỏ tới, không cài nhầm default" '[ "$miss_rc" -ne 0 ] && [[ "$miss_out" == *"MAH_PRIVATE_DIR"* ]]'
 
 echo; echo "TỔNG: $((PASS+FAIL)) test · $PASS PASS · $FAIL FAIL"
 [ "$FAIL" -eq 0 ]

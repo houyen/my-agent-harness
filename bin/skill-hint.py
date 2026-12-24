@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hook UserPromptSubmit: gợi ý skill hợp với câu user vừa gõ. Chỉ gợi ý, không chạy skill, không chặn.
 
-Đọc JSON hook từ stdin (khoá `prompt`, `session_id`), so với profiles/personal/skill-hints.json
+Đọc JSON hook từ stdin (khoá `prompt`, `session_id`), so với profiles/default/skill-hints.json
 (đổi đường dẫn bằng SKILL_HINTS_FILE). In tối đa 2 dòng gợi ý ra stdout (vào ngữ cảnh model).
 Luôn thoát 0; lỗi bất kỳ thì im lặng. Tắt hẳn bằng SKILL_HINT_OFF=1.
 Không ghi nội dung prompt vào log, chỉ tên skill và cụm khớp.
@@ -50,7 +50,7 @@ def main():
     prompt = (data.get("prompt") or "").strip()
     if len(prompt) < MIN_LEN or prompt.startswith("/"):
         return
-    hints_file = Path(os.environ.get("SKILL_HINTS_FILE") or REPO / "profiles/personal/skill-hints.json")
+    hints_file = Path(os.environ.get("SKILL_HINTS_FILE") or REPO / "profiles/default/skill-hints.json")
     hints = json.loads(hints_file.read_text(encoding="utf-8"))
     found = match(prompt, hints)
     if not found:
