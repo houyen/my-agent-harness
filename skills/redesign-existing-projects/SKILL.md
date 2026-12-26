@@ -1,6 +1,6 @@
 ---
 name: redesign-existing-projects
-description: Restyle an existing website or app without breaking behavior: find generic patterns and revise the presentation in layers. Trigger phrases include "redesign", "làm đẹp lại trang này", "nâng cấp giao diện", or /redesign-existing-projects. For a new page use `design-taste-frontend`; for an audit without code changes, or to decide what to remove, use `ui-ux-designer`.
+description: Restyle an existing website or app without breaking behavior. Find generic patterns and revise the presentation in layers. Trigger phrases include "redesign", "làm đẹp lại trang này", "nâng cấp giao diện", or /redesign-existing-projects. For a new page use `design-taste-frontend`; for an audit without code changes, or to decide what to remove, use `ui-ux-designer`.
 ---
 
 # redesign-existing-projects — controlled interface upgrades

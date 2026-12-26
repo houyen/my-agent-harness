@@ -5,7 +5,8 @@ Read-only (uses compile() instead of py_compile so no .pyc files are written).
 Checks inspired by google-research/harness2 (core/tree.py):
   1. Python syntax check for bin/**/*.py and skills/*/scripts/*.py.
   2. Skill script reference check: scripts referenced in SKILL.md / references/*.md exist.
-  3. Skill frontmatter check (name matches directory — prevents Codex silent override — and description).
+  3. Skill frontmatter check (name matches directory — prevents Codex silent override — and description),
+     values a strict YAML parser would reject, and the 1,024-character description limit of the Agent Skills spec.
   4. Agent frontmatter check (agents/*.md: name matches stem, non-empty description).
   5. Hook JSON schema check (out/codex/hooks.json, out/claude/settings.snippet.json, or --hooks-file):
      valid JSON, PascalCase known events, matcher-group lists, type=="command", non-empty command.
@@ -48,6 +49,9 @@ SKILL_DIR_SCRIPT_RE = re.compile(r"<skill-dir>/(scripts/[A-Za-z0-9_.\-]*[A-Za-z0
 MD_LINK_SCRIPT_RE = re.compile(
     r"\]\(((?:\.\./)*[a-z0-9_-]*/?scripts/[A-Za-z0-9_.\-]*[A-Za-z0-9])\)"
 )
+FM_KEY_RE = re.compile(r"^([ \t]*)([A-Za-z_][\w-]*):(?:[ \t]+(.*))?$")
+QUOTED_RE = re.compile(r"""("(?:[^"\\]|\\.)*"|'(?:[^']|'')*')\s*(?:\s#.*)?""", re.S)
+MAX_DESCRIPTION = 1024
 LOCAL_SCRIPT_RE = re.compile(
     r"(?<![A-Za-z0-9_./~>])scripts/([A-Za-z0-9_.\-]+\.(?:py|js|mjs|cjs|sh))\b"
 )
@@ -81,6 +85,48 @@ def _fm_field(fm: str, key: str) -> str | None:
             break
         return ""
     return _strip_quotes(raw)
+
+
+def _scan_frontmatter(fm: str) -> tuple[list[str], str]:
+    """Return `(YAML problems, description text)`.
+
+    Not a YAML parser (stdlib only): it covers the mistakes Claude Code tolerates but strict parsers reject,
+    namely `: ` inside an unquoted value and text outside the closing quote.
+    """
+    problems: list[str] = []
+    description = ""
+    lines = fm.splitlines()
+    i = 0
+    while i < len(lines):
+        match = FM_KEY_RE.match(lines[i])
+        i += 1
+        if not match:
+            continue
+        indent, key, value = len(match.group(1)), match.group(2), (match.group(3) or "").strip()
+        if not value or value.startswith("#"):
+            continue  # Mapping cha: các dòng con được xét ở vòng sau.
+        # Dòng thụt sâu hơn (hoặc trống) là phần nối tiếp của giá trị này.
+        rest: list[str] = []
+        while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > indent):
+            rest.append(lines[i].strip())
+            i += 1
+        if value[0] in "|>":
+            text = " ".join(rest).strip()
+        else:
+            text = " ".join([value, *rest]).strip()
+            if value[0] in "\"'":
+                quoted = QUOTED_RE.fullmatch(text)
+                if quoted:
+                    text = quoted.group(1)[1:-1]
+                else:
+                    problems.append(f"`{key}:` có dấu nháy không đóng đúng chỗ")
+            elif value[0] not in "[{":
+                text = re.split(r"\s#", text, maxsplit=1)[0].rstrip()
+                if re.search(r":(?:\s|$)", text):
+                    problems.append(f"`{key}:` chứa dấu hai chấm mà không đặt trong ngoặc kép")
+        if indent == 0 and key == "description":
+            description = text
+    return problems, description
 
 
 def _is_placeholder(path_str: str) -> bool:
@@ -151,6 +197,19 @@ def validate_skills(skills_dir: Path) -> tuple[dict[str, int], list[dict]]:
                         "check": "skill-frontmatter",
                         "target": rel_md,
                         "detail": "thiếu hoặc rỗng `description:` trong frontmatter (skill bị bỏ qua im lặng)",
+                    }
+                )
+            problems, description = _scan_frontmatter(fm)
+            for problem in problems:
+                errors.append(
+                    {"check": "skill-yaml", "target": rel_md, "detail": f"{problem} (parser YAML chặt sẽ từ chối)"}
+                )
+            if len(description) > MAX_DESCRIPTION:
+                errors.append(
+                    {
+                        "check": "skill-description-length",
+                        "target": rel_md,
+                        "detail": f"description dài {len(description)} ký tự, tối đa {MAX_DESCRIPTION}",
                     }
                 )
 

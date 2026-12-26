@@ -105,6 +105,24 @@ def load(path):
     spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 assert load(validator).CODEX_HOOK_EVENTS == load(validator.parent / "harness-doctor.py").CODEX_HOOK_EVENTS
+
+# 5. Frontmatter phải đọc được bằng parser YAML chặt và mô tả không quá 1.024 ký tự (chuẩn Agent Skills).
+def skill_errors(name, frontmatter):
+    case = tmp / f"fm-{name}"
+    write(case / "skills" / name / "SKILL.md", f"---\nname: {name}\n{frontmatter}\n---\nbody\n")
+    r = subprocess.run([sys.executable, str(validator), "--root", str(case), "--skip-bin", "--no-default-hooks", "--json"],
+                       capture_output=True, text=True)
+    return [e["check"] for e in json.loads(r.stdout)["errors"]]
+assert skill_errors("colon", "description: Restyle without breaking behavior: find patterns") == ["skill-yaml"]
+assert skill_errors("colon-end", "description: Use when asked to deploy:") == ["skill-yaml"]
+assert skill_errors("colon-wrap", "description: Restyle a page\n  without breaking behavior: find patterns") == ["skill-yaml"]
+assert skill_errors("nested", "description: ok\nmetadata:\n  origin: Based on: something") == ["skill-yaml"]
+assert skill_errors("quoted", 'description: "Restyle: find patterns"\nmetadata:\n  origin: "Based on: x"') == []
+assert skill_errors("block", "description: >\n  Restyle: find patterns\n\n  Not for: writing") == []
+assert skill_errors("url", "description: See https://example.com/a for 10:30 runs  # note: ok") == []
+assert skill_errors("max", 'description: "' + "x" * 1024 + '"') == []
+assert skill_errors("long", 'description: "' + "x" * 1025 + '"') == ["skill-description-length"]
+assert skill_errors("long-block", "description: >\n" + "\n".join("  " + "x" * 99 for _ in range(11))) == ["skill-description-length"]
 PY
 [ $? -eq 0 ] && ok "harness-validate: bắt đủ 5 nhóm lỗi trên fixture âm tính, event đúng theo client" || bad "harness-validate: fixture âm tính thất bại"
 

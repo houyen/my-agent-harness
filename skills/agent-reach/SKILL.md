@@ -2,23 +2,17 @@
 name: agent-reach
 description: >
   Use when the user asks to research, search, or look something up
-  on the internet — e.g. "research X across the web", "look this up", "search for X",
-  "what do people think about X?", "what is being discussed on X?", or "research this topic". Keep the listed Vietnamese triggers below.
+  on the internet, e.g. "research X across the web", "look this up", "search for X",
+  "what do people think about X?", or "what is being discussed on X?".
 
   Also use when the user names one of these platforms:
   小红书/xiaohongshu/xhs, Twitter/推特/X, B站/bilibili, Reddit, Facebook,
   Instagram, V2EX, LinkedIn/领英/Boss直聘/招聘/求职/jobs, YouTube, GitHub code search, 小宇宙播客,
-  雪球/股票行情, or RSS feeds. Queries go to third-party services such as Exa and r.jina.ai; for reading a single page, prefer `web-crawl`.
+  雪球/股票行情, or RSS feeds. Queries go to third-party services such as Exa and r.jina.ai.
 
-  16 platforms, multi-backend routing (OpenCLI / per-platform CLIs / APIs).
-  Zero config for 6 channels. Run `agent-reach doctor --json` to see which
-  backend serves each platform right now.
-
-  NOT for: transforming content such as writing reports, data analysis, or translation (this skill only retrieves material from the internet);
-  write operations such as posting/commenting/liking; or platforms with a dedicated skill (use that skill first).
-
-  Routing: this SKILL.md contains the route table and common commands. For complex cases, read the relevant category in references/*.md.
-  Categories: search / social (Xiaohongshu/Twitter/Bilibili/V2EX/Reddit/Facebook/Instagram) / career (LinkedIn/Boss Zhipin) / dev (GitHub) / web (pages/articles/RSS) / video (YouTube/Bilibili/podcasts) / finance (Xueqiu/stocks).
+  Not for: reading a single page (use `web-crawl`); transforming content such as writing reports, data analysis,
+  or translation; write operations such as posting/commenting/liking; or platforms with a dedicated skill
+  (use that skill first).
 metadata:
   homepage: https://github.com/Panniantong/Agent-Reach
 ---
