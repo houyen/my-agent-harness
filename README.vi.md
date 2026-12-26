@@ -272,6 +272,7 @@ bash test-telemetry.sh # telemetry local: giá, quét transcript, khử trùng, 
 bash test-doctor.sh    # chẩn đoán chỉ đọc, JSON và mã thoát
 bash test-reflect.sh   # phản hồi bị động chỉ đọc trên audit, decisions và skill-hint log
 bash test-skill-eval.sh # kiểm offline 0 token lõi Blind A/B skill-eval, 4 fixture, scrub_env, cache & mock E2E
+bash test-skill-trigger.sh # kiểm offline 0 token cho bin/skill-trigger.py (bản thân công cụ đo thì gọi model thật)
 bash test-skills.sh    # mọi skill: name khớp thư mục, có description, có trong NOTICE.md, checksum khớp
 bash test-article-digest.sh  # kiểm trích dẫn, số liệu và đầu vào lỗi của article-digest
 bash test-memory-preload.sh  # nạp sẵn nguyên văn 0 token từ self-docs/ và kiểm tra --check-fidelity

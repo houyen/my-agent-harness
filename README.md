@@ -271,6 +271,7 @@ bash test-telemetry.sh # local telemetry: pricing, transcript scan, deduplicatio
 bash test-doctor.sh    # read-only diagnostics, JSON, and exit codes
 bash test-reflect.sh   # read-only passive reflection over audit, decisions, and skill-hint logs
 bash test-skill-eval.sh # offline 0-token Blind A/B skill-eval core, fixtures, scrub_env, cache & mock E2E
+bash test-skill-trigger.sh # offline 0-token checks for bin/skill-trigger.py (the runner itself calls a real model)
 bash test-skills.sh    # every skill: name matches folder, has description, listed in NOTICE.md, checksums match
 bash test-article-digest.sh  # check article quotations, figures and invalid input
 bash test-memory-preload.sh  # local 0-token verbatim preload from self-docs/ and --check-fidelity audit
