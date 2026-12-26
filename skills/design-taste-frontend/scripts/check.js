@@ -166,6 +166,48 @@
     (links[a.href] ??= []).push(name(a));
   }
 
+  // The same running text shown twice: equal, or one block quoting another whole.
+  const flat = (e) => (e.innerText ?? '').replace(/\s+/g, ' ').trim();
+  const passages = textEls
+    .filter((e) => !e.closest('svg,script,style,pre,code') && getComputedStyle(e).display !== 'inline')
+    .map((e) => ({ e, text: flat(e) }))
+    .filter(({ text }) => text.length >= 40);
+  const repeated = [];
+  passages.forEach((a, i) => {
+    const earlier = passages.slice(0, i).filter((b) => !b.e.contains(a.e) && !a.e.contains(b.e));
+    const twin = earlier.find((b) => b.text === a.text)
+      ?? earlier.find((b) => b.text.includes(a.text) || a.text.includes(b.text));
+    if (twin) repeated.push(`${name(twin.e)} | ${name(a.e)}`);
+  });
+
+  // Text cut by a line clamp, an ellipsis or a fixed height, with no control beside it to open the rest.
+  const clipped = textEls.filter((e) => {
+    const s = getComputedStyle(e);
+    const cuts = (e.scrollHeight > e.clientHeight + 2 && ['hidden', 'clip'].includes(s.overflowY))
+      || (e.scrollWidth > e.clientWidth + 2 && ['hidden', 'clip'].includes(s.overflowX));
+    if (!cuts || e.clientWidth < 8 || e.closest('a[href],button,summary')) return false;
+    const opener = (e.id && document.querySelector(`[aria-controls~="${CSS.escape(e.id)}"]`))
+      || [e.previousElementSibling, e.nextElementSibling, e.nextElementSibling?.nextElementSibling]
+        .map((n) => (n?.matches('[aria-expanded]') ? n : n?.querySelector('[aria-expanded]'))).find(Boolean);
+    return !(opener && visible(opener));
+  }).map(name);
+
+  // Nodes and labels of an inline SVG that cover each other. Lines are not compared.
+  const overlaps = [];
+  for (const svg of shown.filter((e) => e.matches('svg'))) {
+    const nodes = [...svg.querySelectorAll('a,[role=button],[tabindex]')].filter(visible);
+    const labels = [...svg.querySelectorAll('text')].filter((t) => visible(t) && !nodes.some((n) => n.contains(t)));
+    const items = [...nodes, ...labels].map((e) => ({ e, r: e.getBoundingClientRect() }));
+    items.forEach((a, i) => items.slice(i + 1).forEach((b) => {
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      const label = (e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 30);
+      if (w > 1 && h > 1 && !a.e.contains(b.e) && !b.e.contains(a.e)) {
+        overlaps.push(`${Math.round(w)}x${Math.round(h)}px "${label(a.e)}" | "${label(b.e)}"`);
+      }
+    }));
+  }
+
   // Content hidden behind an inner horizontal scrollbar; code blocks scroll by design.
   const scrollers = shown.filter((e) => !e.matches('html,body,pre,code,input,textarea')
     && ['auto', 'scroll'].includes(getComputedStyle(e).overflowX)
@@ -199,6 +241,9 @@
     unknownContrast,
     browserDefaults: sample(browserDefaults),
     fontStacks: fonts,
+    repeatedText: sample(repeated),
+    clippedText: sample(clipped),
+    svgOverlaps: sample(overlaps),
     duplicateLinks: sample(Object.entries(links).filter(([, v]) => v.length > 1).map(([href, v]) => `${v.length}x ${href}`)),
   });
 })();

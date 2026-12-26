@@ -38,15 +38,19 @@ Done when every template section is filled or recorded as an open question.
 
 Render each screen at each requested viewport with the tool the profile names. Capture an image, then evaluate [scripts/measure.js](scripts/measure.js) in the page: controls on the first screen, page height, block positions, and where the main content starts. Note which blocks serve the screen's one main task.
 
+Then walk each screen with the keyboard alone: Tab, Shift+Tab, Enter, Space, Escape. Record the order, whether focus is visible, whether every pointer or hover effect also works from focus, and where focus lands after something opens, closes or navigates. Focus events do not fire while `document.hasFocus()` is `false`: click an empty spot in the page first and note the value. Still `false` means not checked.
+
 Run the profile's measuring gates on the unchanged build. A gate that is already red goes into the plan with its output and cause.
 
-Done when every screen and viewport has a capture and numbers, or is listed as not captured with the reason, and each gate has a before result.
+Done when every screen and viewport has a capture and numbers, or is listed as not captured with the reason, every screen has a keyboard result, and each gate has a before result.
 
 ## Step 3 — Critique
 
 Apply `references/vendor/impeccable/critique-rubric.md`: the 8-item cognitive load checklist, the heuristic scores, and two or three personas that match the profile's users. Judge mobile and desktop separately. Mark a heuristic you could not observe as n/a and total only the scored ones.
 
 Then run `../design-taste-frontend/references/defect-checks.md` and, as taste questions, `../design-taste-frontend/references/format-and-clutter-rules.md` (skip either if that skill is not installed, and say so).
+
+On a screen that shows data, research or generated text, also ask: can a reader take a guess, a hypothesis, an estimate or an old value for a finding? Check the places where text is shown away from its heading: search results, cards, quotes, tooltips, lines on a diagram. The status has to travel with the text. Compare a few blocks with their source for changed, cut or missing words. A misreading of this kind is at least P1.
 
 Severity: **P0** the main task is invisible or impossible on the first screen; **P1** blocks or misleads; **P2** annoys, a workaround exists; **P3** polish. A claim read from source and not seen on screen says so.
 
