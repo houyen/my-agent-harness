@@ -122,6 +122,22 @@ def ensure_hint(settings):
     groups.append({"hooks": [{"type": "command", "command": hint_command(), "timeout": 5}]})
 
 
+def missing_deny(settings, deny):
+    have = (settings.get("permissions") or {}).get("deny") or []
+    return [rule for rule in deny if rule not in have]
+
+
+def desired_settings(cur, want, deny):
+    """Khoá của profile thay khoá cũ; riêng permissions.deny chỉ thêm rule còn thiếu, không gỡ rule nào của user."""
+    new = json.loads(json.dumps({**cur, **want}))
+    rules = [*((cur.get("permissions") or {}).get("deny") or []), *deny]
+    missing = list(dict.fromkeys(missing_deny(new, rules)))
+    if missing:
+        perms = new["permissions"] = new.get("permissions") or {}
+        perms["deny"] = [*(perms.get("deny") or []), *missing]
+    return new
+
+
 def read_json(path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -151,9 +167,14 @@ def evaluate(profile, priv_arg):
         if not (sk / name).exists():
             issues.append(("warn", f"skill ngoài {name} chưa có (cài qua: {how})"))
     cur = read_json(home() / ".claude/settings.json")
-    for key, val in want.items():
-        if cur.get(key) != val:
+    deny = read_json(prof.file("permissions.json")).get("deny", [])
+    goal = desired_settings(cur, want, deny)
+    for key in want:
+        if cur.get(key) != goal[key]:
             issues.append(("error", f"settings.json lệch khoá {key}"))
+    missing = missing_deny(cur, deny)
+    if missing:
+        issues.append(("error", f"settings.json thiếu {len(missing)} rule permissions.deny (vd {missing[0]})"))
     for ev in sorted(set(legacy_hooks(cur))):
         issues.append(("error", f"hook llmwiki cũ còn ở {ev}"))
     if not hint_installed(cur):
@@ -219,13 +240,16 @@ def install(args):
                 p.unlink()
     sp = home() / ".claude/settings.json"
     cur = read_json(sp)
-    new = json.loads(json.dumps(cur))
-    new.update(want)
+    deny = read_json(prof.file("permissions.json")).get("deny", [])
+    new = desired_settings(cur, want, deny)
     if not args.keep_legacy_hooks:
         prune_legacy(new)
     ensure_hint(new)
     if new != cur:
-        parts = [k for k in want if cur.get(k) != want[k]]
+        parts = [k for k in want if cur.get(k) != new[k]]
+        added = missing_deny(cur, deny)
+        if added:
+            parts.append(f"thêm {len(added)} rule permissions.deny")
         if legacy_hooks(cur) and not args.keep_legacy_hooks:
             parts.append("gỡ hook llmwiki cũ")
         if not hint_installed(cur):

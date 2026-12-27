@@ -36,7 +36,7 @@ Xếp theo giá trị trên chi phí.
 
 ## 3. Để sau, cần bằng chứng hoặc nhu cầu
 
-- **Đưa luật chặn `--no-verify` vào repo.** Máy đang dùng đã chặn bằng `permissions.deny` trong `~/.claude/settings.json` (gồm cả dạng `git -C` và `rtk git`), nhưng `profiles/personal/settings.json` không có khoá này, nên dựng máy mới sẽ mất. Codex chỉ có văn xuôi. Hai cách: chép danh sách deny vào hồ sơ (phải sửa `bin/profile.py` để gộp thay vì ghi đè cả khoá `permissions`), hoặc thêm rule vào `policy.yaml` dùng chung cho Claude và Codex. Docs nói rõ deny so theo chữ của lệnh, không phải ranh giới an toàn. Audit log của ba repo đang dùng harness không có lần bỏ hook thật nào, nên chưa gấp.
+- **Chặn `--no-verify` và force-push cho Codex.** Claude Code đã có từ 2026-12-27: `profiles/default/permissions.json`, `bin/profile.py` gộp vào `permissions.deny`. Codex vẫn chỉ có văn xuôi; muốn chặn cả hai thì thêm rule vào `policy.yaml`. Audit log của ba repo đang dùng harness không có lần bỏ hook thật nào, nên chưa gấp.
 - **Đo ngân sách mô tả skill trong `harness-doctor`.** 38 skill tự kích hoạt có tổng khoảng 16.100 ký tự mô tả khi cài đủ; `skillOverrides` của hồ sơ cá nhân hạ còn khoảng 9.100 (số sau do lane A đo, chưa đo lại). `/doctor` và `/skill-doctor` đã đo sẵn. Việc rẻ hơn: rút gọn `agent-reach` (1.351 ký tự) và `teach-me` (1.024).
 - **Mục `Gotchas` trong skill.** Chỉ 10/59 skill có. Thêm khi gặp lỗi thật, không viết hàng loạt.
 - **`context: fork`** cho `impact-check`. Có trong docs, nhưng chưa biết Codex, OpenCode và Antigravity xử lý trường lạ thế nào.

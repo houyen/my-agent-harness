@@ -8,6 +8,7 @@ Chỉ memory dự án còn ở repo riêng; `--private DIR` hoặc `MAH_PRIVATE_
 |---|---|
 | `CLAUDE.md`, `RTK.md` | Hướng dẫn toàn cục. Đã có bản khác thì chỉ báo lệch; `--force-docs` để thay (có sao lưu). |
 | `settings.json` | Các khoá profile quản trong `~/.claude/settings.json` (model, effort, theme, `skillOverrides`...). Khoá khác giữ nguyên. |
+| `permissions.json` | Rule `permissions.deny` (force-push, `--no-verify`, `git reset --hard`, `git clean`, `gh pr merge`, đọc `.env`). Lúc cài chỉ thêm rule còn thiếu, không gỡ rule có sẵn; hồ sơ riêng có `settings.json` vẫn nhận. Muốn bỏ hoặc thay, đặt `permissions.json` ở hồ sơ riêng. Rule so theo chữ của lệnh nên không bắt được `git push origin +main`; không phải ranh giới an toàn. |
 | `skills.json` | Skill riêng (hiện để trống), skill ngoài (Orca, knowledgelib) và công cụ CLI cần có. Skill công khai = mọi thư mục `skills/`. |
 | `skill-hints.json` | Cụm từ → skill gợi ý cho hook `bin/skill-hint.py` (UserPromptSubmit). Hook chỉ in tối đa 2 gợi ý, không chạy skill, tắt bằng `SKILL_HINT_OFF=1`. Log tên skill ở `~/.claude/skill-hint.log`. |
 | `Brewfile` | Công cụ cài qua Homebrew. |

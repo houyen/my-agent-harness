@@ -25,6 +25,7 @@ PY
 # settings có sẵn: một khoá của user + một hook llmwiki cũ + một hook khác phải giữ
 cat > "$HOME/.claude/settings.json" <<'JSON'
 {"statusLine": {"type": "command", "command": "echo hi"},
+ "permissions": {"allow": ["Bash(ls *)"], "defaultMode": "auto", "deny": ["Bash(my-own *)", "Bash(git clean *)"]},
  "hooks": {"SessionStart": [{"hooks": [
    {"type": "command", "command": "if [ -f \"$X/llmwiki/.harness-stamp\" ]; then python3 \"$HOME/.claude/harness/hooks/session_start.py\"; fi"},
    {"type": "command", "command": "echo keep-me"}]}]}}
@@ -40,6 +41,26 @@ ok "giữ hook khác" 'grep -q "keep-me" "$HOME/.claude/settings.json"'
 ok "hết hook llmwiki" '! grep -q "harness-stamp" "$HOME/.claude/settings.json"'
 ok "có sao lưu settings" 'ls "$HOME"/.claude/profile-backups/*/settings.json >/dev/null 2>&1'
 ok "cài hook gợi ý skill, giữ hook khác" 'grep -q "bin/skill-hint.py" "$HOME/.claude/settings.json" && grep -q "keep-me" "$HOME/.claude/settings.json"'
+ok "deny: thêm rule của profile, giữ rule và khoá permissions của user, không trùng" 'python3 - "$HOME" <<"PY"
+import json, sys
+p = json.load(open(sys.argv[1] + "/.claude/settings.json"))["permissions"]
+want = json.load(open("profiles/default/permissions.json"))["deny"]
+assert p["allow"] == ["Bash(ls *)"] and p["defaultMode"] == "auto"
+assert p["deny"][0] == "Bash(my-own *)" and set(p["deny"]) == {"Bash(my-own *)", *want}
+assert len(p["deny"]) == len(set(p["deny"]))
+PY'
+ok "deny: chặn force-push và --no-verify, chừa --force-with-lease" 'python3 - <<"PY"
+import json
+from fnmatch import fnmatchcase
+pats = [r[5:-1] for r in json.load(open("profiles/default/permissions.json"))["deny"] if r.startswith("Bash(")]
+hit = lambda c: any(fnmatchcase(c, p) for p in pats)
+for pre in ("git", "rtk git", "git -C /x", "rtk git -C /x"):
+    for tail in ("push --force", "push --force origin main", "push origin main --force", "push -f", "push origin -f main",
+                 "push --no-verify", "commit --no-verify -m x", "commit -n -m x"):
+        assert hit(f"{pre} {tail}"), (pre, tail)
+    for tail in ("push", "push origin main", "push --force-with-lease origin main", "push -u origin fix-f", "commit -m x"):
+        assert not hit(f"{pre} {tail}"), (pre, tail)
+PY'
 ok "chép CLAUDE.md" 'cmp -s "$HOME/.claude/CLAUDE.md" profiles/default/CLAUDE.md'
 ok "link bin/agy-profile về profile" '[ "$(readlink "$HOME/.local/bin/agy-profile")" = "$REPO/profiles/default/bin/agy-profile" ] && [ -x "$HOME/.local/bin/agy-profile" ]'
 ok "không tạo sẵn bin/agy2 khi chưa có conf" '[ ! -e "$HOME/.local/bin/agy2" ] && [ ! -L "$HOME/.local/bin/agy2" ]'
@@ -301,6 +322,18 @@ HOME="$H2" python3 bin/profile.py install --profile mine --private "$PP" >/dev/n
 ok "hồ sơ riêng: CLAUDE.md lấy từ repo riêng" 'cmp -s "$H2/.claude/CLAUDE.md" "$PP/profiles/mine/CLAUDE.md"'
 ok "hồ sơ riêng: file thiếu lấy từ default" 'cmp -s "$H2/.claude/RTK.md" profiles/default/RTK.md'
 ok "hồ sơ riêng: settings thay hẳn, không gộp" 'grep -q "\"theme\": \"mine\"" "$H2/.claude/settings.json" && ! grep -q skillOverrides "$H2/.claude/settings.json"'
+ok "hồ sơ riêng có settings.json vẫn nhận deny của default" 'grep -q "git push --force" "$H2/.claude/settings.json"'
+python3 - "$H2" <<'PY'
+import json, sys
+p = sys.argv[1] + "/.claude/settings.json"
+d = json.load(open(p)); d["permissions"]["deny"].remove("Bash(git push --force)"); json.dump(d, open(p, "w"))
+PY
+ok "check báo khi thiếu rule deny" '[[ "$(HOME="$H2" python3 bin/profile.py check --profile mine --private "$PP" 2>&1)" == *"thiếu 1 rule permissions.deny"* ]]'
+HOME="$H2" python3 bin/profile.py install --profile mine --private "$PP" >/dev/null 2>&1
+printf '{"permissions": {"allow": ["Bash(ls *)"]}}\n' > "$PP/profiles/mine/settings.json"
+HOME="$H2" python3 bin/profile.py install --profile mine --private "$PP" >/dev/null 2>&1
+ok "profile tự đặt permissions: vẫn giữ deny, check không báo lệch" 'grep -q "git push --force" "$H2/.claude/settings.json" && [[ "$(HOME="$H2" python3 bin/profile.py check --profile mine --private "$PP" 2>&1)" != *"permissions"* ]]'
+printf '{"theme": "mine"}\n' > "$PP/profiles/mine/settings.json"
 ok "hồ sơ riêng: có bin của cả hai lớp" '[ "$(readlink "$H2/.local/bin/my-tool")" = "$(cd "$PP" && pwd -P)/profiles/mine/bin/my-tool" ] && [ "$(readlink "$H2/.local/bin/agy-profile")" = "$REPO/profiles/default/bin/agy-profile" ]'
 ok "hồ sơ riêng: MAH_PRIVATE_DIR thay cho --private" '[[ "$(HOME="$H2" MAH_PRIVATE_DIR="$PP" python3 bin/profile.py install --profile mine 2>&1)" == *"không có gì thay đổi"* ]]'
 ok "hồ sơ riêng: context đếm cả RTK.md của default" 'HOME="$H2" python3 bin/profile.py context --profile mine --private "$PP" >/dev/null'
