@@ -116,6 +116,9 @@ def hint_installed(settings):
 def ensure_hint(settings):
     """Giữ đúng một hook gợi ý skill ở UserPromptSubmit, trỏ về checkout này; hook khác để nguyên."""
     groups = settings.setdefault("hooks", {}).setdefault("UserPromptSubmit", [])
+    ours = [h["command"] for g in groups for h in g.get("hooks", []) if HINT_MARKER in h.get("command", "")]
+    if ours == [hint_command()]:
+        return  # Đã đúng: giữ nguyên vị trí, để lần cài sau không báo thay đổi giả.
     for g in groups:
         g["hooks"] = [h for h in g.get("hooks", []) if HINT_MARKER not in h.get("command", "")]
     groups[:] = [g for g in groups if g["hooks"]]

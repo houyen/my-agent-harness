@@ -307,6 +307,14 @@ ok "doctor có khối Hồ sơ" '[[ "$out4" == *"── Hồ sơ ──"* && "$o
 out5="$(python3 bin/profile.py install --private "$PRIV" 2>&1)"
 ok "install sửa lại được" '[[ "$out5" == *"gỡ symlink chết dangling"* ]] && [ ! -e "$HOME/.claude/skills/dangling" ]'
 
+python3 - "$HOME" <<'PY'
+import json, sys
+p = sys.argv[1] + "/.claude/settings.json"
+d = json.load(open(p)); d["hooks"]["UserPromptSubmit"].append({"hooks": [{"type": "command", "command": "echo after-hint"}]}); json.dump(d, open(p, "w"))
+PY
+out_order="$(python3 bin/profile.py install --private "$PRIV" 2>&1)"
+ok "hook khác đứng sau hook gợi ý: không báo thay đổi giả" '[[ "$out_order" == *"không có gì thay đổi"* ]]'
+
 ctx="$(python3 bin/profile.py context --private "$PRIV" 2>&1)"
 ok "context in tổng" '[[ "$ctx" == *"Tổng phần profile nạp đầu phiên"* ]]'
 
