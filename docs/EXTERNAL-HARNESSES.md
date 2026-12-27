@@ -105,6 +105,7 @@ Mục "Chưa xác minh" ở cuối liệt kê những gì tôi chưa đọc, đ�
 
 - **Bài học từ ý tưởng 1** (Haiku, 2 lần đo, mỗi lần 3 lượt/prompt, `--max-turns` lần lượt là 3 và 10):
   - Precision 100%; recall 61-62% ở nhóm dev, 42-47% ở holdout; không có lượt gọi thừa. Chưa đo Opus/Sonnet bằng bảng 47 prompt.
+  - Một dòng nhắc trong `CLAUDE.md` (mục `# Skills` ở `profiles/default/CLAUDE.md`) sửa được phần lớn (2026-12-27). Chỉ có dòng đó, 3 lượt/prompt: recall 61% → 100% ở dev, 42% → 100% ở holdout. Với `CLAUDE.md` cá nhân đầy đủ, 2 lượt/prompt, không tính `caveman` vì file đó tự yêu cầu gọi: 57% → 98% và 54% → 96%; gọi thừa vẫn 1/26. Opus chạy 16 prompt (13 prompt không cần skill) đạt 16/16.
   - 3 lượt là quá ít: cùng một prompt cho 3/3 rồi 0/3, chạy thêm 20 lượt được 7. Muốn so hai description cần khoảng 10 lượt mỗi prompt.
   - Ở lần đo với `--max-turns 10`, cả 55 lượt có gọi skill đều gọi ngay ở tool đầu tiên, nên giới hạn 3 turn không phải nguyên nhân bỏ sót.
   - Chỉ nên đo khi sửa description của skill hay dùng, hoặc khi gặp ca bỏ sót trong việc thật; không chạy định kỳ.

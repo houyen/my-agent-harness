@@ -1,5 +1,8 @@
 @RTK.md
 
+# Skills
+- Before your first tool call, check the available skills list. If a skill's description matches the request, call the Skill tool with it first, even when the task looks easy to do directly. If none matches, continue without a skill.
+
 # Git Security & Secret Protection Protocol
 - Do not stage or commit `.env*`, `*.pem`, `*.key`, `*token*`, `*credential*`, `service-account*.json`, `agy-profiles.conf`, `agents.json`, `service.json`, `*.sqlite3`, or API keys/bot tokens, because a pushed secret has to be treated as leaked.
 - Stage specific files with `git add <file>`, not `git add .`, `git add -A`, or `git commit -a`, because those sweep in unrelated or secret files.
