@@ -85,8 +85,34 @@ Mục "Chưa xác minh" ở cuối liệt kê những gì tôi chưa đọc, đ�
   4. **Đo `unsupported_blocker` (false positive trên ca sạch)** (từ `scripts/score_review_evals.py`): mở rộng `bin/skill-eval.py` / `bin/skill_eval_core.py` hỗ trợ nhiều fixture cho cùng một skill và phát hiện reviewer bịa lỗi chặn trên fixture sạch.
   5. **Phân biệt `not run` với `0 lỗi` & 2 tầng cô lập** (từ `egm-review-loop`, `TESTING.md`, `tests/integration/test_claude.py`): reviewer lỗi/timeout không bao giờ tính là sạch; tách rõ *parent-turn isolation* với *instruction-file exclusion* khi kiểm chứng.
 
+## Khảo sát bổ sung: rohitg00/ai-engineering-from-scratch (2026-12-26)
+
+- **Thông tin cơ bản:** `rohitg00/ai-engineering-from-scratch` (84.297 sao, giấy phép MIT, tạo 2026-03-18, commit `main` `74b7f8d0` ngày 2026-12-26). Đây là giáo trình 20 phase, 542 bài (theo `AGENTS.md` của repo), không phải harness để cài. Gần như một người duy trì: 2.478 commit của tác giả, người đóng góp kế tiếp (không tính bot) có 13.
+- **Phạm vi đã đọc:** Phase 13 bài 24, 26, 27; Phase 14 bài 33, 36, 38, 39, 40, 46, 54; Phase 15 bài 10; Phase 19 bài 26 (bài 13/24, 13/27, 14/33, 14/36, 15/10 bị cắt phần cuối khi đọc); `cheatsheets/agent-harness.md`, `skills/write-manual/references/{research-and-sources,prose-rules}.md` và `verify_agent.py` của bài 14/42.
+- **Vì sao không dùng nguyên bộ `agent-workbench-pack` (bài 14/42):**
+  - Nhiều file trạng thái JSON (`agent_state`, `task_board`, `scope_contract`) quá nặng cho repo cá nhân.
+  - `verify_agent.py` cho qua khi thiếu đầu vào: đã chạy với một `task_id` không tồn tại, trong thư mục không có log nào, kết quả là `passed: true`, mã thoát 0. Nếu viết cổng tương tự, thiếu tiêu chí nghiệm thu phải là lỗi chặn.
+- **6 ý tưởng, xếp theo ưu tiên:**
+
+| # | Bài | Ý tưởng | Trạng thái ở repo này |
+|---|---|---|---|
+| 1 | 13/27 | Chạy lặp mỗi prompt, tách prompt để chỉnh và để chấm, đo precision/recall khi chọn skill | Đã làm ở `9f0a2b3`: `bin/skill-trigger.py --runs/--split`, 47 prompt |
+| 2 | 14/36 | Ghi file được sửa và file cấm sửa, rồi so với diff | Chưa làm. Mục `Files` của `plan` chưa được so với diff |
+| 3 | 14/38 | "Xong" phải có lệnh đã chạy kèm mã thoát | Chưa làm. `audit.jsonl` không ghi mã thoát |
+| 4 | 14/33, 14/46, 14/54 | Lỗi lặp lại thành test, policy hoặc script; mỗi rule có ngày xem lại và điều kiện gỡ | Một phần: `harness-reflect.py` báo rule 0 lần chặn, `policy.yaml` chưa có ngày xem lại |
+| 5 | 14/40 | Bàn giao có nhánh, commit tốt gần nhất, trạng thái còn hiệu lực; dọn working tree trước | Một phần: `orca-handover` chưa bắt buộc các trường này |
+| 6 | 14/39 | Hiệu chỉnh reviewer trên 10-20 ca đã biết đáp án | Một phần: `qc-code` có 2 fixture |
+
+- **Bài học từ ý tưởng 1** (Haiku, 2 lần đo, mỗi lần 3 lượt/prompt, `--max-turns` lần lượt là 3 và 10):
+  - Precision 100%; recall 61-62% ở nhóm dev, 42-47% ở holdout; không có lượt gọi thừa. Chưa đo Opus/Sonnet bằng bảng 47 prompt.
+  - 3 lượt là quá ít: cùng một prompt cho 3/3 rồi 0/3, chạy thêm 20 lượt được 7. Muốn so hai description cần khoảng 10 lượt mỗi prompt.
+  - Ở lần đo với `--max-turns 10`, cả 55 lượt có gọi skill đều gọi ngay ở tool đầu tiên, nên giới hạn 3 turn không phải nguyên nhân bỏ sót.
+  - Chỉ nên đo khi sửa description của skill hay dùng, hoặc khi gặp ca bỏ sót trong việc thật; không chạy định kỳ.
+  - Các lượt đo có vẻ làm tăng bộ đếm skill trong `~/.claude.json` mà `harness-reflect.py` đọc, nên số lượt dùng của skill nằm trong bảng đo có thể cao hơn thực tế.
+
 ## Chưa xác minh
 
+- `rohitg00/ai-engineering-from-scratch` (2026-12-26): các bài ngoài phạm vi trên chỉ xem mục lục, kể cả bài bảo mật MCP và prompt injection (13/15, 13/30, 14/27). Số liệu hiệu quả trong bài (ví dụ tỉ lệ lạc hướng giảm từ 52% xuống 21% ở 14/36) chưa được đối chiếu với nguồn gốc.
 - `google/elephant-goldfish-model` (2026-12-23): chưa cài hay chạy thử plugin; chưa đọc `skills/{egm,egm-brainstorm,egm-draft,egm-bootstrap,egm-lite}`, `resources/document_standards/*`, `resources/formats/*`, `adapters/opencode/` và `site/`.
 
 - `langchain-ai/deepagents` (31.648 sao, MIT), `ruvnet/ruflo` (82.579 sao), `HKUDS/OpenHarness` (16.250 sao), `agentsmd/agents.md` (25.743 sao), `anthropics/skills` (201.747 sao, GitHub không ghi giấy phép ở cấp repo): mới đọc thông tin repo, **chưa đọc README hay mã**. Chưa so sánh được.
