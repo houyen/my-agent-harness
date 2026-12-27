@@ -97,12 +97,16 @@ Mục "Chưa xác minh" ở cuối liệt kê những gì tôi chưa đọc, đ�
 | # | Bài | Ý tưởng | Trạng thái ở repo này |
 |---|---|---|---|
 | 1 | 13/27 | Chạy lặp mỗi prompt, tách prompt để chỉnh và để chấm, đo precision/recall khi chọn skill | Đã làm ở `9f0a2b3`: `bin/skill-trigger.py --runs/--split`, 47 prompt |
-| 2 | 14/36 | Ghi file được sửa và file cấm sửa, rồi so với diff | Chưa làm. Mục `Files` của `plan` chưa được so với diff |
+| 2 | 14/36 | Ghi file được sửa và file cấm sửa, rồi so với diff | Đã làm (2026-12-27): `skills/plan/scripts/check_files.py`, mặc định chỉ cảnh báo |
 | 3 | 14/38 | "Xong" phải có lệnh đã chạy kèm mã thoát | Chưa làm. `audit.jsonl` không ghi mã thoát |
 | 4 | 14/33, 14/46, 14/54 | Lỗi lặp lại thành test, policy hoặc script; mỗi rule có ngày xem lại và điều kiện gỡ | Một phần: `harness-reflect.py` báo rule 0 lần chặn, `policy.yaml` chưa có ngày xem lại |
-| 5 | 14/40 | Bàn giao có nhánh, commit tốt gần nhất, trạng thái còn hiệu lực; dọn working tree trước | Một phần: `orca-handover` chưa bắt buộc các trường này |
+| 5 | 14/40 | Bàn giao có nhánh, commit tốt gần nhất, trạng thái còn hiệu lực; dọn working tree trước | Đã làm (2026-12-27): khối trạng thái ở đầu file của `orca-handover` |
 | 6 | 14/39 | Hiệu chỉnh reviewer trên 10-20 ca đã biết đáp án | Một phần: `qc-code` có 2 fixture |
 
+- **Backlog: ý tưởng 3, 4 và 6** (hoãn 2026-12-27, chưa có nhu cầu gấp; bản lesson gốc đọc ở commit `74b7f8d0`):
+  - **3. Ghi mã thoát của lệnh.** Bằng chứng: `m_audit` trong `bin/harness-events.py` chỉ ghi thời gian, tên tool và lệnh. Việc đầu tiên: ghi lại payload hook thật của Claude Code, Codex và Antigravity cho một lệnh đạt và một lệnh hỏng, vì chưa biết công cụ nào trả mã thoát. Xong khi: `audit.jsonl` có mã thoát ở công cụ hỗ trợ, ghi rõ "không có" ở công cụ còn lại, và có test. Làm khi: gặp ca agent báo test đạt mà thực tế chưa chạy hoặc hỏng.
+  - **4. Ngày xem lại cho rule.** Bằng chứng: `policy.yaml` không có trường ngày xem lại; `bin/harness-reflect.py` chỉ báo rule 0 lần chặn trong cửa sổ log. Việc đầu tiên: thêm trường tuỳ chọn `review_by` và lý do giữ rule. Xong khi: `harness-reflect.py` nhắc rule quá hạn, không tự gỡ rule, và có test. Làm khi: số rule vượt khoảng 10 (hiện có 6) hoặc có rule gây phiền.
+  - **6. Hiệu chỉnh `qc-code`.** Bằng chứng: chỉ có 2 fixture, `evals/fixtures/qc-code` (có lỗi) và `evals/fixtures/qc-code-clean` (sạch). Việc đầu tiên: chọn 10-20 diff thật đã biết đáp án, bỏ dữ liệu riêng. Xong khi: báo được tỉ lệ bắt lỗi và tỉ lệ bịa lỗi chặn trên model dùng hằng ngày. Làm khi: `qc-code` bỏ sót hoặc bịa lỗi trong việc thật. Tốn token vì phải gọi model.
 - **Bài học từ ý tưởng 1** (Haiku, 2 lần đo, mỗi lần 3 lượt/prompt, `--max-turns` lần lượt là 3 và 10):
   - Precision 100%; recall 61-62% ở nhóm dev, 42-47% ở holdout; không có lượt gọi thừa. Chưa đo Opus/Sonnet bằng bảng 47 prompt.
   - Một dòng nhắc trong `CLAUDE.md` (mục `# Skills` ở `profiles/default/CLAUDE.md`) sửa được phần lớn (2026-12-27). Chỉ có dòng đó, 3 lượt/prompt: recall 61% → 100% ở dev, 42% → 100% ở holdout. Với `CLAUDE.md` cá nhân đầy đủ, 2 lượt/prompt, không tính `caveman` vì file đó tự yêu cầu gọi: 57% → 98% và 54% → 96%; gọi thừa vẫn 1/26. Opus chạy 16 prompt (13 prompt không cần skill) đạt 16/16.

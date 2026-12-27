@@ -4,7 +4,7 @@ description: "Create ONE self-contained .md handover so a fresh session (person 
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "2.0.0-personal"
-  origin: "rheinmir/setup orca-handover 1.0.0, tái chế 2026-11-27 bỏ llmwiki index/log, đặt file theo quy ước repo"
+  origin: "rheinmir/setup orca-handover 1.0.0, tái chế 2026-11-27 bỏ llmwiki index/log, đặt file theo quy ước repo; 2026-12-27 thêm khối trạng thái và bước kiểm working tree (ý tưởng từ rohitg00/ai-engineering-from-scratch, MIT, viết lại)"
 ---
 
 ## Output language
@@ -26,7 +26,7 @@ Follow an explicit language request first, then the language of the conversation
   - Transferring worktree/terminal ownership to another agent → use `orca-cli` (full handoff).
 
 ### Mental model
-`observed evidence (git log/status, repository gates) → remaining work → blocking dependencies → seven-section handover file → report its path`.
+`observed evidence (git log/status, repository gates) → remaining work → blocking dependencies → state block + seven-section handover file → report its path`.
 
 #### Principle — why this file is different from a summary
 
@@ -43,7 +43,7 @@ Three things determine whether this file is useful:
 |---|---|---|---|
 | In | session state (repository, unfinished work, findings) | yes | obtained through real commands, not memory |
 | In | background concept or ADR | no | link it in "Read first" instead of copying it |
-| Out | handover file at the location set by repo conventions (`CLAUDE.md`/`AGENTS.md`); default `docs/handover/DDMMYY-<name>.md` | yes | seven sections in the required order (see W03) |
+| Out | handover file at the location set by repo conventions (`CLAUDE.md`/`AGENTS.md`); default `docs/handover/DDMMYY-<name>.md` | yes | state block, then seven sections in the required order (see W03) |
 
 ### Rules and capabilities
 - RULE-01: **Measurements > adjectives.** Every statement of degree ("slow", "many", "severely broken") must include a number or be removed.
@@ -53,7 +53,7 @@ Three things determine whether this file is useful:
 - RULE-05: **The "Tried and REJECTED" section is mandatory** — it is the easiest section to forget and the most costly to omit.
 - RULE-06: **Do NOT copy the transcript.** A handover is a synthesis, not a log. More than 200 lines suggests copying rather than synthesizing.
 - RULE-07: Anti-pattern: writing "continue unfinished work" without stating **what is unfinished, in which file, and at which line**.
-- Capabilities: inspect repository state and run local health gates (read-only); write one handover file, plus a pointer line in the status file if there is one.
+- Capabilities: inspect repository state and run local health gates (read-only); write one handover file, plus a pointer line in the status file if there is one, and the `Status` line of the handover it replaces. Committing, stashing or deleting work needs the user's request.
 
 ### Failure boundaries
 - If a number cannot be reproduced by a command, do not invent it: state **not verified** (a valid partial result).
@@ -66,9 +66,9 @@ Three things determine whether this file is useful:
 ### Main workflow
 | Step | Type | Inputs | Action | Outputs/exit | Failure/next |
 |---|---|---|---|---|---|
-| W01 | deterministic | repository | Gather evidence BEFORE writing (`git log`, `git status`, repository gate if quick) | real measurements | if not reproducible → write "not verified" |
+| W01 | deterministic | repository | Gather evidence BEFORE writing (`git log`, `git status`, repository gate if quick); account for every uncommitted path | real measurements + state block values | if not reproducible → write "not verified" |
 | W02 | judgment | remaining work | Identify blockers (what breaks if B is done before A?) | step 0 + justified order | if unrelated → say "order is flexible" |
-| W03 | effect | W01–W02 | Write a seven-section handover file | handover file | — |
+| W03 | effect | W01–W02 | Write the state block and seven sections; mark the handover it replaces as superseded | handover file | — |
 | W04 | judgment | each item | Estimate time in concrete units | ⏱ per item | — |
 | W05 | judgment | file | Check it is self-contained (exact paths, measurement scope stated, no "as above") | file passes | missing detail → fix and repeat W05 |
 | W06 | effect | file | Report its path; if the repository has a status file (`docs/STATUS.md`...), add a pointer line | path | — |
@@ -78,12 +78,16 @@ Detailed steps (source of truth for W01–W06):
 #### 1. Gather evidence BEFORE writing (do not rely on memory)
 
 ```bash
+git branch --show-current
 git log --oneline -15
 git status --short
+git stash list
 <repo verification command> 2>&1 | tail -5   # if quick, e.g. pnpm verify
 ```
 
 Every number in the file must come from a command actually run in this session, not a later estimate. If a number cannot be reproduced, **mark it as not verified**; do not round it into a fact.
+
+Then account for every path in `git status`: finished work, half-done work (say what is missing), a leftover this session created, or someone else's change. Remove only leftovers this session created. A failing gate is fine to hand over when the failure is named in the file.
 
 #### 2. Identify blockers
 
@@ -93,7 +97,20 @@ For each remaining item, ask: *what breaks if B is done before A?* If there is a
 
 Save it where repository conventions specify (`CLAUDE.md`/`AGENTS.md`); default `docs/handover/DDMMYY-<name>.md`. Do not combine it with a plan/spec: a plan is a proposal awaiting approval, while a handover records work already in progress; they have different lifecycles.
 
-Use these seven sections in this order:
+Start with the state block, so the next session can tell in seconds whether the file still matches the repository:
+
+```markdown
+Status: active
+Branch: feat/x · HEAD abc1234
+Last known good commit: abc1234 (`pnpm verify`, exit 0, clean tree)
+Uncommitted: `src/a.ts` half-done, missing the error branch · `notes.md` not from this session
+```
+
+- **Last known good commit:** the newest commit on which the gate was seen to pass. A pass with uncommitted changes proves the working tree, not the commit: write `not verified` and say what was run.
+- **Uncommitted:** every path from step 1, or `none`.
+- **One active handover per topic and branch:** look in the same directory for an older one on this topic and change its status line to `Status: superseded by <new file>`. Add the line if it has none.
+
+Then use these seven sections in this order:
 
 | Section | Required content |
 |---|---|
@@ -115,6 +132,7 @@ Reread it and ask: **could someone who did not attend this session get started?*
 
 - Are file paths **exact** (copy/paste works)?
 - Does each number say **what it measures**? ("across 8 changed files", rather than "across a few files")
+- Do the branch, HEAD and uncommitted list still match `git status` now?
 - Does it say "as discussed above" without any accessible context?
 
 #### 6. Report back
@@ -130,7 +148,7 @@ Give the user the file path. If the repository has a status file (`docs/STATUS.m
 W05 self-review is the gate: someone who did not attend the session must be able to start. The "Tried and REJECTED" section is mandatory; every degree adjective needs a number. Stop when the file passes W05 and its path is reported.
 
 ### Examples
-- **Positive:** the session ends while comparing `travel-policy.yaml` ↔ `install-harness.sh` → W01 captures the actual discrepancy (`install-harness.sh:128` versus `travel-policy.yaml:71`), W02 marks it as blocking step 0; the file contains all 7 sections + ⏱ ~1 hour (see the sample opening below).
+- **Positive:** the session ends while comparing `travel-policy.yaml` ↔ `install-harness.sh` → W01 captures the actual discrepancy (`install-harness.sh:128` versus `travel-policy.yaml:71`), W02 marks it as blocking step 0; the file contains the state block, all 7 sections + ⏱ ~1 hour (see the sample opening below).
 - **Boundary/failure:** If the user asks for a handover for a task with an approved SPEC and clear steps, use `plan`. If a draft says "grep is slow" without a number, RULE-01 requires a measurement or removal.
 
 #### Example of a sufficient opening

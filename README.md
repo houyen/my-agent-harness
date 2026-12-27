@@ -55,7 +55,7 @@ English is the primary language for public skill guides. Existing Vietnamese tri
 | `playwright-verify` | Verify UI via the R22 three tiers (Orca, Moli, browser-use); standalone Playwright only when a repo asks | Rheinmir/setup, MIT |
 | `web-crawl` | Crawl a web page to Markdown (`scripts/`) | Rheinmir/setup, MIT |
 | `caveman`, `caveman-commit` | Terse voice; commit messages that keep repo trailers and follow the repo's commit language (`caveman-commit` modified) | JuliusBrussee/caveman v4.0.1, Apache-2.0 |
-| `propose`, `plan` | Spec before code with an approval stop; execution plan + delegation brief | Rheinmir/setup, MIT (rewritten 2026-11-27) |
+| `propose`, `plan` | Spec before code with an approval stop; execution plan + delegation brief; `check_files.py` compares the git changes with the plan's `Files` | Rheinmir/setup, MIT (rewritten 2026-11-27) |
 | `verify-before-commit` | Run the repo's gate, check staging for secrets, commit message says why | Rheinmir/setup, MIT (rewritten) |
 | `orca-issue` | Repro-first incident loop | Rheinmir/setup, MIT (rewritten) |
 | `build-now-adapt-later` | Build around an unknown, quarantine it behind one adapter | Rheinmir/setup, MIT (Output Report removed) |
@@ -264,6 +264,7 @@ Run `python3 bin/harness-doctor.py [--project <path>] [--json]` with Python 3.11
 bash demo.sh           # 8 quick cases (R20 path/hook/files, fail-open, wiring generation)
 bash test-broad.sh     # 66 cases (R20 canonical, robustness, strict files mode + real CI step, R22 browser-guard, decisions.jsonl, redaction)
 bash test-plan.sh      # 31 cases: harness-plan (risk scoring, installed projects) + harness-replay
+bash test-plan-files.sh # plan skill: check_files.py against temporary git repositories
 bash test-rules.sh     # rules-pull (including the standard / with_local_overrides verdict)
 bash test-propose.sh   # rules-propose
 bash test-usage.sh     # 44 cases: usage statusline (core, Claude shell, Codex MCP shell, installer)

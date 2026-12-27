@@ -470,3 +470,7 @@ The Paraphrase First check, four-label review resolution (`PROPOSE FIX`/`CONTEST
 ## archify-local (2026-12-23)
 
 `archify-local` (self-authored, MIT License of this repository) wraps Archify, <https://github.com/tt-a1i/archify>, tag `v3.4.0`, commit `50e924bcff4a9c89feb831b3ba94539e9cd84f72`, Apache License 2.0. No Archify text or code is copied here: `archify_local.py setup` downloads that commit, with its own license files, to the user's data directory when the user asks. HTML files it renders contain Archify's viewer code under its own license.
+
+## plan and orca-handover update (2026-12-27)
+
+The `Do not touch` field and `plan/scripts/check_files.py`, and the state block and working-tree step in `orca-handover/SKILL.md`, adapt ideas from rohitg00/ai-engineering-from-scratch (MIT, commit `74b7f8d0`, https://github.com/rohitg00/ai-engineering-from-scratch): `phases/14-agent-engineering/36-scope-contracts` and `phases/14-agent-engineering/40-multi-session-handoff`. The text and code were written for this repository; nothing was copied.

@@ -52,7 +52,7 @@ Hướng dẫn các skill public dùng tiếng Anh làm ngôn ngữ chính. Các
 | `playwright-verify` | Verify UI theo 3 tầng R22 (Orca, Moli, browser-use); Playwright rời chỉ khi repo yêu cầu | Rheinmir/setup, MIT |
 | `web-crawl` | Crawl trang web ra Markdown (`scripts/`) | Rheinmir/setup, MIT |
 | `caveman`, `caveman-commit` | Giọng nén; commit message giữ trailer repo, theo ngôn ngữ lịch sử commit (`caveman-commit` đã sửa) | JuliusBrussee/caveman v4.0.1, Apache-2.0 |
-| `propose`, `plan` | SPEC trước khi code, dừng chờ duyệt; kế hoạch thi hành + brief giao việc | Rheinmir/setup, MIT (viết lại 2026-11-27) |
+| `propose`, `plan` | SPEC trước khi code, dừng chờ duyệt; kế hoạch thi hành + brief giao việc; `check_files.py` so file đã đổi trong git với mục `Files` của plan | Rheinmir/setup, MIT (viết lại 2026-11-27) |
 | `verify-before-commit` | Chạy gate của repo, soát staging và secret, commit nói vì sao | Rheinmir/setup, MIT (viết lại) |
 | `orca-issue` | Vòng xử lý sự cố repro-first | Rheinmir/setup, MIT (viết lại) |
 | `build-now-adapt-later` | Làm phần chắc trước, cách ly ẩn số sau một adapter | Rheinmir/setup, MIT (bỏ Output Report) |
@@ -265,6 +265,7 @@ Chạy `python3 bin/harness-doctor.py [--project <đường_dẫn>] [--json]` v�
 bash demo.sh           # 8 case nhanh (R20 path/hook/files, fail-open, sinh wiring)
 bash test-broad.sh     # 66 case (R20 canonical, robustness, files-mode nghiêm + bước CI thật, R22 browser-guard, decisions.jsonl, che secret)
 bash test-plan.sh      # 31 case: harness-plan (chấm rủi ro, dự án đã cài) + harness-replay
+bash test-plan-files.sh # skill plan: check_files.py trên các repo git tạm
 bash test-rules.sh     # rules-pull (kể cả verdict standard / with_local_overrides)
 bash test-propose.sh   # rules-propose
 bash test-usage.sh     # 44 case: thanh usage (lõi, vỏ Claude, vỏ Codex MCP, installer)

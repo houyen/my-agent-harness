@@ -4,7 +4,7 @@ description: "Expand an APPROVED SPEC into an execution plan that an agent witho
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "2.0.0-personal"
-  origin: "rheinmir/setup plan 1.0.0, tái chế 2026-11-27 bỏ llmwiki/orca dispatch/validator; 2026-12-23 nâng cấp 6b với Paraphrase First, 4 nhãn phản biện và not run (ý tưởng từ google/elephant-goldfish-model, Apache-2.0, viết lại)"
+  origin: "rheinmir/setup plan 1.0.0, tái chế 2026-11-27 bỏ llmwiki/orca dispatch/validator; 2026-12-23 nâng cấp 6b với Paraphrase First, 4 nhãn phản biện và not run (ý tưởng từ google/elephant-goldfish-model, Apache-2.0, viết lại); 2026-12-27 thêm Do not touch và check_files.py (ý tưởng từ rohitg00/ai-engineering-from-scratch, MIT, viết lại)"
 ---
 
 ## Output language
@@ -30,6 +30,7 @@ If something is not in the PLAN, the executing agent does not have it. A low-cos
    ### Task N: <name>
    **Satisfies:** FR-001, FR-003
    **Files:** Create `a/b.ts` · Edit `c/d.ts:120-145` · Test `tests/d.test.ts`
+   **Do not touch:** `db/migrations/` (omit when nothing nearby is at risk)
    **Interfaces:** Consumes <signature from prior task> · Produces <function name and input/output types for next task>
    **Depends:** Task 1 (or —)
    **Verify:** `<command; rc 0 means complete>`
@@ -38,6 +39,7 @@ If something is not in the PLAN, the executing agent does not have it. A low-cos
    - [ ] Step 3: minimal implementation (actual code)
    - [ ] Step 4: rerun → PASS
    ```
+   Put every path in backticks and notes about it in parentheses: step 8 parses `Files` and `Do not touch`. Globs, `{a,b}` and a trailing `/` for a directory work. A `Do not touch` line above the first task covers the whole plan.
    Code-changing steps must include actual code; commands must be exact and include expected output. For new tests or config, state the expected behavior or values and cite the closest existing file when available. Use that reference for fixtures, imports, or structure. Review the diff and run the verification command before reporting completion. Follow existing patterns; do not opportunistically refactor.
 6. **Self-review and fix in place:** (a) every `FR-xxx` is assigned to a task; (b) no placeholders: `TBD`, "handle errors appropriately", "write tests for the above" without code, "same as Task N"; (c) function/type names match across tasks.
 6b. **Independent review** — only when the plan spans several subsystems, or goes to an agent that cannot ask questions. Give the plan and the repository to a reviewer that did not write it: a fresh session, a subagent, or another model. (Note two isolation tiers: a fresh session/subagent gives *parent-turn isolation*—no author conversation—but still reads repo `CLAUDE.md`/`AGENTS.md`; *instruction-file exclusion* is a separate check when testing strict self-containment.)
@@ -52,6 +54,10 @@ If something is not in the PLAN, the executing agent does not have it. A low-cos
      Do not silently downgrade a severity; to dispute a severity, `CONTEST` it with evidence.
    - → Complete when every finding is resolved (`PROPOSE FIX`/`CONTEST`/`ESCALATE`/`DECLINE`) with no reviewer left `not run`, or the review is skipped with the reason stated.
 7. **Task brief** (when assigning another agent) — one brief per task; copy the task and `Shared constraints` VERBATIM, do not summarize. Include: **what to do · completion condition (one measurable command) · prohibitions · budget · report**. Follow repo-specific dispatch rules (for example, `AGENTS.md` or worktrees).
+8. **File check** — put this command in every brief, and run it yourself when the work comes back:
+   `python3 ~/.claude/skills/plan/scripts/check_files.py <plan.md> --task N --base <commit before the task>`
+   (no `--task` checks the whole plan). It compares the git changes with `Files` and `Do not touch`, and only warns unless `--strict` is given.
+   → Complete when every `NGOÀI PLAN` (outside the plan) file is reverted by whoever changed it, added to the plan with a reason, or reported as someone else's earlier change, and every `CẤM` (forbidden) file is reported to the user. Exit code 2 means nothing was checked: fix the plan or the arguments.
 
 ## Reverse gate — /plan may reject the SPEC
 STOP; do not write a partial plan if a requirement cannot map to a task, SPEC sections conflict or violate `Shared constraints`, the selected approach is impossible (file/API does not exist), or the plan would require inventing a function/type/file absent from the SPEC. Report ALL blockers together, quote the SPEC statement that caused each, then return to `/propose`.
