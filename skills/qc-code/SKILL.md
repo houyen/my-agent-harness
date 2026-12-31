@@ -1,14 +1,11 @@
 ---
 name: qc-code
 description: >-
-  Review code as a senior engineer with 10 years of experience. Cover security, performance,
-  naming, and logic. Score each out of 10, name its most serious issue, and explain the fix.
-  Give a single pass or needs-fixes verdict. Check null, empty, negative values, overflow,
-  off-by-one errors, and races. Add a permanent qc-* reproduction test for each logic bug.
-  Trigger on "qc code", "review code", "soi code", "chấm điểm code",
-  "kiểm tra chất lượng code", or "/qc-code". The built-in /code-review is a general review.
-  /qc-code adds four scored sections, a verdict, and reproduction tests.
-  Review the current diff by default and use a specified file when requested.
+  Senior code review of the current diff: security, performance, naming and logic, each scored
+  out of 10 with its worst issue and fix, a pass or needs-fixes verdict, and a permanent qc-*
+  reproduction test for each logic bug. Use before committing a non-trivial change, or on
+  "qc code", "review code", "soi code", "chấm điểm code", "kiểm tra chất lượng code", "/qc-code".
+  For a general review use the built-in /code-review.
 metadata:
   design-standard: "solid-what-how/1"
   contract-version: "2.0.0-personal"

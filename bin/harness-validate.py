@@ -7,6 +7,7 @@ Checks inspired by google-research/harness2 (core/tree.py):
   2. Skill script reference check: scripts referenced in SKILL.md / references/*.md exist.
   3. Skill frontmatter check (name matches directory — prevents Codex silent override — and description),
      values a strict YAML parser would reject, and the 1,024-character description limit of the Agent Skills spec.
+     SKILL.md must stay within 20,000 bytes so it survives context compaction.
   4. Agent frontmatter check (agents/*.md: name matches stem, non-empty description).
   5. Hook JSON schema check (out/codex/hooks.json, out/claude/settings.snippet.json, or --hooks-file):
      valid JSON, PascalCase known events, matcher-group lists, type=="command", non-empty command.
@@ -22,7 +23,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
 # Tên event theo docs chính thức của từng client, đối chiếu 2026-12-20:
@@ -52,6 +52,9 @@ MD_LINK_SCRIPT_RE = re.compile(
 FM_KEY_RE = re.compile(r"^([ \t]*)([A-Za-z_][\w-]*):(?:[ \t]+(.*))?$")
 QUOTED_RE = re.compile(r"""("(?:[^"\\]|\\.)*"|'(?:[^']|'')*')\s*(?:\s#.*)?""", re.S)
 MAX_DESCRIPTION = 1024
+# Sau khi compact, Claude Code chỉ giữ 5.000 token đầu của mỗi skill (https://code.claude.com/docs/en/skills).
+# 20.000 byte là ước lượng cho 5.000 token tiếng Anh; phần dài hơn chuyển sang references/.
+MAX_SKILL_BYTES = 20_000
 LOCAL_SCRIPT_RE = re.compile(
     r"(?<![A-Za-z0-9_./~>])scripts/([A-Za-z0-9_.\-]+\.(?:py|js|mjs|cjs|sh))\b"
 )
@@ -172,6 +175,15 @@ def validate_skills(skills_dir: Path) -> tuple[dict[str, int], list[dict]]:
             continue
 
         text = skill_md.read_text(encoding="utf-8", errors="replace")
+        size = skill_md.stat().st_size
+        if size > MAX_SKILL_BYTES:
+            errors.append(
+                {
+                    "check": "skill-size",
+                    "target": rel_md,
+                    "detail": f"SKILL.md dài {size} byte, tối đa {MAX_SKILL_BYTES}; chuyển phần tham khảo sang references/",
+                }
+            )
         fm = _frontmatter(text)
         if fm is None:
             errors.append(

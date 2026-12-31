@@ -115,6 +115,17 @@ Mục "Chưa xác minh" ở cuối liệt kê những gì tôi chưa đọc, đ�
   - Chỉ nên đo khi sửa description của skill hay dùng, hoặc khi gặp ca bỏ sót trong việc thật; không chạy định kỳ.
   - Các lượt đo có vẻ làm tăng bộ đếm skill trong `~/.claude.json` mà `harness-reflect.py` đọc, nên số lượt dùng của skill nằm trong bảng đo có thể cao hơn thực tế.
 
+## Khảo sát bổ sung: obra/superpowers v7.1.0 (2026-12-31)
+
+- **Phạm vi đã đọc:** ghi chú phát hành v7.1.0 và v7.0.2; `skills/diagnosing-superpowers` gồm `SKILL.md`, 6 prompt phân tích, 2 tài liệu tham chiếu và mẫu báo cáo. Chưa đọc `request-conflicts`, các prompt che dữ liệu và mẫu gói xuất; chưa cài hay chạy thử.
+- **Vì sao không lấy nguyên `diagnosing-superpowers`:** mỗi lần chạy gọi 7 subagent và chủ yếu phục vụ báo lỗi cho repo của họ.
+- **4 ý tưởng, viết lại độc lập:**
+  1. Skill bị bỏ sót (`skill-timeline`): `bin/harness-reflect.py --workflow`.
+  2. Câu "xong" phải có bằng chứng (`quality-evidence`): `bin/claim-check.py`. Trong 30 ngày, 280/373 câu báo test đạt dựa trên lệnh ghép (pipe, `;`, nhiều dòng), nên mã thoát ghi lại có thể không phải của test.
+  3. Kiểm file bị ignore trước khi xoá worktree: thêm bước thủ công trong skill điều phối.
+  4. `SKILL.md` tối đa 20.000 byte: `bin/harness-validate.py`. Tài liệu Claude Code ghi sau khi compact chỉ giữ 5.000 token đầu của mỗi skill; 20.000 byte là ước lượng. `fable5` và `teach-me` đã chuyển phần tham khảo sang `references/`.
+- **Ảnh hưởng tới backlog số 3:** transcript Claude Code có `is_error` và "Exit code N" khi lệnh hỏng, nên Claude Code không cần hook riêng để biết lệnh hỏng. Một phiên Codex đã xem có `exit_code`. Antigravity chưa kiểm.
+
 ## Chưa xác minh
 
 - `rohitg00/ai-engineering-from-scratch` (2026-12-26): các bài ngoài phạm vi trên chỉ xem mục lục, kể cả bài bảo mật MCP và prompt injection (13/15, 13/30, 14/27). Số liệu hiệu quả trong bài (ví dụ tỉ lệ lạc hướng giảm từ 52% xuống 21% ở 14/36) chưa được đối chiếu với nguồn gốc.

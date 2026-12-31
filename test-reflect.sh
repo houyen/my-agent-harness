@@ -22,7 +22,7 @@ repo = root / "repo"
 home = root / "home"
 ws = root / "ws"
 (repo / "bin").mkdir(parents=True)
-for f in ("harness-reflect.py", "harness_audit.py"):
+for f in ("harness-reflect.py", "harness_audit.py", "transcript_scan.py", "claim-check.py"):
     shutil.copyfile(source / "bin" / f, repo / "bin" / f)
 shutil.copyfile(source / "policy.yaml", repo / "policy.yaml")
 tool = repo / "bin/harness-reflect.py"
@@ -329,6 +329,63 @@ jbad.write_text("rules: [unclosed\n")
 jbad_r = jrun("--project", str(ws / "plain"), "--policy", str(jbad), "--skill-hint-log", str(log_b))
 check(jpol["policy_rules"]["status"] == ("missing" if have_yaml else "degraded_no_pyyaml")
       and jbad_r["policy_rules"]["status"] in ("invalid", "degraded_no_pyyaml"), "policy thiếu/hỏng → hạ cấp, exit 0")
+
+# ═══ 8b. skill trong workflow ↔ lượt gọi thật ═══
+print("[8b] skill trong workflow")
+sk = root / "skills-installed"
+for n, extra in (("used-auto", ""), ("used-typed", ""), ("idle", ""), ("blocked", ""), ("blocked-typed", ""),
+                 ("manual", "disable-model-invocation: true\n"), ("outside", "")):
+    (sk / n).mkdir(parents=True)
+    (sk / n / "SKILL.md").write_text(f"---\nname: {n}\ndescription: x\n{extra}---\nbody\n")
+flow = root / "flow"
+flow.mkdir()
+(flow / "W.md").write_text("`used-auto` -> `/used-typed` -> `idle` + `blocked` / `blocked-typed`, `manual`, `not-installed`\n")
+conf = root / "settings.json"
+conf.write_text(json.dumps({"skillOverrides": {"blocked": "off", "blocked-typed": "user-invocable-only"}}))
+
+
+def iso_utc(days):
+    return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def call(skill, uid, days=1):
+    return {"type": "assistant", "uuid": uid, "timestamp": iso_utc(days),
+            "message": {"content": [{"type": "tool_use", "name": "Skill", "id": uid, "input": {"skill": skill}}]}}
+
+
+def typed(skill, uid, days=1):
+    return {"type": "user", "uuid": uid, "timestamp": iso_utc(days),
+            "message": {"content": f"<command-name>/{skill}</command-name>"}}
+
+
+tr = root / "transcripts"
+jl(tr / "p/a.jsonl", [call("used-auto", "u1"), typed("used-typed", "u2"), typed("blocked-typed", "u3"),
+                      call("idle", "u4", days=90), call("outside", "u5"), "not json"])
+jl(tr / "p/b.jsonl", [call("used-auto", "u1")])   # phiên nối tiếp chép lại bản ghi cũ: không đếm hai lần
+wf_args = ("--project", str(ws / "plain"), "--workflow", str(flow), "--transcripts", str(tr), "--skills-dir", str(sk), "--settings", str(conf))
+jw1 = jrun(*wf_args)
+rows = {r["skill"]: r for r in jw1["workflow_skills"]["skills"]}
+check(set(rows) == {"used-auto", "used-typed", "idle", "blocked", "blocked-typed", "manual"}, "chỉ lấy skill đã cài và có tên trong workflow")
+check(rows["used-auto"]["auto_calls"] == 1 and rows["used-typed"]["typed_calls"] == 1, "đếm tự gọi / gõ tay, bỏ bản ghi trùng uuid")
+cats = {f["category"]: f["skills"] for f in jw1["findings"] if f["category"].startswith("workflow_skill")}
+check(cats == {"workflow_skill_blocked": ["blocked"], "workflow_skill_unused": ["idle"], "workflow_skill_manual_unused": ["manual"]},
+      f"phân đúng ba nhóm chưa dùng ({cats})")
+jw2 = jrun(*wf_args, "--workflow-days", "0")
+check(all(f.get("skills") != ["idle"] for f in jw2["findings"]), "--workflow-days 0 tính cả lượt gọi cũ")
+check(jrun("--project", str(ws / "plain"))["workflow_skills"] is None, "không có --workflow thì không đọc transcript")
+jw3 = jrun(*wf_args[:4], "--transcripts", str(root / "none"), "--skills-dir", str(sk), "--settings", str(conf))
+check(not any(f["category"].startswith("workflow_skill") for f in jw3["findings"]) and any("transcript" in w for w in jw3["warnings"]),
+      "không có transcript → cảnh báo, không kết luận")
+
+qc_tr = root / "qc-transcripts"
+bad_call = call("x", "u9")
+bad_call["message"]["content"][0]["input"] = "x"
+jl(qc_tr / "p/a.jsonl", [bad_call, call("used-auto", "u10")])
+conf_bad = root / "settings-bad.json"
+conf_bad.write_text('{"skillOverrides": ["x"]}')
+r = subprocess.run([sys.executable, str(tool), "--project", str(ws / "plain"), "--workflow", str(flow), "--transcripts", str(qc_tr),
+                    "--skills-dir", str(sk), "--settings", str(conf_bad), "--json"], capture_output=True, text=True, cwd=str(root))
+check(r.returncode == 0, "qc-malformed-skill-input-and-overrides: dữ liệu sai kiểu không làm sập báo cáo")
 
 # ═══ 9. thiếu pyyaml ═══
 print("[9] degraded khi thiếu pyyaml")

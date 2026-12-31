@@ -14,6 +14,8 @@ harness_audit.redact() trước khi gom nhóm/in. Giới hạn phép đo luôn i
 Usage:
   harness-reflect.py [--project DIR ...] [--discover DIR ...] [--days N] [--skill-hint-log PATH]
                      [--claude-state PATH] [--policy PATH] [--top N] [--json]
+                     [--workflow PATH ...] [--workflow-days N] [--transcripts DIR] [--skills-dir DIR] [--settings PATH]
+--workflow: tệp/thư mục Markdown mô tả workflow; báo skill có tên trong đó mà bị chặn tự gọi hoặc 0 lượt gọi thật.
 Exit: 0 chạy bình thường (kể cả thiếu log) · 2 lỗi tham số
 """
 import sys
@@ -43,6 +45,8 @@ except Exception:   # biên: thiếu harness_audit → không bao giờ in nguy�
 
     def redact(text):
         return "[không che được secret — bỏ nội dung]" if text else text
+
+import transcript_scan as TS
 
 SCHEMA_VERSION = 1
 WRITE_TOOLS = ("Write", "Edit", "MultiEdit")
@@ -380,6 +384,93 @@ def attach_usage(hints, entries, status, usage):
     return found
 
 
+# ───────────────────────── skill trong workflow ─────────────────────────
+
+BLOCKING_OVERRIDES = ("off", "user-invocable-only")
+MANUAL_RE = re.compile(r"^disable-model-invocation:\s*true\s*$", re.M)
+
+
+def workflow_skills(paths, skills_dir, warnings):
+    """Tên trong dấu `...` của tài liệu workflow mà trùng một skill đã cài → {skill: gọi_tay_theo_thiết_kế}."""
+    names = set()
+    for p in map(norm, paths):
+        docs = [p] if os.path.isfile(p) else [os.path.join(b, f) for b, _, fs in os.walk(p) for f in fs if f.endswith(".md")]
+        if not docs:
+            warnings.append(f"--workflow: không có tài liệu Markdown: {p}")
+        for d in docs:
+            try:
+                with open(d, encoding="utf-8", errors="replace") as f:
+                    names.update(re.findall(r"`/?([a-z0-9][a-z0-9_-]*)`", f.read()))
+            except OSError as e:
+                warnings.append(f"--workflow: không đọc được {d} ({type(e).__name__}).")
+    out = {}
+    for n in sorted(names):
+        try:
+            with open(os.path.join(skills_dir, n, "SKILL.md"), encoding="utf-8", errors="replace") as f:
+                parts = f.read().split("---", 2)
+        except OSError:
+            continue
+        out[n] = bool(len(parts) > 2 and MANUAL_RE.search(parts[1]))
+    return out
+
+
+def analyse_workflow(args, cutoff, warnings):
+    """Đếm lượt gọi thật trong transcript. Không dùng skillUsage: các lần đo skill-trigger làm tăng bộ đếm đó."""
+    skills = workflow_skills(args.workflow, norm(args.skills_dir), warnings)
+    overrides = {}
+    try:
+        with open(norm(args.settings), encoding="utf-8") as f:
+            overrides = dict(json.load(f).get("skillOverrides") or {})
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        warnings.append(f"--settings: không đọc được skillOverrides ({type(e).__name__}).")
+    root = norm(args.transcripts)
+    paths = TS.files(root, cutoff.timestamp() if cutoff else None)
+    if not paths:
+        warnings.append(f"Không có transcript trong cửa sổ: {root}")
+    calls, last, seen = collections.Counter(), {}, set()
+    for p in paths:
+        for _, rec in TS.records(p, ('"Skill"', "<command-name>")):
+            dt = parse_ts(rec.get("timestamp"))
+            uid = rec.get("uuid")
+            if (cutoff and (dt is None or dt < cutoff)) or (uid and uid in seen):
+                continue
+            seen.add(uid)
+            for name, how in TS.skill_calls(rec):
+                if name in skills:
+                    calls[name, how] += 1
+                    if dt and (name not in last or dt > last[name]):
+                        last[name] = dt
+    rows = []
+    for n, manual in skills.items():
+        ov = overrides.get(n)
+        auto, typed = calls[n, "auto"], calls[n, "typed"]
+        if ov in BLOCKING_OVERRIDES:
+            state = "blocked"
+        elif manual:
+            state = "manual"
+        else:
+            state = "on"
+        rows.append({"skill": n, "state": state, "override": ov, "auto_calls": auto, "typed_calls": typed,
+                     "last_used": iso(last.get(n))})
+    return {"days": args.workflow_days, "transcripts": len(paths), "skills": rows}
+
+
+def workflow_findings(wf, days):
+    if not wf or not wf["transcripts"]:
+        return []
+    unused = [r for r in wf["skills"] if not r["auto_calls"] and not r["typed_calls"]]
+    out = []
+    for state, sev, cat, text in (
+            ("blocked", "WARN", "workflow_skill_blocked", "bị skillOverrides chặn tự gọi và 0 lượt gọi tay"),
+            ("on", "WARN", "workflow_skill_unused", "được phép tự gọi nhưng 0 lượt"),
+            ("manual", "INFO", "workflow_skill_manual_unused", "chỉ gọi tay theo thiết kế và 0 lượt")):
+        names = [r["skill"] for r in unused if r["state"] == state]
+        if names:
+            out.append({"severity": sev, "category": cat, "skills": names,
+                        "message": f"{len(names)} skill trong workflow {text} trong {window_text(days)}: {', '.join(names)}."})
+    return out
+
+
 # ───────────────────────── skill-hint ─────────────────────────
 
 def analyse_skill_hints(entries, top):
@@ -516,6 +607,9 @@ def analyse(args, now):
     usage_status, usage = load_skill_usage(usage_path)
     unused_hints = attach_usage(hints, entries, usage_status, usage)
 
+    wf_cutoff = None if args.workflow_days == 0 else now - datetime.timedelta(days=args.workflow_days)
+    workflow = analyse_workflow(args, wf_cutoff, warnings) if args.workflow else None
+
     # policy
     policy_path = os.path.abspath(os.path.expanduser(args.policy or os.path.join(HERE, "..", "policy.yaml")))
     status, policy = load_policy(policy_path, warnings)
@@ -621,7 +715,7 @@ def analyse(args, now):
     }
 
     # findings
-    findings = []
+    findings = workflow_findings(workflow, args.workflow_days)
     by_sk = {}
     for n in hints["noisy_triggers"]:
         by_sk.setdefault(n["skill"], []).append(n)
@@ -666,6 +760,7 @@ def analyse(args, now):
             "skill_hints": hints["total"], "findings_count": len(findings),
         },
         "skill_hints": hints,
+        "workflow_skills": workflow,
         "policy_rules": pr,
         "blocked_patterns": blocked_out,
         "tool_activity": activity,
@@ -708,6 +803,13 @@ def render(rep):
         use = "lượt dùng: không rõ" if n is None else f"đã dùng {n} lần" + (f", cuối {e['last_used'][:10]}" if e["last_used"] else "")
         L.append(f"  {e['skill']:<24} {e['count']} ({e['share_pct']}%) · {use} · cụm chính: {ph}")
     L.append("")
+    wf = rep["workflow_skills"]
+    if wf:
+        L.append(f"── Skill trong workflow ({len(wf['skills'])} skill · {wf['transcripts']} transcript · {window_text(wf['days'])}) ──")
+        for e in sorted(wf["skills"], key=lambda e: (-(e["auto_calls"] + e["typed_calls"]), e["skill"])):
+            when = f" · cuối {e['last_used'][:10]}" if e["last_used"] else ""
+            L.append(f"  {e['skill']:<28} {e['state']:<8} tự gọi {e['auto_calls']} · gõ tay {e['typed_calls']}{when}")
+        L.append("")
     pr = rep["policy_rules"]
     L.append("── Đối chiếu rule blocking (policy.yaml ↔ decisions.jsonl) ──")
     if pr["status"] != "loaded":
@@ -757,6 +859,11 @@ def build_parser():
     ap.add_argument("--days", type=int, default=30, help="cửa sổ N ngày (mặc định 30; 0 = mọi thời điểm)")
     ap.add_argument("--skill-hint-log", metavar="PATH", help="override ~/.claude/skill-hint.log (hoặc env SKILL_HINT_LOG)")
     ap.add_argument("--claude-state", metavar="PATH", help="file trạng thái Claude Code có khoá skillUsage (mặc định ~/.claude.json)")
+    ap.add_argument("--workflow", action="append", default=[], metavar="PATH", help="tài liệu workflow cần đối chiếu với lượt gọi skill thật (lặp được)")
+    ap.add_argument("--workflow-days", type=int, default=30, metavar="N", help="cửa sổ riêng cho --workflow (mặc định 30; 0 = mọi thời điểm)")
+    ap.add_argument("--transcripts", metavar="DIR", default=TS.default_root(), help="transcript Claude Code (mặc định ~/.claude/projects)")
+    ap.add_argument("--skills-dir", metavar="DIR", default="~/.claude/skills", help="thư mục skill đã cài")
+    ap.add_argument("--settings", metavar="PATH", default="~/.claude/settings.json", help="settings có skillOverrides")
     ap.add_argument("--policy", metavar="PATH", help="policy.yaml (mặc định: cạnh bin/)")
     ap.add_argument("--top", type=int, default=10, help="số mục tối đa mỗi bảng (mặc định 10)")
     ap.add_argument("--json", action="store_true", help="xuất 1 JSON object (schema_version 1)")
@@ -766,8 +873,8 @@ def build_parser():
 def main(argv=None):
     ap = build_parser()
     args = ap.parse_args(argv)
-    if args.days < 0:
-        ap.error("--days phải >= 0")
+    if args.days < 0 or args.workflow_days < 0:
+        ap.error("--days và --workflow-days phải >= 0")
     if args.top <= 0:
         ap.error("--top phải > 0")
     rep = analyse(args, datetime.datetime.now().astimezone())

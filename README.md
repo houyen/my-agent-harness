@@ -177,7 +177,10 @@ python3 bin/harness-replay.py --engine /tmp/cand/bin --project P --fail-on-new-b
   ```bash
   python3 bin/harness-reflect.py --project /path/to/proj --days 30
   python3 bin/harness-reflect.py --discover ~/projects --days 30 --json
+  python3 bin/harness-reflect.py --workflow path/to/workflow.md   # skills the workflow names but that are blocked or never called
   ```
+  `--workflow` counts real calls in Claude Code transcripts, not `skillUsage`, which eval runs inflate.
+- **claim-check** (`bin/claim-check.py`): read-only, 0-token list of "tests pass" statements in Claude Code transcripts with no matching test command in the same turn. A review list, not a verdict: `python3 bin/claim-check.py --days 7`.
 - **skill-eval** (`bin/skill-eval.py` + `bin/skill_eval_core.py`): Blind A/B behavioral eval (`base` vs `base + skill`) over self-contained fixtures in `evals/fixtures/` (`qc-code` flawed + `qc-code-clean`, `plan`, `ba-requirements`, `design-taste-frontend`). Supports multiple fixtures per skill (`--skill` / `--fixture`), `expected_outcome: "clean"` false-positive scoring (`unsupported_blocker`, never counting errors/not-run as clean), and two-tier isolation metadata (`parent_turn` + `project_instructions_excluded`). Defaults to `--runner mock` (0 token) and `--timeout 300`; real runners (`codex|claude|agy|agy2`) enforce `scrub_env`, `--max-fixtures 2` default guardrail, `--effort` / `--selector-effort` (with `agy`/`agy2` defaulting to `gemini-4-hydrogen-low` + `low` + `--sandbox` + direct no-tool prompt), SHA-256 `assign_ids` anonymization, `EVIDENCE_BOUNDARY` nonce, and `.eval_complete` content-addressed cache:
   ```bash
   python3 bin/skill-eval.py --dry-run
@@ -271,6 +274,7 @@ bash test-usage.sh     # 44 cases: usage statusline (core, Claude shell, Codex M
 bash test-telemetry.sh # local telemetry: pricing, transcript scan, deduplication, multi-machine report
 bash test-doctor.sh    # read-only diagnostics, JSON, and exit codes
 bash test-reflect.sh   # read-only passive reflection over audit, decisions, and skill-hint logs
+bash test-claim-check.sh # claim-check on fake transcripts
 bash test-skill-eval.sh # offline 0-token Blind A/B skill-eval core, fixtures, scrub_env, cache & mock E2E
 bash test-skill-trigger.sh # offline 0-token checks for bin/skill-trigger.py (the runner itself calls a real model; `--runs N` repeats each prompt and reports precision/recall per skill)
 bash test-skills.sh    # every skill: name matches folder, has description, listed in NOTICE.md, checksums match

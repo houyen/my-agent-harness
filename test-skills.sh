@@ -122,6 +122,14 @@ assert skill_errors("block", "description: >\n  Restyle: find patterns\n\n  Not 
 assert skill_errors("url", "description: See https://example.com/a for 10:30 runs  # note: ok") == []
 assert skill_errors("max", 'description: "' + "x" * 1024 + '"') == []
 assert skill_errors("long", 'description: "' + "x" * 1025 + '"') == ["skill-description-length"]
+def size_errors(total):
+    case = tmp / f"size-{total}"
+    head = "---\nname: big\ndescription: ok\n---\n"
+    write(case / "skills/big/SKILL.md", head + "x" * (total - len(head)))
+    r = subprocess.run([sys.executable, str(validator), "--root", str(case), "--skip-bin", "--no-default-hooks", "--json"],
+                       capture_output=True, text=True)
+    return [e["check"] for e in json.loads(r.stdout)["errors"]]
+assert size_errors(20_000) == [] and size_errors(20_001) == ["skill-size"]
 assert skill_errors("long-block", "description: >\n" + "\n".join("  " + "x" * 99 for _ in range(11))) == ["skill-description-length"]
 PY
 [ $? -eq 0 ] && ok "harness-validate: bắt đủ 5 nhóm lỗi trên fixture âm tính, event đúng theo client" || bad "harness-validate: fixture âm tính thất bại"
