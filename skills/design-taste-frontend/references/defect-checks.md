@@ -23,6 +23,9 @@ Faults a user can hit, as opposed to taste. Run them on the rendered page, on ev
 | On a tool page the main content starts below the fold | Run `../../ui-ux-designer/scripts/measure.js` with `window.__uxMain` set; compare `mainTop` with the viewport height |
 | A short form hides its submit button below the first screen on a phone | `submitsPastFold` from the script at the top of the page. First fold away fields that are optional or prefilled |
 | Controls in the header or a toolbar touch each other | `crowdedControls` from the script |
+| Two controls cover each other, so a click lands on the wrong one | `controlOverlaps` from the script |
+| Buttons and fields in one row differ in height | `unevenRows` from the script |
+| An icon button or a field has no name for a screen reader | `missingNames` from the script |
 
 ## Rendering
 
@@ -53,7 +56,7 @@ Never trigger a save, payment or delete against production data. Use a local or 
 
 ## Script
 
-Evaluate [../scripts/check.js](../scripts/check.js) in the page with the browser tool's eval. It returns JSON: horizontal overflow of the page and of inner scroll areas (`overflowX.scrollers`), font-size spread, tight line-height, `transition: all`, boxes inside boxes, small touch targets, low contrast, browser defaults, font stacks, duplicate link targets, repeated passages, text cut without a control, overlapping SVG nodes, long text lines, crowded controls, submit buttons past the first screen.
+Evaluate [../scripts/check.js](../scripts/check.js) in the page with the browser tool's eval. It returns JSON: horizontal overflow of the page and of inner scroll areas (`overflowX.scrollers`), font-size spread, tight line-height, `transition: all`, boxes inside boxes, small touch targets, low contrast, browser defaults, font stacks, duplicate link targets, repeated passages, text cut without a control, overlapping SVG nodes, long text lines, crowded controls, controls covering each other, uneven control rows, controls without a name, submit buttons past the first screen.
 
 With a dialog open, set `window.__uxScope` to its selector first. Otherwise the page behind it is measured too and its hits land in the dialog's results. Clear it afterwards.
 
@@ -63,6 +66,7 @@ Limits:
 - It reads the current state only: closed menus, other themes, other routes and hover or focus styles need their own run or a manual check.
 - Wait for transitions to end before running it. Colors and boxes read in mid-transition give false hits: repeat a surprising result once before reporting it.
 - `crowdedControls` compares neighbours only and skips joined segments that share a tag and first class.
+- `controlOverlaps` also hits controls under a sticky or floating bar and controls scrolled out of a clipped area. Run it at the top of the page.
 - Focus styles and focus events do not work while `document.hasFocus()` is `false`. Click an empty spot in the page with the browser tool, check the value again, then measure.
 - `repeatedText` compares blocks of 40 characters or more that are on screen now. Open the closed parts and run it again. A block that quotes this page on purpose is also a hit: keep it when the quote tells the reader something the first place does not.
 - Narrow widths measured in an iframe or a resized window do not emulate touch or a mobile user agent.

@@ -475,3 +475,7 @@ The Paraphrase First check, four-label review resolution (`PROPOSE FIX`/`CONTEST
 ## plan and orca-handover update (2026-12-27)
 
 The `Do not touch` field and `plan/scripts/check_files.py`, and the state block and working-tree step in `orca-handover/SKILL.md`, adapt ideas from rohitg00/ai-engineering-from-scratch (MIT, commit `74b7f8d0`, https://github.com/rohitg00/ai-engineering-from-scratch): `phases/14-agent-engineering/36-scope-contracts` and `phases/14-agent-engineering/40-multi-session-handoff`. The text and code were written for this repository; nothing was copied.
+
+## design-taste-frontend update (2026-12-31)
+
+The `missingNames`, `controlOverlaps` and `unevenRows` checks in `design-taste-frontend/scripts/check.js` adapt the rules `missing-label`, `overlap` and `row-misalign` from `visual-qa/assets/route-shots.mjs` in rheinmir/setup (MIT, https://github.com/rheinmir/setup, folder tree `524ea8db581a156c86fe99c731826f40ab4a5b05`). The code was written for this repository; nothing was copied.

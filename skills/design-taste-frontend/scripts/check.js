@@ -143,6 +143,47 @@
     if (sameRow && b.left > a.left && gap < 4 && !joined) crowded.push(`${gap}px ${name(e)} | ${name(other)}`);
   }
 
+  // Controls a screen reader announces without a name. A placeholder is a hint, not a name.
+  const spoken = (e) => {
+    const ids = (e.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
+    const parts = [
+      e.getAttribute('aria-label'), e.getAttribute('title'), e.getAttribute('alt'),
+      ...ids.map((id) => document.getElementById(id)?.textContent),
+      ...[...(e.labels ?? [])].map((l) => l.textContent),
+      e.matches('input,select,textarea') ? null : e.textContent,
+      e.matches('input[type=submit],input[type=reset],input[type=button]') ? e.value || e.type : null,
+      ...[...e.querySelectorAll('img[alt],[aria-label]')].map((n) => n.getAttribute('alt') ?? n.getAttribute('aria-label')),
+    ];
+    return parts.some((t) => t?.trim());
+  };
+  const missingNames = controls.filter((e) => !spoken(e)).map(name);
+
+  // Two controls covering each other. A few pixels already steal clicks, so no share-of-area threshold.
+  const controlOverlaps = [];
+  controls.forEach((a, i) => controls.slice(i + 1).forEach((b) => {
+    if (a.contains(b) || b.contains(a)) return;
+    const p = a.getBoundingClientRect();
+    const q = b.getBoundingClientRect();
+    const w = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+    const h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+    if (w >= 4 && h >= 4) controlOverlaps.push(`${Math.round(w)}x${Math.round(h)}px ${name(a)} | ${name(b)}`);
+  }));
+
+  // Buttons and fields side by side in one parent with different heights.
+  const unevenRows = [];
+  const rowControls = controls.filter((e) => e.matches('button,select,[role=button],input:not([type=checkbox],[type=radio],[type=range],[type=color])'));
+  for (const parent of new Set(rowControls.map((e) => e.parentElement))) {
+    const row = rowControls.filter((e) => e.parentElement === parent);
+    for (let i = 1; i < row.length; i++) {
+      const p = row[i - 1].getBoundingClientRect();
+      const q = row[i].getBoundingClientRect();
+      const sameRow = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > Math.min(p.height, q.height) / 2;
+      if (sameRow && Math.abs(p.height - q.height) > 3) {
+        unevenRows.push(`${Math.round(p.height)}px ${name(row[i - 1])} | ${Math.round(q.height)}px ${name(row[i])}`);
+      }
+    }
+  }
+
   // Submit buttons not fully inside the first screen. Meaningful with the page scrolled to the top.
   const submitsPastFold = controls
     .filter((e) => e.matches('form button:not([type=button]):not([type=reset]),form input[type=submit]'))
@@ -232,6 +273,9 @@
     tightLineHeight: sample(tight),
     longLines: sample(longLines),
     crowdedControls: sample(crowded),
+    missingNames: sample(missingNames),
+    controlOverlaps: sample(controlOverlaps),
+    unevenRows: sample(unevenRows),
     submitsPastFold: sample(submitsPastFold),
     transitionAll: sample(transitionAll),
     nestedBoxes: sample(nested),
