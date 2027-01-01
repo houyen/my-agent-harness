@@ -15,7 +15,7 @@ This skill does not tell you how a page should look. In a blind comparison on th
 | Audit an existing interface without touching code, or decide what to keep, merge or remove | `ui-ux-designer` (`mode: audit` or `plan`) |
 | Restyle an existing interface while keeping its behavior | `redesign-existing-projects` |
 
-Asked to review or audit: switch to `ui-ux-designer` with `mode: audit`.
+Asked to review or audit: read `../ui-ux-designer/SKILL.md` and follow it with `mode: audit`. Read the file directly, because the skill may be set to manual.
 
 ## Precedence
 

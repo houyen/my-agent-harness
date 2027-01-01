@@ -1,6 +1,6 @@
 ---
 name: ui-ux-designer
-description: "Audit and simplify an existing web interface as a UI/UX designer: screen-by-screen critique, cut and progressively disclose, adapt for mobile and desktop, plan, implement, verify. Reads the project's UI profile for constraints. Use for 'the UI is cluttered', 'too much on mobile', 'UX audit', 'design critique', 'redesign this screen'. Vietnamese triggers: 'giao diện rối', 'mobile hiển thị quá nhiều', 'làm lại giao diện', 'chấm UX', 'đơn giản hoá màn hình', or /ui-ux-designer. For a new landing page or portfolio use design-taste-frontend."
+description: "Audit and simplify an existing web interface: measure each screen, decide what to keep, merge, defer or remove, plan in stages, implement after approval. Reads the project's UI profile. Use for 'the UI is cluttered', 'too much on mobile', 'UX audit'. Vietnamese triggers: 'giao diện rối', 'chấm UX', 'đơn giản hoá màn hình', or /ui-ux-designer. For a new page use design-taste-frontend."
 ---
 
 ## Output language
@@ -14,78 +14,85 @@ Make an existing interface easier to use. Removing and deferring come before res
 
 | Input | Values | Default |
 |---|---|---|
-| `mode` | `audit` (findings only), `plan` (audit and plan), `build` (implement an approved plan) | `plan` |
-| `screens` | screen names from the profile, or `all` | ask |
+| `mode` | `audit` (findings and verdicts), `plan` (audit and plan), `build` (implement an approved plan) | `plan` |
+| `screens` | screen names from the profile, or `all` | the screens the user names; otherwise ask |
 | `viewports` | `mobile`, `desktop`, `both` | `both` |
 | `intent` | `simplify` (keep the visual identity), `redesign` (replace it) | `simplify` |
-| `complaint` | the user's own words about what is wrong | ask |
 
-## Ground rules
+`audit` and `plan` leave the code untouched. A capability the browser tool lacks is reported as not captured; a workaround needs the owner's approval.
 
-- `audit` and `plan` write only the plan, reports and scratch output. Code stays untouched.
-- Other uncommitted changes in the tree belong to someone else: leave them as they are.
-- A capability the tool lacks (a viewport, touch emulation, a real device) is reported as not captured. A workaround needs the owner's approval first.
+## Step 1: Load the profile
 
-## Step 1 — Load the project profile
+Read `docs/UI-PROFILE.md` at the project root: users, screens, protected behavior, visual identity, browser tooling, gates, prior decisions. Project instructions and the profile override this skill and its references.
 
-Read `docs/UI-PROFILE.md` at the project root. It holds users, screens, protected behavior, visual identity, browser tooling, gates and prior decisions. Project instructions and the profile override this skill and every vendored reference.
+No profile: for `audit` and `plan`, continue and list your assumptions about users and main task. Before `build`, draft one from [references/profile-template.md](references/profile-template.md), fill what the repository proves, and ask the user about the rest.
 
-No profile: build one from [references/profile-template.md](references/profile-template.md). Fill what the repository proves, mark the rest as questions, and ask the user.
+## Step 2: Observe
 
-Done when every template section is filled or recorded as an open question.
+For each screen and viewport, capture an image and evaluate [scripts/measure.js](scripts/measure.js) in the page. Then:
 
-## Step 2 — Observe
+- Complete the screen's main task once, on test data only. Check that counts, lists and messages agree with the new state.
+- Repeat it with the keyboard alone. Record whether every control is reachable, focus is visible, and where focus lands after something opens or closes. Focus events need `document.hasFocus()` to be `true`: click an empty spot first; still `false` means not checked.
+- Read the source for what the screen does on failure, on a slow response and on a second click.
 
-Render each screen at each requested viewport with the tool the profile names. Capture an image, then evaluate [scripts/measure.js](scripts/measure.js) in the page: controls on the first screen, page height, block positions, and where the main content starts. Note which blocks serve the screen's one main task.
+Before `build`, also run the profile's gates on the unchanged code and record the result.
 
-Then walk each screen with the keyboard alone: Tab, Shift+Tab, Enter, Space, Escape. Record the order, whether focus is visible, whether every pointer or hover effect also works from focus, and where focus lands after something opens, closes or navigates. Focus events do not fire while `document.hasFocus()` is `false`: click an empty spot in the page first and note the value. Still `false` means not checked.
+Done when every screen and viewport has a capture, numbers, a main-task result and a keyboard result, or is listed as not captured with the reason.
 
-Run the profile's measuring gates on the unchanged build. A gate that is already red goes into the plan with its output and cause.
+## Step 3: Rank the findings
 
-Done when every screen and viewport has a capture and numbers, or is listed as not captured with the reason, every screen has a keyboard result, and each gate has a before result.
+| Severity | Meaning |
+|---|---|
+| P0 | The user loses data, triggers something irreversible by mistake, or cannot complete the main task |
+| P1 | The screen misleads, or the main task is hidden or slow |
+| P2 | Annoying, with a workaround |
+| P3 | Polish and taste |
 
-## Step 3 — Critique
+List P0 first, data loss at the top. Each finding gives location, problem, evidence and fix; a claim read only from source says so. Judge mobile and desktop separately.
 
-Apply `references/vendor/impeccable/critique-rubric.md`: the 8-item cognitive load checklist, the heuristic scores, and two or three personas that match the profile's users. Judge mobile and desktop separately. Mark a heuristic you could not observe as n/a and total only the scored ones.
+A failed load shown as zero, or an estimate, guess or old value shown as fact, is at least P1. The status has to sit next to the value, including in cards, search results and tooltips.
 
-Then run `../design-taste-frontend/references/defect-checks.md` and, as taste questions, `../design-taste-frontend/references/format-and-clutter-rules.md` (skip either if that skill is not installed, and say so).
+Report findings in plain words. Leave out scores, heuristic names and persona write-ups: they lengthen the report without changing the plan.
 
-On a screen that shows data, research or generated text, also ask: can a reader take a guess, a hypothesis, an estimate or an old value for a finding? Check the places where text is shown away from its heading: search results, cards, quotes, tooltips, lines on a diagram. The status has to travel with the text. Compare a few blocks with their source for changed, cut or missing words. A misreading of this kind is at least P1.
+## Step 4: Decide what each block does
 
-Severity: **P0** the main task is invisible or impossible on the first screen; **P1** blocks or misleads; **P2** annoys, a workaround exists; **P3** polish. A claim read from source and not seen on screen says so.
+Give every visible block one verdict with a one-line reason: **keep**, **move**, **merge**, **defer** (behind one tap or click) or **remove**. Group small blocks that share a verdict.
 
-Done when each screen has a load score and findings with location, evidence and severity (P0 to P3).
+List removals of information or features separately: they need the user's approval.
 
-## Step 4 — Decide what each block does
+With `mode: audit`, report coverage, findings, verdicts and what was not checked, then stop.
 
-Read `distill.md`. Give every visible block one verdict: **keep**, **move** (change reading order), **merge**, **defer** (behind one tap or click), or **remove**, with a one-line reason. Read others only when a finding needs them: `adapt.md` (mobile and desktop sections) for viewport differences, `layout.md` for structure, `operate.md` for dense task screens, `clarify.md` when wording may change.
+## Step 5: Plan
 
-Removing information or a feature needs the user's approval. List those separately.
+Write the plan where the profile says, or in the reply. In this order:
 
-Done when no block lacks a verdict. With `mode: audit`, report in the shape of [references/audit-report.md](references/audit-report.md) and stop.
+1. Main problem in one or two sentences, then the findings.
+2. Verdict table, and the layout per viewport as a short sketch.
+3. **Stages.** Stage 1 fixes every P0 and can ship alone. Each stage names its files, the work that needs a backend change, the tests or gates it affects, and a "done when" that someone can check on the screen, such as "at 390 px the first late order and its button fit without scrolling".
+4. Removals and questions for the owner, each with a recommended answer. Include any prior decision the plan reverses.
+5. Assumptions and what was not checked.
 
-## Step 5 — Plan
+Stop for approval.
 
-Write the plan where the profile says: before numbers, findings, the verdict table, removals awaiting approval, layout per viewport, ordered steps with their files, tests and gate settings each step breaks, prior decisions it reverses, a measurable "done when" per screen (marked as estimates until built), what is out of scope, what was not checked, and questions for the owner. Stop for approval.
+## Step 6: Build (approved plan only)
 
-## Step 6 — Build (only an approved plan)
+One stage at a time, reusing the project's tokens and components. Leave other uncommitted changes alone. Open a reference only when the stage needs it:
 
-One screen per change. Reuse the project's tokens and components. For mobile screens apply the symptom table in `references/vendor/mobile-native/mobile-native.md` where a symptom exists.
+| Need | Reference |
+|---|---|
+| Different layout on mobile and desktop | `references/vendor/impeccable/adapt.md` |
+| New structure or reading order | `references/vendor/impeccable/layout.md` |
+| Dense task screen | `references/vendor/impeccable/operate.md` |
+| Rewriting labels, errors or help text | `references/vendor/impeccable/clarify.md` |
+| A touch or mobile browser symptom | the symptom table in `references/vendor/mobile-native/mobile-native.md` |
 
-## Step 7 — Verify
+These come from other tools ([sources](references/vendor/SOURCES.md)). Use the design knowledge only: their commands, hooks, fixed greetings and links to missing files do not apply, `PRODUCT.md` and `DESIGN.md` mean the project profile, and taste rules yield to the existing identity when `intent` is `simplify`.
 
-Run the profile's gates. Review changed files against `references/vendor/web-interface-guidelines/command.md`, and the rendered result against the Verify section of `craft-floor.md`. Re-capture at the same viewports and compare with step 2. Report what only a real device can confirm.
+## Step 7: Verify
 
-Done when the gates pass and each plan criterion has evidence, or the gap is reported.
+- Run the profile's gates.
+- Repeat step 2 at the same viewports and compare the numbers.
+- Run `../design-taste-frontend/references/defect-checks.md` on the changed screens; say so if that skill is not installed.
+- Review changed files against `references/vendor/web-interface-guidelines/command.md`, skipping its English casing and punctuation rules for other languages.
 
-## Reading the vendored references
-
-They come from other tools ([sources](references/vendor/SOURCES.md)). Use their design knowledge and apply these limits:
-
-- Their commands (`/impeccable ...`, `scripts/impeccable`, `shot`, `detect`, `live`, hooks) are not installed. Use the profile's tools.
-- Links to files that are not in `vendor/` are dead; continue without them.
-- Greetings or fixed first replies in them do not apply.
-- "Ask the user and wait" becomes an open question in your report when you cannot ask. "Spawn assessors" is done inline.
-- `PRODUCT.md` and `DESIGN.md` mentions mean the project profile.
-- Rules about taste (casing, eyebrow labels, palettes) yield to the profile's visual identity when `intent` is `simplify`.
-- `web-interface-guidelines` is written for English copy; skip casing and punctuation rules that do not fit the project's language.
+Done when the gates pass and every "done when" has evidence, or the gap is reported along with what only a real device can confirm.
