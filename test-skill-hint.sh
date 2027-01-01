@@ -18,13 +18,13 @@ o="$(run '/plan viết spec' s3)"
 ok "lệnh bắt đầu bằng / thì im" '[ -z "$o" ]'
 o="$(run 'xin chào bạn' s4)"
 ok "không khớp thì im" '[ -z "$o" ]'
-o="$(run 'bug' s5)"
+o="$(run 'sự cố' s5)"
 ok "prompt quá ngắn thì im" '[ -z "$o" ]'
-o="$(run 'debugging the thing thoroughly please' s6)"
-ok "không khớp giữa từ (debugging ≠ bug)" '[ -z "$o" ]'
-run 'bị lỗi khi build dự án này' s7 >/dev/null
-o="$(run 'bị lỗi khi build dự án này' s7)"
-ok "cooldown: lần ngay sau không lặp" '[ -z "$o" ]'
+o="$(run 'two regressions were reported today' s6)"
+ok "không khớp giữa từ (regressions ≠ regression)" '[ -z "$o" ]'
+first="$(run 'xử lý sự cố khi build dự án này' s7)"
+o="$(run 'xử lý sự cố khi build dự án này' s7)"
+ok "cooldown: lần đầu gợi ý, lần ngay sau không lặp" '[[ "$first" == *"/orca-issue"* ]] && [ -z "$o" ]'
 o="$(run 'review code rồi viết spec và chia ticket cho tôi' s8)"
 ok "tối đa 2 gợi ý" '[ "$(grep -c "^- /" <<<"$o")" -le 2 ] && [ "$(grep -c "^- /" <<<"$o")" -ge 1 ]'
 o="$(printf 'khong phai json' | python3 bin/skill-hint.py)"; rc=$?
@@ -47,6 +47,10 @@ o="$(run 'mở bàn giao mới nhất ra xem' s15)"
 ok "im khi mở bàn giao ra xem" '[ -z "$o" ]'
 o="$(run 'đóng backlog item này và cập nhật ticket' s16)"
 ok "im khi đóng backlog item và cập nhật ticket" '[ -z "$o" ]'
+o="$(run 'giải thích đoạn code này giúp mình' s27)"
+ok "im khi chỉ nhờ giải thích" '[ -z "$o" ]'
+o="$(run 'nút này bị lỗi, fix bug giúp mình' s28)"
+ok "im khi nhắc lỗi thông thường" '[ -z "$o" ]'
 
 # Ý định rõ ràng vẫn gợi ý đúng skill (có dấu và không dấu)
 o="$(run 'viết acceptance criteria cho tính năng đăng nhập' s17)"
@@ -69,6 +73,10 @@ o="$(run 'kiểm tra lệch tài liệu trong docs và README giúp tôi' s25)"
 ok "có dấu → doc-drift" '[[ "$o" == *"/doc-drift"* ]]'
 o="$(run 'chay doc drift xem tai lieu con khop code khong' s26)"
 ok "không dấu → doc-drift" '[[ "$o" == *"/doc-drift"* ]]'
+o="$(run 'giải thích từng bước cách OAuth chạy' s29)"
+ok "có dấu → teach-me" '[[ "$o" == *"/teach-me"* ]]'
+o="$(run 'loi tai dien o API nay, debug ky giup toi' s30)"
+ok "không dấu → orca-issue" '[[ "$o" == *"/orca-issue"* ]]'
 
 ok "log không chứa nội dung prompt" '! grep -q "tính năng" "$HOME/.claude/skill-hint.log" && [ -s "$HOME/.claude/skill-hint.log" ]'
 ok "mọi skill trong hints có thật" 'python3 - <<PY
